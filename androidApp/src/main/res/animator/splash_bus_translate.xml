@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 车身驶入：translateX 从 -820.10 到 0。
+     曲线 = 1-(1-t)^3（快起慢收，像车进站减速），烘成关键帧，
+     和轨迹/绿点用同一组 t 断点，保证三者严格同步。 -->
+<set xmlns:android="http://schemas.android.com/apk/res/android">
+    <objectAnimator
+        android:propertyName="translateX"
+        android:duration="500"
+        android:interpolator="@android:interpolator/linear">
+        <propertyValuesHolder android:propertyName="translateX">
+            <keyframe android:fraction="0.0000" android:value="-820.1000"/>
+            <keyframe android:fraction="0.0300" android:value="-748.4831"/>
+            <keyframe android:fraction="0.0600" android:value="-681.1619"/>
+            <keyframe android:fraction="0.0850" android:value="-628.2465"/>
+            <keyframe android:fraction="0.1100" android:value="-578.1451"/>
+            <keyframe android:fraction="0.1400" android:value="-521.6295"/>
+            <keyframe android:fraction="0.1800" android:value="-452.1769"/>
+            <keyframe android:fraction="0.2300" android:value="-374.4027"/>
+            <keyframe android:fraction="0.2900" android:value="-293.5228"/>
+            <keyframe android:fraction="0.3600" android:value="-214.9843"/>
+            <keyframe android:fraction="0.4400" android:value="-144.0227"/>
+            <keyframe android:fraction="0.5300" android:value="-85.1452"/>
+            <keyframe android:fraction="0.6300" android:value="-41.5405"/>
+            <keyframe android:fraction="0.7400" android:value="-14.4141"/>
+            <keyframe android:fraction="0.8500" android:value="-2.7678"/>
+            <keyframe android:fraction="0.9400" android:value="-0.1771"/>
+            <keyframe android:fraction="1.0000" android:value="0.0000"/>
+        </propertyValuesHolder>
+    </objectAnimator>
+</set>

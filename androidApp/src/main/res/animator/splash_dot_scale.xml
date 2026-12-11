@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 绿点「从无到有、从小到大」。
+     起止时刻严格对齐预览：车头在 42.4ms 抵达绿点起点 x=199.355，此刻绿点才开始长大；
+     预览里长大窗口是 55 个 x 单位（GROW=55），对应 42.4ms -> 56.2ms，故 duration=14。
+     早于 42ms 起跑的话，绿点会悬在空底板上、跑在车头前面，违背「车头遮住起点才启动」。
+     缓动 decelerate_cubic = 1-(1-t)^3，与预览的 easeOut 完全一致。 -->
+<set xmlns:android="http://schemas.android.com/apk/res/android">
+    <objectAnimator
+        android:propertyName="scaleX"
+        android:duration="14"
+        android:startOffset="42"
+        android:valueFrom="0"
+        android:valueTo="1"
+        android:valueType="floatType"
+        android:interpolator="@android:interpolator/decelerate_cubic" />
+    <objectAnimator
+        android:propertyName="scaleY"
+        android:duration="14"
+        android:startOffset="42"
+        android:valueFrom="0"
+        android:valueTo="1"
+        android:valueType="floatType"
+        android:interpolator="@android:interpolator/decelerate_cubic" />
+</set>

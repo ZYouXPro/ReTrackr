@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 绿点沿蓝弧中轴移动。x 与弧长是强非线性关系（每 10% 弧长对应的 x 位移从 24 到 74 不等），
+     必须用关键帧。断点与车身、轨迹完全一致，保证绿点始终在车头下方 5 单位。 -->
+<set xmlns:android="http://schemas.android.com/apk/res/android">
+    <objectAnimator
+        android:propertyName="translateX"
+        android:duration="500"
+        android:interpolator="@android:interpolator/linear">
+        <propertyValuesHolder android:propertyName="translateX">
+            <keyframe android:fraction="0.0000" android:value="-628.7450"/>
+            <keyframe android:fraction="0.0300" android:value="-628.7450"/>
+            <keyframe android:fraction="0.0600" android:value="-628.7450"/>
+            <keyframe android:fraction="0.0850" android:value="-628.2465"/>
+            <keyframe android:fraction="0.1100" android:value="-578.1451"/>
+            <keyframe android:fraction="0.1400" android:value="-521.6295"/>
+            <keyframe android:fraction="0.1800" android:value="-452.1769"/>
+            <keyframe android:fraction="0.2300" android:value="-374.4027"/>
+            <keyframe android:fraction="0.2900" android:value="-293.5228"/>
+            <keyframe android:fraction="0.3600" android:value="-214.9843"/>
+            <keyframe android:fraction="0.4400" android:value="-144.0227"/>
+            <keyframe android:fraction="0.5300" android:value="-85.1452"/>
+            <keyframe android:fraction="0.6300" android:value="-41.5405"/>
+            <keyframe android:fraction="0.7400" android:value="-14.4141"/>
+            <keyframe android:fraction="0.8500" android:value="-2.7678"/>
+            <keyframe android:fraction="0.9400" android:value="-0.1771"/>
+            <keyframe android:fraction="1.0000" android:value="0.0000"/>
+        </propertyValuesHolder>
+    </objectAnimator>
+    <objectAnimator
+        android:propertyName="translateY"
+        android:duration="500"
+        android:interpolator="@android:interpolator/linear">
+        <propertyValuesHolder android:propertyName="translateY">
+            <keyframe android:fraction="0.0000" android:value="-78.0000"/>
+            <keyframe android:fraction="0.0300" android:value="-78.0000"/>
+            <keyframe android:fraction="0.0600" android:value="-78.0000"/>
+            <keyframe android:fraction="0.0850" android:value="-75.9992"/>
+            <keyframe android:fraction="0.1100" android:value="25.7743"/>
+            <keyframe android:fraction="0.1400" android:value="70.5659"/>
+            <keyframe android:fraction="0.1800" android:value="102.4662"/>
+            <keyframe android:fraction="0.2300" android:value="120.6669"/>
+            <keyframe android:fraction="0.2900" android:value="124.7601"/>
+            <keyframe android:fraction="0.3600" android:value="116.5770"/>
+            <keyframe android:fraction="0.4400" android:value="97.6195"/>
+            <keyframe android:fraction="0.5300" android:value="70.8182"/>
+            <keyframe android:fraction="0.6300" android:value="41.0470"/>
+            <keyframe android:fraction="0.7400" android:value="14.6782"/>
+            <keyframe android:fraction="0.8500" android:value="2.7519"/>
+            <keyframe android:fraction="0.9400" android:value="0.1753"/>
+            <keyframe android:fraction="1.0000" android:value="0.0000"/>
+        </propertyValuesHolder>
+    </objectAnimator>
+</set>

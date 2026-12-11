@@ -9,8 +9,13 @@
          两个坑别踩：
          1) 别改成 <adaptive-icon>——background 层永远铺满画布，没法把底板缩小；
             系统还会把画布放大后裁到中间 72dp，底板被切边。
-         2) 别设 android:windowSplashScreenIconBackgroundColor——那个会让系统再画一个圆。 -->
+         2) 别设 android:windowSplashScreenIconBackgroundColor——那个会让系统再画一个圆。
+
+         ic_launcher_splash 现在是 <animated-vector>：车身驶入 + 绿点拖出轨迹。
+         windowSplashScreenAnimationDuration 声明动画长度（500ms），系统据此决定
+         启动页至少停留多久；写得比实际动画短，动画会被提前掐断。 -->
     <style name="Theme.Trackr.Starting" parent="Theme.Trackr">
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_splash</item>
+        <item name="android:windowSplashScreenAnimationDuration">500</item>
     </style>
 </resources>
