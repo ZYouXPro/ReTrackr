@@ -4,4 +4,8 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
+
+    <!-- 启动遮罩主题：只是 Theme.Trackr 的别名，给 MainActivity 用。
+         真正的遮罩图标在 values-v31 里配（Android 12 以下没有这套 API，加了也是白加）。 -->
+    <style name="Theme.Trackr.Starting" parent="Theme.Trackr" />
 </resources>

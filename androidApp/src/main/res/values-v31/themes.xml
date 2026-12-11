@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ 的系统启动遮罩。
+         不配这一项时，系统拿自适应图标当遮罩图标，而自适应图标会被裁成圆形：
+         #F7F7F7 的底板和近白的遮罩背景几乎同色，看起来就是一辆车浮在空白上。
+         这里换成自带**方形**底板的 ic_launcher_splash（超椭圆，和关于页的 appIcon 同一个曲率）。
+
+         没有设 windowSplashScreenIconBackgroundColor：那个属性会让系统在图标后面再画一个
+         **圆**，方形就被圆盖掉了。底板直接画在矢量图里，任何机器上都是方的。 -->
+    <style name="Theme.Trackr.Starting" parent="Theme.Trackr">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_splash</item>
+    </style>
+</resources>
