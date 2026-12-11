@@ -3,8 +3,8 @@
     <!-- 自适应图标底板色，取自设计稿 icon_full.svg 的底板（#F7F7F7） -->
     <color name="ic_launcher_background">#F7F7F7</color>
 
-    <!-- 启动遮罩图标的方形底板色。取 KernelSU 的 ic_splash_background（#F5F5F5）：
-         比桌面图标的 #F7F7F7 再深一点，浅色遮罩（近白）上才看得出方形边界。
+    <!-- 启动遮罩图标的底板色。取 KernelSU 的 ic_splash_background（#F5F5F5）：
+         比桌面图标的 #F7F7F7 再深一点，浅色遮罩（近白）上才看得出图标边界。
          深色模式沿用同一个值——和桌面图标在深色桌面上的样子保持一致。 -->
     <color name="ic_splash_plate">#F5F5F5</color>
 </resources>
