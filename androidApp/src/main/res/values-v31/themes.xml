@@ -1,10 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Android 12+ 的系统启动遮罩。
-         不配这一项时，系统拿桌面图标当遮罩图标：形状是对的，但底板 #F7F7F7 和近白的
-         遮罩背景几乎同色，看着就是一辆车浮在空白上。
-         这里换成同构的自适应图标（ic_launcher_splash），只把底板换成更深的 #F5F5F5，
-         边界才看得出来。形状仍由系统的图标蒙版决定，和桌面图标一致。 -->
+         不配这一项时，系统拿桌面图标当遮罩图标：底板 #F7F7F7 和近白的遮罩背景几乎同色，
+         看着就是一辆车浮在空白上；而且系统会把 108dp 画布拉满整个遮罩区，图标显得过大。
+         这里用一张自绘的普通 vector（ic_launcher_splash）：底板 #F5F5F5、缩到画布的 54%
+         （尺寸对齐 KernelSU），形状是我们自己的超椭圆，和关于页的 appIcon 同一个曲率。
+
+         两个坑别踩：
+         1) 别改成 <adaptive-icon>——background 层永远铺满画布，没法把底板缩小；
+            系统还会把画布放大后裁到中间 72dp，底板被切边。
+         2) 别设 android:windowSplashScreenIconBackgroundColor——那个会让系统再画一个圆。 -->
     <style name="Theme.Trackr.Starting" parent="Theme.Trackr">
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_splash</item>
     </style>
