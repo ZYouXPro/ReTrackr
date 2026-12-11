@@ -2,7 +2,7 @@
 
 <img src="androidApp/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png" width="76" height="76" alt="追客 Logo" />
 
-# 追客 · Trackr
+# 乐追 · ReTrackr
 
 <p align="center">
   <strong>Android 实时公交到站追踪</strong>
