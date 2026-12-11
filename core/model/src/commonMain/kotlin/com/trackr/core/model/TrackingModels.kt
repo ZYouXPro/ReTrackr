@@ -139,6 +139,8 @@ data class WatchedLine(
     val positiveFixLat: Double = 0.0,
     val positiveFixLng: Double = 0.0,
     val approachAlertedBusId: String? = null,
+    /** 已经为哪辆车发过「即将到站」提醒（车已到本站这一格、还没停靠） */
+    val imminentAlertedBusId: String? = null,
     val arrivedAlertedBusId: String? = null
 )
 

@@ -114,8 +114,8 @@ class XiaomiFocusAdapterTest {
         val paramV2 = root.getJSONObject("param_v2")
         val capsule = paramV2.getJSONObject("capsule")
 
-        // 验证即将在途进站时胶囊文案为“即将进站”，绝不显示“剩0站”
-        assertEquals("即将进站", capsule.getString("text"))
+        // 剩 0 站、ETA 还有 80 秒：车还在路上，胶囊写「即将到站」，绝不显示「剩0站」
+        assertEquals("即将到站", capsule.getString("text"))
         assertEquals(0, capsule.getInt("status"))
 
         // 追踪区间：第 7 → 第 10 站，共 3 个站间，maxProgress = 300

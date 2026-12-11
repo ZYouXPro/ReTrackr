@@ -50,6 +50,8 @@ internal object GroupLegTracker {
     enum class AlertKind {
         /** 车即将到上车站 A */
         BOARD_APPROACHING,
+        /** 车已走到上车站这一格、还没停靠（「即将进站」） */
+        BOARD_IMMINENT,
         /** 车已到上车站 A */
         BOARD_ARRIVED,
         /** 即将到下车站 B */
@@ -129,8 +131,10 @@ internal object GroupLegTracker {
             // 乘车区间从上车站算起
             startTrackingOrder = if (boardOrder > 0) boardOrder else session.startTrackingOrder,
             isBusArrivedAtStop = false,
+            isBusImminent = false,
             isSignalLost = false,
             hasTriggeredApproachingAlert = false,
+            hasTriggeredImminentAlert = false,
             hasTriggeredArrivedAlert = false,
             statusSummary = if (picked != null) {
                 "已手动确认上车，开始追踪下车站 ${session.targetStopName}"
@@ -161,18 +165,23 @@ internal object GroupLegTracker {
                     // 否则通知写「车辆已到站」，而线路页同一时刻写「即将进站 317 米」。
                     val stopped = update.busStoppedAtBoard
                     val alreadyAlerted = if (stopped) previous.hasTriggeredArrivedAlert
-                        else previous.hasTriggeredApproachingAlert
+                        else previous.hasTriggeredImminentAlert
                     val alertState = state.copy(
                         targetStopName = previous.boardStopName,
                         stopsRemaining = 0,
-                        isBusArrivedAtStop = stopped
+                        isBusArrivedAtStop = stopped,
+                        isBusImminent = !stopped
                     )
                     // 刚进入 ON_BOARD，重置下车站提醒触发标志
-                    state = state.copy(hasTriggeredApproachingAlert = false, hasTriggeredArrivedAlert = false)
+                    state = state.copy(
+                        hasTriggeredApproachingAlert = false,
+                        hasTriggeredImminentAlert = false,
+                        hasTriggeredArrivedAlert = false
+                    )
                     if (alreadyAlerted) return AlertDecision(state)
                     return AlertDecision(
                         state,
-                        if (stopped) AlertKind.BOARD_ARRIVED else AlertKind.BOARD_APPROACHING,
+                        if (stopped) AlertKind.BOARD_ARRIVED else AlertKind.BOARD_IMMINENT,
                         alertState
                     )
                 }
@@ -191,14 +200,16 @@ internal object GroupLegTracker {
                     }
                     // ETA 刚进进站区间、车还在路上：只说「即将进站」。
                     // 以前这里不看停靠与否，一律发改成到站的状态，于是车还没到就报「车辆已到站」。
-                    if (state.hasTriggeredApproachingAlert) return AlertDecision(state)
+                    // 现在它有自己的标志：提前 N 站那条早就发过了，共用标志的话这一条永远发不出来。
+                    if (state.hasTriggeredImminentAlert) return AlertDecision(state)
                     val approachingState = state.copy(
                         targetStopName = previous.boardStopName,
                         stopsRemaining = 0,
-                        isBusArrivedAtStop = false
+                        isBusArrivedAtStop = false,
+                        isBusImminent = true
                     )
-                    state = state.copy(hasTriggeredApproachingAlert = true)
-                    return AlertDecision(state, AlertKind.BOARD_APPROACHING, approachingState)
+                    state = state.copy(hasTriggeredImminentAlert = true, hasTriggeredApproachingAlert = true)
+                    return AlertDecision(state, AlertKind.BOARD_IMMINENT, approachingState)
                 }
                 if (state.stopsRemaining in 0..state.alertThresholdStops && !state.hasTriggeredApproachingAlert) {
                     val alertState = state.copy(targetStopName = previous.boardStopName)
@@ -281,6 +292,7 @@ internal object GroupLegTracker {
                 val released = BoardingDetector.clearBoardingFields(result.state).copy(
                     currentBusId = null,
                     hasTriggeredApproachingAlert = false,
+                    hasTriggeredImminentAlert = false,
                     hasTriggeredArrivedAlert = false
                 )
                 val next = selectWaitingBus(released, buses.filter { it.busId != candidateId }, boarding, nowMillis)
@@ -369,7 +381,11 @@ internal object GroupLegTracker {
         }
 
         val base = if (previousBusGone && session.currentBusId != best.busId) {
-            session.copy(hasTriggeredApproachingAlert = false, hasTriggeredArrivedAlert = false)
+            session.copy(
+                hasTriggeredApproachingAlert = false,
+                hasTriggeredImminentAlert = false,
+                hasTriggeredArrivedAlert = false
+            )
         } else {
             session
         }

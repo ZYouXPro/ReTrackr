@@ -58,6 +58,31 @@ class ArrivalAlertManagerTest {
     }
 
     @Test
+    fun testImminentAlert_postsEvenWhenLiveUpdateActive_andArrivalClearsIt() {
+        // 流体云正在展示同一趟车：普通「提前 N 站」提醒会被省掉（上一条用例），
+        // 但「即将到站」这一条必须真的弹出来——那一刻流体云上写的正是同一句话，可它不响也不震
+        val imminent = activeTrackingState(stopsRemaining = 0).copy(etaSeconds = 30, isBusImminent = true)
+        alertNotifier.triggerImminentAlert(app, imminent)
+
+        val posted = shadowOf(notificationManager).getNotification(ArrivalAlertNotifier.NOTIFICATION_ID_APPROACHING)
+        assertNotNull("即将到站要真的推一条，不能因为流体云在显示就省掉", posted)
+        val text = posted?.extras?.getCharSequence("android.text")?.toString().orEmpty()
+        assertEquals("车辆即将到站，请准备上车", text)
+
+        // 真的到站：到站提醒要把这条撤掉，别让「即将到站」和「已到站」并排挂在通知栏里
+        alertNotifier.triggerArrivedAlert(
+            app,
+            activeTrackingState(stopsRemaining = 0).copy(isBusArrivedAtStop = true),
+            forceStandalone = true
+        )
+        assertNull(
+            "到站后不能还挂着「即将到站」",
+            shadowOf(notificationManager).getNotification(ArrivalAlertNotifier.NOTIFICATION_ID_APPROACHING)
+        )
+        assertNotNull(shadowOf(notificationManager).getNotification(ArrivalAlertNotifier.NOTIFICATION_ID_ARRIVED))
+    }
+
+    @Test
     fun testTriggerArrivedAlert_skipsStandaloneNotificationWhenLiveUpdateIsActive() {
         val state = activeTrackingState(stopsRemaining = 0).copy(isBusArrivedAtStop = true)
 

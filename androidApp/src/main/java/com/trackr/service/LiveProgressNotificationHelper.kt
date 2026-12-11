@@ -195,8 +195,11 @@ class LiveProgressNotifier(
 
         val (startOrder, endOrder) = progressRangeOf(state)
         val (span, maxProgress) = calculateSpanAndMaxProgress(startOrder, endOrder)
-        val isArrived = isArrivedState(state)
-        val currentProgress = calculateCurrentProgress(state, isArrived)
+        val currentProgress = calculateCurrentProgress(
+            state,
+            // 进度条只有真的停靠了才拉满；「即将进站」时车还没停，留那一点余地
+            isArrived = ArrivalText.stateForSession(state) is ArrivalState.Arriving
+        )
 
         // 3. 单段进度条：填充/未填充由 styledByProgress 统一着色，避免双段叠加导致填充比例失真
         val segments = listOf(
@@ -363,7 +366,7 @@ class LiveProgressNotifier(
             LegPhase.WAITING_BOARD -> when {
                 state.stopsRemaining < 0 -> "等车中"
                 arrival is ArrivalState.Arriving -> "到站了"
-                arrival is ArrivalState.Imminent -> "即将进站"
+                arrival is ArrivalState.Imminent -> "即将到站"
                 state.stopsRemaining == 0 -> "下一站到"
                 else -> {
                     val withLine = "${state.lineName} ${state.stopsRemaining}站"
@@ -380,9 +383,9 @@ class LiveProgressNotifier(
             LegPhase.SINGLE -> {
                 val isMultiLeg = state.totalLegs > 1
                 when {
-                    isArrived && isMultiLeg && !isLastLeg(state) -> "换乘中"
+                    arrival is ArrivalState.Arriving && isMultiLeg && !isLastLeg(state) -> "换乘中"
                     arrival is ArrivalState.Arriving -> "到站了"
-                    arrival is ArrivalState.Imminent -> "即将进站"
+                    arrival is ArrivalState.Imminent -> "即将到站"
                     state.stopsRemaining == 0 -> "下一站到"
                     state.stopsRemaining > 0 -> "剩${state.stopsRemaining}站"
                     else -> "追踪中"
@@ -410,7 +413,7 @@ class LiveProgressNotifier(
                 val display = ArrivalText.format(arrival)
                 val title = when {
                     arrival is ArrivalState.Loading -> "${state.lineName} 等车 · $boardName"
-                    arrival is ArrivalState.Imminent -> "${state.lineName} 即将进站 · $boardName"
+                    arrival is ArrivalState.Imminent -> "${state.lineName} 即将到站 · $boardName"
                     arrival is ArrivalState.Arriving -> "${state.lineName} 到站了 · $boardName"
                     arrival is ArrivalState.OnTheWay && arrival.minutes != null ->
                         "${state.lineName} ${display.headline}到 $boardName"
@@ -419,7 +422,8 @@ class LiveProgressNotifier(
                 }
                 val content = when (arrival) {
                     ArrivalState.Loading -> state.statusSummary
-                    is ArrivalState.Imminent -> "车马上进站，准备好上车"
+                    // 和 app 推送那条「即将到站」用同一句话：两处说法不一样，用户会以为是两件事
+                    is ArrivalState.Imminent -> IMMINENT_CONTENT_BOARD
                     is ArrivalState.Arriving -> "快去上车，上车后点「我已上车」"
                     else -> display.detail.ifBlank { "等车中" }
                 }
@@ -444,7 +448,7 @@ class LiveProgressNotifier(
                 NotificationTexts(title, content, "$legLabel · 乘车", shortText)
             }
 
-            LegPhase.SINGLE -> buildSingleTexts(state, shortText, isArrived, nextLineName)
+            LegPhase.SINGLE -> buildSingleTexts(state, shortText, ArrivalText.stateForSession(state), nextLineName)
         }
     }
 
@@ -452,11 +456,15 @@ class LiveProgressNotifier(
     private fun buildSingleTexts(
         state: TrackingSessionState,
         shortText: String,
-        isArrived: Boolean,
+        arrival: ArrivalState,
         nextLineName: String? = null
     ): NotificationTexts {
         val isMultiLeg = state.totalLegs > 1
         val currentLegNum = state.currentLegIndex + 1
+        // 只有真的停靠了才叫「到站了」。以前这里用 isSessionArrived（含 ETA 进站区间），
+        // 车还在站前几百米就写「到站了，快去上车」，和流体云上那句「即将进站」对不上。
+        val isArrived = arrival is ArrivalState.Arriving
+        val isImminent = arrival is ArrivalState.Imminent
         val title = if (isMultiLeg) {
             val destination = state.endStopName.ifEmpty { state.targetStopName }
             "[$currentLegNum/${state.totalLegs}程] ${state.lineName} 开往 $destination"
@@ -476,6 +484,10 @@ class LiveProgressNotifier(
                 "${state.targetStopName}：到站了，请下车"
             isArrived ->
                 "${state.targetStopName}：到站了，快去上车"
+            isImminent && state.isPinnedBus ->
+                "${state.targetStopName}：${IMMINENT_CONTENT_GET_OFF}"
+            isImminent ->
+                "${state.targetStopName}：$IMMINENT_CONTENT_BOARD"
             state.stopsRemaining == 0 && isMultiLeg ->
                 "下一站就到换乘站 ${state.targetStopName}$minutesPart"
             state.stopsRemaining > 0 && isMultiLeg ->
@@ -571,7 +583,7 @@ class LiveProgressNotifier(
         val title = primaryTexts.title
         val primaryDetail = when (ArrivalText.stateForSession(state)) {
             ArrivalState.Loading -> state.statusSummary
-            is ArrivalState.Imminent -> "车马上进站，准备好上车"
+            is ArrivalState.Imminent -> IMMINENT_CONTENT_BOARD
             is ArrivalState.Arriving -> "快去上车，上车后点「我上车了」"
             else -> primaryTexts.content
         }
@@ -579,13 +591,13 @@ class LiveProgressNotifier(
         return NotificationTexts(title, listOfNotNull(primaryDetail, second).joinToString(" · "), subText, shortText)
     }
 
-    /** 一起等列表里一条线的短文字：「M194 9 分钟」「M194 3 站」「M194 即将进站」「M194 到站了」「M194 暂无来车」 */
+    /** 一起等列表里一条线的短文字：「M194 9 分钟」「M194 3 站」「M194 即将到站」「M194 到站了」「M194 暂无来车」 */
     internal fun watchLineShort(line: WatchedLine): String {
         val name = line.line.lineName
         val minutes = ArrivalText.minutesOf(line.etaSeconds)
         return when {
             line.busId == null -> if (line.hasData) "$name 暂无来车" else "$name 暂无数据"
-            line.isImminent -> "$name 即将进站"
+            line.isImminent -> "$name 即将到站"
             line.isArrived -> "$name 到站了"
             minutes != null -> "$name $minutes 分钟"
             line.stopsRemaining >= 0 -> "$name ${line.stopsRemaining} 站"
@@ -844,6 +856,15 @@ class LiveProgressNotifier(
 
         /** 锁屏开关关掉时锁屏上的标题（D3） */
         internal const val LOCK_SCREEN_PUBLIC_TITLE = "追客 · 追踪中"
+
+        /**
+         * 「即将进站」那一刻的统一说法。
+         *
+         * 流体云和 app 推送必须是同一句：两处各写一套，用户会以为是两件事（或者以为车已经到了两次）。
+         * 文案只在 [LiveProgressNotifier] 和 [ArrivalAlertNotifier] 之间共享，别的场景别抄。
+         */
+        const val IMMINENT_CONTENT_BOARD = "车辆即将到站，请准备上车"
+        const val IMMINENT_CONTENT_GET_OFF = "车辆即将到站，请准备下车"
 
         /**
          * 「乘车码」按钮在 [NotificationAction] 里的标识。第 18 步起按钮发的是 `trackr://transit-code` 链接，

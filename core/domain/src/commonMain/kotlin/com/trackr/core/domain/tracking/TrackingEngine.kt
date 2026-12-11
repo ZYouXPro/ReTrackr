@@ -67,7 +67,13 @@ object TrackingEngine {
     const val NO_LOCATION_POLL_INTERVAL_MS = 10_000L
 
     /** 提醒类型：即将到站 / 到站 / 没赶上（车已经开走了） */
-    enum class AlertKind { APPROACHING, ARRIVED, MISSED }
+    /**
+     * 提醒种类。
+     *
+     * [APPROACHING] 是「提前 N 站」的提醒（车还在两三站外）；
+     * [IMMINENT] 是车已经走到本站这一格、还没停靠的那一刻，两者差着几分钟，不能共用一个。
+     */
+    enum class AlertKind { APPROACHING, IMMINENT, ARRIVED, MISSED }
 
     /** 一次 reduce 产出的副作用，调用方按顺序执行 */
     sealed interface Effect {
@@ -411,6 +417,11 @@ object TrackingEngine {
                     when (update.alert) {
                         SingleLegTracker.AlertKind.ARRIVED ->
                             add(Effect.Alert(AlertKind.ARRIVED, alertState, forceStandalone = true))
+                        // 车已到本站这一格、还没停靠：这条必须真的弹出来。
+                        // 流体云正在展示同一趟车时，普通提醒会被省掉（见 shouldPostStandaloneNotification），
+                        // 而这一刻流体云上写的正是「即将到站」，不弹的话用户什么都收不到
+                        SingleLegTracker.AlertKind.IMMINENT ->
+                            add(Effect.Alert(AlertKind.IMMINENT, alertState, forceStandalone = true))
                         SingleLegTracker.AlertKind.APPROACHING -> add(Effect.Alert(AlertKind.APPROACHING, alertState))
                         null -> Unit
                     }
@@ -451,6 +462,8 @@ object TrackingEngine {
                 // 下车站到站是这一程的结束提醒，必须独立发，避免实时活动清理常驻通知时一并撤掉
                 GroupLegTracker.AlertKind.DROP_ARRIVED ->
                     effects += Effect.Alert(AlertKind.ARRIVED, alertState, forceStandalone = true)
+                GroupLegTracker.AlertKind.BOARD_IMMINENT ->
+                    effects += Effect.Alert(AlertKind.IMMINENT, alertState, forceStandalone = true)
                 GroupLegTracker.AlertKind.BOARD_APPROACHING,
                 GroupLegTracker.AlertKind.DROP_APPROACHING -> effects += Effect.Alert(AlertKind.APPROACHING, alertState)
                 null -> Unit
@@ -478,7 +491,7 @@ object TrackingEngine {
         if (isLastLeg && effects.none { it is Effect.Alert && it.kind == AlertKind.ARRIVED }) {
             effects += Effect.Alert(
                 AlertKind.ARRIVED,
-                state.copy(stopsRemaining = 0, isBusArrivedAtStop = true),
+                state.copy(stopsRemaining = 0, isBusArrivedAtStop = true, isBusImminent = false),
                 forceStandalone = true
             )
         }

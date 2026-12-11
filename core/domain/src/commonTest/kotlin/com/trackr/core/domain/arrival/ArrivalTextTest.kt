@@ -416,6 +416,27 @@ class ArrivalTextTest {
     }
 
     @Test
+    fun stateForSession_isBusImminentBeatsLooseArrivedFlag() {
+        // 一起等的会话把 isBusArrivedAtStop 放宽成「含马上进站」（上车判定要早一点），
+        // 于是这个字段为 true 时车可能根本没停。显示必须以 isBusImminent 为准，
+        // 否则流体云上就会写「到站了」——用户看到的正是这个 bug。
+        val looseArrived = TrackingSessionState(
+            isActive = true,
+            stopsRemaining = 0,
+            etaSeconds = 30,
+            isBusArrivedAtStop = true,
+            isBusImminent = true
+        )
+        assertEquals(ArrivalState.Imminent(), ArrivalText.stateForSession(looseArrived))
+        assertEquals("即将进站", ArrivalText.format(ArrivalText.stateForSession(looseArrived)).value)
+
+        // 真的停靠了：isBusImminent 为 false，才写「到站了」
+        val stopped = looseArrived.copy(isBusImminent = false, etaSeconds = 0)
+        assertEquals(ArrivalState.Arriving(), ArrivalText.stateForSession(stopped))
+        assertEquals("到站了", ArrivalText.format(ArrivalText.stateForSession(stopped)).value)
+    }
+
+    @Test
     fun clockText_normalizes() {
         assertEquals("05:30", ArrivalText.clockText("5:30"))
         assertEquals("05:30", ArrivalText.clockText("05:30:00"))

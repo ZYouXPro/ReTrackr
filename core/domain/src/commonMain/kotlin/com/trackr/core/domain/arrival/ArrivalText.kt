@@ -214,11 +214,19 @@ object ArrivalText {
     /**
      * 由追踪会话判状态（通知、追踪卡）：还没选到车为 [ArrivalState.Loading]，
      * 到站按 [ArrivalRules.isSessionArrived]；只是 ETA 进了进站区间、车还没停靠则是 [ArrivalState.Imminent]。
+     *
+     * [TrackingSessionState.isBusArrivedAtStop] 单独用不够：它是给上车判定放宽过的（含「马上进站」），
+     * 一起等的会话就带着这个宽松值。所以先看 [TrackingSessionState.isBusImminent]，
+     * 它才是「车还没停靠」的权威标记。
      */
     fun stateForSession(session: TrackingSessionState): ArrivalState = when {
         session.stopsRemaining < 0 -> ArrivalState.Loading
         ArrivalRules.isSessionArrived(session) ->
-            if (session.isBusArrivedAtStop) ArrivalState.Arriving() else ArrivalState.Imminent()
+            if (session.isBusArrivedAtStop && !session.isBusImminent) {
+                ArrivalState.Arriving()
+            } else {
+                ArrivalState.Imminent()
+            }
         else -> ArrivalState.OnTheWay(stopsAway = session.stopsRemaining, minutes = minutesOf(session.etaSeconds))
     }
 

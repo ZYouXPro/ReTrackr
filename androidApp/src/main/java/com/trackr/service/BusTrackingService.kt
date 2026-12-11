@@ -584,6 +584,8 @@ class BusTrackingService : LifecycleService() {
                     arrivalAlerts.triggerArrivedAlert(this, effect.state, effect.forceStandalone, sessionId)
                 TrackingEngine.AlertKind.APPROACHING ->
                     arrivalAlerts.triggerApproachingAlert(this, effect.state, sessionId)
+                TrackingEngine.AlertKind.IMMINENT ->
+                    arrivalAlerts.triggerImminentAlert(this, effect.state, sessionId)
                 TrackingEngine.AlertKind.MISSED ->
                     arrivalAlerts.triggerMissedBusAlert(this, effect.state, sessionId)
             }
@@ -806,6 +808,9 @@ class BusTrackingService : LifecycleService() {
             stopsRemaining = line.stopsRemaining,
             etaSeconds = line.etaSeconds,
             isBusArrivedAtStop = line.isArrived,
+            // 一起等的 isArrived 为上车判定放宽过（含「马上进站」），显示得靠 isImminent 把两档分开，
+            // 否则车还在站前几百米，通知就写「到站了」
+            isBusImminent = line.isImminent,
             legPhase = LegPhase.WAITING_BOARD,
             totalLegs = 1,
             // 一起等是一条通知一条线：文案里写「第 1/1 程」，不是换乘

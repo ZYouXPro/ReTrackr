@@ -437,12 +437,29 @@ data class TrackingSessionState(
     val currentBusOrder: Int = 0,
     val currentBusProgress: Float = 0f,
     val isBusArrivedAtStop: Boolean = false,
+    /**
+     * 车只是**即将进站**：已经走到本站这一格、还没停靠，ETA 落在进站区间。
+     *
+     * 必须和 [isBusArrivedAtStop] 分开：[isBusArrivedAtStop] 为上车判定故意放宽（含「马上进站」，
+     * 宁可早提醒也别让人错过车），拿它做显示就会把「即将进站」写成「到站了」——车还在站前几百米，
+     * 通知已经让人「快去上车」。显示一律用 [com.trackr.core.domain.arrival.ArrivalText.stateForSession]，
+     * 它会先看这个字段。
+     */
+    val isBusImminent: Boolean = false,
     val stopsRemaining: Int = -1,
     val etaSeconds: Int = -1,
     val expectedArrivalTime: String? = null,
     val alertThresholdStops: Int = 2,
     val hasTriggeredApproachingAlert: Boolean = false,
     val hasTriggeredArrivedAlert: Boolean = false,
+    /**
+     * 这辆车已经发过「即将到站」提醒。
+     *
+     * 和 [hasTriggeredApproachingAlert] 分开：那一条是「提前 N 站」的提醒，车还在两三站外就发了；
+     * 这一条要等到车真的走到本站这一格（剩 0 站、还没停靠）才发。两个时刻差着几分钟，
+     * 共用一个标志的话第二个永远不会发出来。
+     */
+    val hasTriggeredImminentAlert: Boolean = false,
     val groupId: String? = null,
     val groupName: String? = null,
     val currentLegIndex: Int = 0,

@@ -370,10 +370,19 @@ internal object WatchTogetherTracker {
 
         lines = sortByArrival(lines)
 
-        // 提醒：本轮新到站的线里排最前的那条发一次「到站了」；否则排第一的那条进了提醒站数发一次「快到了」
+        // 提醒：本轮新到站的线里排最前的那条发一次「到站了」；否则车已到本站这一格、还没停靠的发一次
+        // 「即将到站」；都没有再看排第一的那条有没有进提醒站数发「快到了」。
+        //
+        // 「真的停靠了」才算到站：WatchedLine.isArrived 为上车判定放宽过（含马上进站），
+        // 直接拿它发「到站了」，车还在站前几百米，用户就已经被叫去上车了。
         val effects = mutableListOf<TrackingEngine.Effect>()
         val threshold = session.state.alertThresholdStops
-        val newlyArrived = lines.filter { it.isArrived && it.busId != null && it.arrivedAlertedBusId != it.busId }
+        val newlyArrived = lines.filter {
+            it.isArrived && !it.isImminent && it.busId != null && it.arrivedAlertedBusId != it.busId
+        }
+        val newlyImminent = lines.firstOrNull {
+            it.isImminent && it.busId != null && it.imminentAlertedBusId != it.busId
+        }
         if (newlyArrived.isNotEmpty()) {
             val first = newlyArrived.first()
             effects += TrackingEngine.Effect.Alert(
@@ -383,7 +392,28 @@ internal object WatchTogetherTracker {
             )
             val ids = newlyArrived.map { it.line.lineId }.toSet()
             lines = lines.map { wl ->
-                if (wl.line.lineId in ids) wl.copy(arrivedAlertedBusId = wl.busId, approachAlertedBusId = wl.busId) else wl
+                if (wl.line.lineId in ids) {
+                    wl.copy(
+                        arrivedAlertedBusId = wl.busId,
+                        approachAlertedBusId = wl.busId,
+                        imminentAlertedBusId = wl.busId
+                    )
+                } else {
+                    wl
+                }
+            }
+        } else if (newlyImminent != null) {
+            effects += TrackingEngine.Effect.Alert(
+                TrackingEngine.AlertKind.IMMINENT,
+                alertState(session.state, target, newlyImminent),
+                forceStandalone = true
+            )
+            lines = lines.map { wl ->
+                if (wl.line.lineId == newlyImminent.line.lineId) {
+                    wl.copy(imminentAlertedBusId = wl.busId, approachAlertedBusId = wl.busId)
+                } else {
+                    wl
+                }
             }
         } else {
             val primary = lines.firstOrNull()
@@ -669,7 +699,8 @@ internal object WatchTogetherTracker {
         currentBusOrder = wl.busOrder,
         stopsRemaining = if (wl.isArrived) 0 else wl.stopsRemaining,
         etaSeconds = wl.etaSeconds,
-        isBusArrivedAtStop = wl.isArrived
+        isBusArrivedAtStop = wl.isArrived,
+        isBusImminent = wl.isImminent
     )
 
     /** 等车阶段的会话：排第一的线写进 leg / state */
@@ -717,12 +748,14 @@ internal object WatchTogetherTracker {
             stopsRemaining = primary.stopsRemaining,
             etaSeconds = primary.etaSeconds,
             isBusArrivedAtStop = primary.isArrived,
+            isBusImminent = primary.isImminent,
             isSignalLost = false,
             boardingCandidateBusId = primary.candidateBusId,
             boardingCandidateSinceMillis = primary.candidateSinceMillis,
             boardingConfirmStreak = primary.confirmStreak,
             boardingMissStreak = primary.missStreak,
             hasTriggeredApproachingAlert = primary.busId != null && primary.approachAlertedBusId == primary.busId,
+            hasTriggeredImminentAlert = primary.busId != null && primary.imminentAlertedBusId == primary.busId,
             hasTriggeredArrivedAlert = primary.busId != null && primary.arrivedAlertedBusId == primary.busId,
             statusSummary = summaryOf(target, lines, choice),
             updatedAtMillis = nowMillis
@@ -745,6 +778,7 @@ internal object WatchTogetherTracker {
             primary.busId == null && lines.none { it.hasData } -> "一起等 ${lines.size} 条线 · 正在获取实时数据…"
             primary.busId == null -> "一起等 ${lines.size} 条线 · 暂无开往 ${target.stopName} 的车"
             primary.candidateBusId != null -> "$name 到站了，正在确认你是否上车…"
+            primary.isImminent -> "$name 即将进站 · ${target.stopName}"
             primary.isArrived -> "$name 到站了 · ${target.stopName}"
             else -> {
                 val eta = primary.etaSeconds.takeIf { it > 0 }

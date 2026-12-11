@@ -8,7 +8,8 @@ import android.os.Bundle
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.trackr.core.domain.arrival.ArrivalRules
+import com.trackr.core.domain.arrival.ArrivalState
+import com.trackr.core.domain.arrival.ArrivalText
 import com.trackr.core.domain.math.RouteProjectionMath
 import com.trackr.core.model.LegPhase
 import com.trackr.core.model.TrackingSessionState
@@ -171,7 +172,11 @@ object XiaomiFocusAdapter {
      * 构建紧凑的 param_v2 JSON 结构，并严格限制在 3072 字节以内
      */
     fun buildJsonPayload(state: TrackingSessionState, nextLineName: String? = null): String {
-        val isArrived = ArrivalRules.isSessionArrived(state)
+        // 「到站了」只认真的停靠：isSessionArrived 把「ETA 进了进站区间」也算进来，
+        // 拿它写「车辆已到达」就会出现车还在站前几百米、焦点通知已经说到站了
+        val arrival = ArrivalText.stateForSession(state)
+        val isArrived = arrival is ArrivalState.Arriving
+        val isImminent = arrival is ArrivalState.Imminent
 
         val capsuleText: String
         val title: String
@@ -180,7 +185,7 @@ object XiaomiFocusAdapter {
         if (state.legPhase == LegPhase.SINGLE) {
             capsuleText = when {
                 isArrived -> "已到站"
-                state.stopsRemaining == 0 -> "即将进站"
+                isImminent || state.stopsRemaining == 0 -> "即将到站"
                 state.stopsRemaining > 0 -> "剩${state.stopsRemaining}站"
                 else -> "追踪中"
             }
@@ -194,7 +199,8 @@ object XiaomiFocusAdapter {
             val etaFormatted = RouteProjectionMath.formatEtaText(state.etaSeconds, state.isBusArrivedAtStop)
             content = when {
                 isArrived -> "目标站 ${state.targetStopName}：车辆已到达！"
-                state.stopsRemaining == 0 -> "目标站 ${state.targetStopName}：即将进站（$etaFormatted）"
+                isImminent -> "目标站 ${state.targetStopName}：${LiveProgressNotifier.IMMINENT_CONTENT_BOARD}"
+                state.stopsRemaining == 0 -> "目标站 ${state.targetStopName}：即将到站（$etaFormatted）"
                 state.stopsRemaining > 0 -> "目标站 ${state.targetStopName}：剩 ${state.stopsRemaining} 站（$etaFormatted）"
                 else -> "目标站 ${state.targetStopName}：${state.statusSummary}"
             }

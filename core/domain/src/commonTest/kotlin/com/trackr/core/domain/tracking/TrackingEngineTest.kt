@@ -343,13 +343,17 @@ class TrackingEngineTest {
         )
         val decision = GroupLegTracker.planAlerts(waiting, update)
         assertEquals(
-            GroupLegTracker.AlertKind.BOARD_APPROACHING,
+            GroupLegTracker.AlertKind.BOARD_IMMINENT,
             decision.alert,
-            "ETA 进了进站区间但车没停靠，只能提醒「即将进站」"
+            "ETA 进了进站区间但车没停靠，只能提醒「即将到站」"
         )
         assertFalse(
             decision.alertState?.isBusArrivedAtStop ?: true,
             "没停靠就不能标成已到站，否则通知写「车辆已到站」"
+        )
+        assertTrue(
+            decision.alertState?.isBusImminent == true,
+            "没停靠要标成「即将进站」，显示和提醒都靠它把两档分开"
         )
     }
 
@@ -739,14 +743,19 @@ class TrackingEngineTest {
         )
         val alert = hidden.effects.filterIsInstance<TrackingEngine.Effect.Alert>().firstOrNull()
         assertEquals(
-            TrackingEngine.AlertKind.APPROACHING,
+            TrackingEngine.AlertKind.IMMINENT,
             alert?.kind,
-            "还剩 0 站但车没停靠，只能提醒「即将进站」"
+            "还剩 0 站但车没停靠，只能提醒「即将到站」"
+        )
+        assertTrue(
+            alert?.forceStandalone == true,
+            "这条必须真的弹出来：流体云那时候写的正是同一句话，但它不响也不震"
         )
         assertFalse(
             hidden.session.state.isBusArrivedAtStop,
             "上游没说停靠，就不能标成已到站"
         )
+        assertTrue(hidden.session.state.isBusImminent, "没停靠要标成「即将进站」")
         assertEquals("即将进站", ArrivalText.stateForSession(hidden.session.state).let {
             if (it is ArrivalState.Imminent) "即将进站" else it.toString()
         })
@@ -2919,12 +2928,35 @@ class TrackingEngineTest {
         val again = reduceWatch(approaching.session, stopPoll("L1" to listOf(stopBus("a", order = 4, eta = 100)), "L2" to emptyList()))
         assertTrue(again.effects.isEmpty())
 
-        // 到站：发一次「到站了」；没有定位不自动判上车
-        val arrived = reduceWatch(again.session, stopPoll("L1" to listOf(stopBus("a", order = 5, eta = 20)), "L2" to emptyList()))
+        // 车走到本站这一格、ETA 20 秒但没停靠：发「即将到站」，不是「到站了」
+        val imminent = reduceWatch(again.session, stopPoll("L1" to listOf(stopBus("a", order = 5, eta = 20)), "L2" to emptyList()))
+        val imminentAlert = assertIs<TrackingEngine.Effect.Alert>(imminent.effects.single())
+        assertEquals(TrackingEngine.AlertKind.IMMINENT, imminentAlert.kind)
+        assertTrue(imminentAlert.forceStandalone, "流体云上写着同一句话，但这条必须响一下")
+        assertTrue(imminent.session.state.isBusImminent)
+        assertIs<ArrivalState.Imminent>(ArrivalText.stateForSession(imminent.session.state))
+
+        // 还是即将进站：不重复提醒
+        val stillImminent = reduceWatch(
+            imminent.session,
+            stopPoll("L1" to listOf(stopBus("a", order = 5, eta = 10)), "L2" to emptyList())
+        )
+        assertTrue(stillImminent.effects.isEmpty())
+
+        // 真的停靠了：这才是到站，发一次「到站了」；没有定位不自动判上车
+        val arrived = reduceWatch(
+            stillImminent.session,
+            stopPoll("L1" to listOf(stopBus("a", order = 5, arrived = true)), "L2" to emptyList())
+        )
         assertEquals(TrackingEngine.AlertKind.ARRIVED, assertIs<TrackingEngine.Effect.Alert>(arrived.effects.single()).kind)
         assertEquals(LegPhase.WAITING_BOARD, arrived.session.state.legPhase)
         assertTrue(arrived.session.state.isBusArrivedAtStop)
-        val still = reduceWatch(arrived.session, stopPoll("L1" to listOf(stopBus("a", order = 5, eta = 10)), "L2" to emptyList()))
+        assertFalse(arrived.session.state.isBusImminent)
+        assertIs<ArrivalState.Arriving>(ArrivalText.stateForSession(arrived.session.state))
+        val still = reduceWatch(
+            arrived.session,
+            stopPoll("L1" to listOf(stopBus("a", order = 5, arrived = true)), "L2" to emptyList())
+        )
         assertTrue(still.effects.isEmpty())
     }
 

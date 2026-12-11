@@ -567,11 +567,13 @@ class DefaultTrackingRepository @OptIn(ExperimentalUuidApi::class) constructor(
             s1.currentLegIndex != s2.currentLegIndex ||
             s1.alertThresholdStops != s2.alertThresholdStops ||
             s1.hasTriggeredApproachingAlert != s2.hasTriggeredApproachingAlert ||
+            s1.hasTriggeredImminentAlert != s2.hasTriggeredImminentAlert ||
             s1.hasTriggeredArrivedAlert != s2.hasTriggeredArrivedAlert ||
             s1.stopsRemaining != s2.stopsRemaining ||
             s1.currentBusId != s2.currentBusId ||
             s1.currentBusOrder != s2.currentBusOrder ||
             s1.isBusArrivedAtStop != s2.isBusArrivedAtStop ||
+            s1.isBusImminent != s2.isBusImminent ||
             s1.isSignalLost != s2.isSignalLost ||
             s1.boardingCandidateBusId != s2.boardingCandidateBusId ||
             s1.statusSummary != s2.statusSummary

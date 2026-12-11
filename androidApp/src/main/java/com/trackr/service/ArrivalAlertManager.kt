@@ -18,6 +18,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.trackr.R
 import com.trackr.core.domain.math.RouteProjectionMath
 import com.trackr.core.domain.tracking.TrackingEngine
+import com.trackr.core.model.LegPhase
 import com.trackr.core.model.TrackingSessionState
 import com.trackr.service.vendor.LiveUpdatePromotion
 import com.trackr.service.vendor.XiaomiFocusAdapter
@@ -149,6 +150,51 @@ class ArrivalAlertNotifier(
                 }
                 notificationManager.createNotificationChannel(channel)
             }
+        }
+    }
+
+    /**
+     * 车已经走到候车站这一格、还没停靠（「即将进站」）时发一条，内容就是「车辆即将到站，请准备上车」。
+     *
+     * 和 [triggerApproachingAlert]（提前 N 站那条）**共用同一个通知槽位**：车往前开时是同一条提醒在更新，
+     * 用户看到的是「还有 2 站」变成「即将到站」，而不是通知栏里并排堆两条说同一件事的提醒。
+     * 到站时 [triggerArrivedAlert] 会先撤掉这个槽位，所以不会留下一条写着「即将到站」的旧通知。
+     *
+     * 一律独立发，不看实时活动 / 焦点通知在不在展示：那一刻流体云上写的正是同一句话，
+     * 但它只是一行字，不响也不震，人不会低头去看。
+     */
+    fun triggerImminentAlert(context: Context, state: TrackingSessionState, sessionId: String = "") {
+        ensureNotificationChannel(context)
+        val notificationId = alertNotificationId(NOTIFICATION_ID_APPROACHING, sessionId)
+        cancelNotification(context, alertNotificationId(NOTIFICATION_ID_ARRIVED, sessionId))
+
+        // 只追一辆车 / 已经在车上：这一站是下车站，说「准备下车」
+        val getOff = state.isPinnedBus || state.legPhase == LegPhase.ON_BOARD
+        val title = "【即将到站】${state.lineName}"
+        val content = if (getOff) LiveProgressNotifier.IMMINENT_CONTENT_GET_OFF
+        else LiveProgressNotifier.IMMINENT_CONTENT_BOARD
+
+        val notification = alertNotification(
+            context = context,
+            title = title,
+            content = content,
+            category = NotificationCompat.CATEGORY_REMINDER,
+            requestCode = notificationId,
+            timeoutMillis = TIMEOUT_APPROACHING_MILLIS
+        )
+
+        var posted = false
+        try {
+            NotificationManagerCompat.from(context).notify(notificationId, notification)
+            posted = areNotificationsEnabled(context)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Cannot post imminent alert: missing POST_NOTIFICATIONS permission", e)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to post imminent alert notification", e)
+        }
+        // 独立通知已由渠道负责振动；只有没发出独立通知时才手动振动，避免振两次
+        if (!posted) {
+            performWaveformVibration(context, APPROACHING_VIBRATION_PATTERN)
         }
     }
 

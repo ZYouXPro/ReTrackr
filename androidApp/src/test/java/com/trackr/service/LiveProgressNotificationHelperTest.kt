@@ -265,9 +265,20 @@ class LiveProgressNotificationHelperTest {
         // 剩 0 站但上游没给「已停靠」：只是马上进站，不能写「到站了」
         val imminent = waitingState().copy(stopsRemaining = 0, etaSeconds = 30)
         val imminentTexts = liveNotifier.buildTexts(imminent)
-        assertEquals("B612 即将进站 · 科技园", imminentTexts.title)
-        assertEquals("车马上进站，准备好上车", imminentTexts.content)
-        assertEquals("即将进站", liveNotifier.shortCriticalTextFor(imminent))
+        assertEquals("B612 即将到站 · 科技园", imminentTexts.title)
+        assertEquals("车辆即将到站，请准备上车", imminentTexts.content)
+        assertEquals("即将到站", liveNotifier.shortCriticalTextFor(imminent))
+
+        // 一起等的会话把 isBusArrivedAtStop 放宽成「含马上进站」，显示得靠 isBusImminent 分档
+        val imminentFromWatch = waitingState().copy(
+            stopsRemaining = 0,
+            etaSeconds = 30,
+            isBusArrivedAtStop = true,
+            isBusImminent = true
+        )
+        val watchTexts = liveNotifier.buildTexts(imminentFromWatch)
+        assertEquals("B612 即将到站 · 科技园", watchTexts.title)
+        assertEquals("车辆即将到站，请准备上车", watchTexts.content)
 
         // 上游明确「已停靠」才是到站了
         val arrived = waitingState().copy(stopsRemaining = 0, etaSeconds = 0, isBusArrivedAtStop = true)

@@ -55,7 +55,14 @@ internal object SingleLegTracker {
     const val BOARDED_SUMMARY = "已上车，本次追踪结束"
 
     /** 单线路提醒类型 */
-    enum class AlertKind { APPROACHING, ARRIVED }
+    /**
+     * 单次轮询要发的提醒。
+     *
+     * [APPROACHING] 车还有 [TrackingSessionState.alertThresholdStops] 站（「提前 N 站」）；
+     * [IMMINENT] 车已经走到本站这一格、还没停靠（剩 0 站 + ETA 在进站区间）；
+     * [ARRIVED] 真的停靠了或已经开过去。
+     */
+    enum class AlertKind { APPROACHING, IMMINENT, ARRIVED }
 
     /**
      * 单次轮询结果。
@@ -182,6 +189,7 @@ internal object SingleLegTracker {
                     missingBusPolls = 0,
                     // 原车已过站 / 消失：下一辆车出现时重新提醒
                     hasTriggeredApproachingAlert = false,
+                    hasTriggeredImminentAlert = false,
                     hasTriggeredArrivedAlert = false,
                     statusSummary = summary,
                     updatedAtMillis = nowMillis
@@ -192,6 +200,10 @@ internal object SingleLegTracker {
         val isNewVehicle = trackedId == null || trackedId != best.busId
         val stopsRemaining = (targetOrder - best.order).coerceAtLeast(0)
         val isStoppedAtTarget = stopsRemaining == 0 && ArrivalRules.isBusStopped(best)
+        // 车走到本站这一格、还没停靠、ETA 落在进站区间：这是「即将进站」，不是「到站了」。
+        // 显示（ArrivalText）和提醒（IMMINENT）都靠它把这两档分开。
+        val isImminentAtTarget =
+            stopsRemaining == 0 && !isStoppedAtTarget && ArrivalRules.isEtaImminent(best.etaSeconds)
 
         // 换车或初次锁定：重新确定起始追踪基准站
         val startOrder = if (isNewVehicle) {
@@ -203,6 +215,7 @@ internal object SingleLegTracker {
 
         // 换车时重置提醒触发标志
         var hasApproaching = if (isNewVehicle) false else session.hasTriggeredApproachingAlert
+        var hasImminent = if (isNewVehicle) false else session.hasTriggeredImminentAlert
         var hasArrived = if (isNewVehicle) false else session.hasTriggeredArrivedAlert
 
         val etaFormatted = RouteProjectionMath.formatEtaText(best.etaSeconds, isStoppedAtTarget)
@@ -219,6 +232,7 @@ internal object SingleLegTracker {
             currentBusOrder = best.order,
             currentBusProgress = best.segmentProgress,
             isBusArrivedAtStop = isStoppedAtTarget,
+            isBusImminent = isImminentAtTarget,
             stopsRemaining = stopsRemaining,
             etaSeconds = best.etaSeconds,
             expectedArrivalTime = best.expectedArrivalTimeText,
@@ -241,12 +255,21 @@ internal object SingleLegTracker {
             // 而同一时刻线路页写「即将进站 317 米」——两个页面对不上。
             if (isStoppedAtTarget && !hasArrived) {
                 alert = AlertKind.ARRIVED
-                alertState = baseState.copy(stopsRemaining = 0, isBusArrivedAtStop = true)
+                alertState = baseState.copy(stopsRemaining = 0, isBusArrivedAtStop = true, isBusImminent = false)
                 hasArrived = true
+                hasApproaching = true
+                hasImminent = true
+            } else if (isImminentAtTarget && !hasImminent) {
+                // 车已经走到本站这一格、还没停靠：单独发一条「即将到站」。
+                // 和上面「提前 N 站」那条不共用标志——那条在车还差两站时就发过了，
+                // 共用的话这一条永远发不出来，用户看到的只有流体云上那行字。
+                alert = AlertKind.IMMINENT
+                alertState = baseState.copy(stopsRemaining = 0, isBusArrivedAtStop = false, isBusImminent = true)
+                hasImminent = true
                 hasApproaching = true
             } else if (!isStoppedAtTarget && stopsRemaining <= session.alertThresholdStops && !hasApproaching) {
                 alert = AlertKind.APPROACHING
-                alertState = baseState.copy(isBusArrivedAtStop = false)
+                alertState = baseState.copy(isBusArrivedAtStop = false, isBusImminent = false)
                 hasApproaching = true
             }
         }
@@ -254,6 +277,7 @@ internal object SingleLegTracker {
         return SingleUpdate(
             baseState.copy(
                 hasTriggeredApproachingAlert = hasApproaching,
+                hasTriggeredImminentAlert = hasImminent,
                 hasTriggeredArrivedAlert = hasArrived
             ),
             alert,
@@ -299,6 +323,8 @@ internal object SingleLegTracker {
         val passed = bus.order > targetOrder
         val stopsRemaining = (targetOrder - bus.order).coerceAtLeast(0)
         val isStoppedAtTarget = stopsRemaining == 0 && !passed && ArrivalRules.isBusStopped(bus)
+        val isImminentAtTarget =
+            stopsRemaining == 0 && !passed && !isStoppedAtTarget && ArrivalRules.isEtaImminent(bus.etaSeconds)
         val startOrder = if (isFirstSight) {
             val base = if (ArrivalRules.isBusStopped(bus)) bus.order else bus.order - 1
             base.coerceAtMost(targetOrder - 1).coerceAtLeast(1)
@@ -318,6 +344,7 @@ internal object SingleLegTracker {
             currentBusOrder = bus.order.coerceAtMost(targetOrder),
             currentBusProgress = if (passed) 1f else bus.segmentProgress,
             isBusArrivedAtStop = isStoppedAtTarget || passed,
+            isBusImminent = isImminentAtTarget,
             stopsRemaining = stopsRemaining,
             etaSeconds = if (passed) 0 else bus.etaSeconds,
             expectedArrivalTime = bus.expectedArrivalTimeText,
@@ -327,6 +354,7 @@ internal object SingleLegTracker {
         )
 
         var hasApproaching = session.hasTriggeredApproachingAlert
+        var hasImminent = session.hasTriggeredImminentAlert
         var hasArrived = session.hasTriggeredArrivedAlert
         var alert: AlertKind? = null
         var alertState: TrackingSessionState? = null
@@ -334,17 +362,24 @@ internal object SingleLegTracker {
         val hasReachedTarget = isStoppedAtTarget || passed
         if (hasReachedTarget && !hasArrived) {
             alert = AlertKind.ARRIVED
-            alertState = baseState.copy(stopsRemaining = 0, isBusArrivedAtStop = true)
+            alertState = baseState.copy(stopsRemaining = 0, isBusArrivedAtStop = true, isBusImminent = false)
             hasArrived = true
+            hasApproaching = true
+            hasImminent = true
+        } else if (isImminentAtTarget && !hasImminent) {
+            alert = AlertKind.IMMINENT
+            alertState = baseState.copy(stopsRemaining = 0, isBusArrivedAtStop = false, isBusImminent = true)
+            hasImminent = true
             hasApproaching = true
         } else if (!hasReachedTarget && stopsRemaining <= session.alertThresholdStops && !hasApproaching) {
             alert = AlertKind.APPROACHING
-            alertState = baseState.copy(isBusArrivedAtStop = false)
+            alertState = baseState.copy(isBusArrivedAtStop = false, isBusImminent = false)
             hasApproaching = true
         }
         return SingleUpdate(
             baseState.copy(
                 hasTriggeredApproachingAlert = hasApproaching,
+                hasTriggeredImminentAlert = hasImminent,
                 hasTriggeredArrivedAlert = hasArrived
             ),
             alert,

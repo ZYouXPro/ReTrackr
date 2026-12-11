@@ -34,6 +34,9 @@ object AlertSpeech {
                 val stops = if (state.stopsRemaining > 0) "还有${state.stopsRemaining}站到$stop" else "下一站就是$stop"
                 if (getOff) "$subject $stops$minutes，请准备下车" else "$subject $stops$minutes，请准备上车"
             }
+            // 车已经走到本站这一格、还没停靠：报站数没意义，直接让人准备
+            TrackingEngine.AlertKind.IMMINENT ->
+                if (getOff) "$subject 即将到达$stop，请准备下车" else "$subject 即将到达$stop，请准备上车"
             TrackingEngine.AlertKind.MISSED -> "${state.lineName} 已经开走了，正在帮你等下一班"
         }
     }

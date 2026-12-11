@@ -274,7 +274,9 @@ class TrackingPoller(
             stopsRemaining = -1,
             etaSeconds = -1,
             isBusArrivedAtStop = false,
+            isBusImminent = false,
             hasTriggeredApproachingAlert = false,
+            hasTriggeredImminentAlert = false,
             hasTriggeredArrivedAlert = false
         )
     )
