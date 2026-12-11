@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 关于页图标的彩蛋是**按名字**取这几个资源的（见 :feature:me 的 AppIcon.android.kt：
-     :feature:me 拿不到 :androidApp 的 R，只能 getIdentifier）。
-     release 开了资源压缩，这里不显式 keep 就会被裁掉，彩蛋静默失效。 -->
-<resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/ic_launcher_splash,@drawable/ic_launcher_splash_rev,@drawable/ic_splash_route_rev,@animator/splash_bus_translate_rev,@animator/splash_dot_move_rev,@animator/splash_dot_scale_rev,@animator/splash_cover_rev" />

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 启动遮罩图标的底板色。取 KernelSU 的 ic_splash_background（#F5F5F5）：
+         比桌面图标的 #F7F7F7 再深一点，浅色遮罩（近白）上才看得出图标边界。
+         深色模式沿用同一个值——和桌面图标在深色桌面上的样子保持一致。
+
+         放在 :core:designsystem 是因为 ic_splash_route 也搬过来了：
+         关于页要按帧自己驱动那张矢量图（见 feature/me 的 AboutIconArt.kt），
+         而库的资源只能引用库里的颜色。 -->
+    <color name="ic_splash_plate">#F5F5F5</color>
+</resources>
