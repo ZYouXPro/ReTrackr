@@ -499,7 +499,9 @@ class RouteDetailViewModel(
         hour: Int,
         minute: Int,
         daysOfWeek: Set<Int>,
-        autoStartTracking: Boolean
+        autoStartTracking: Boolean,
+        endHour: Int? = null,
+        endMinute: Int? = null
     ) {
         val repo = reminderRepository ?: return
         repo.unavailableReason?.let { _trackingMessage.value = it; return }
@@ -530,12 +532,14 @@ class RouteDetailViewModel(
             dataSourceType = primary?.source ?: DataSourceType.CHELAILE,
             mygolbsCityCode = primary?.mygolbsCityCode ?: city.mygolbsCityCode,
             autoStartLiveTracking = autoStartTracking,
-            routeGroupId = group.id
+            routeGroupId = group.id,
+            endHour = if (autoStartTracking) endHour else null,
+            endMinute = if (autoStartTracking) endMinute else null
         )
         viewModelScope.launch {
             try {
                 repo.saveReminder(reminder)
-                _trackingMessage.value = "已设好定时提醒：${reminder.formatTime()}（${reminder.formatRepeatSummary()}）"
+                _trackingMessage.value = "已设好定时提醒：${reminder.formatTimeRange()}（${reminder.formatRepeatSummary()}）"
             } catch (error: Exception) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 _trackingMessage.value = error.message ?: "提醒保存失败，请重试"

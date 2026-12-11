@@ -1198,7 +1198,14 @@ class LineDetailViewModel(
 
     /** 保存定时提醒（当前线路 + 候车站），保存后提示条报时间 */
     @OptIn(ExperimentalUuidApi::class)
-    fun saveReminder(hour: Int, minute: Int, daysOfWeek: Set<Int>, autoStartTracking: Boolean) {
+    fun saveReminder(
+        hour: Int,
+        minute: Int,
+        daysOfWeek: Set<Int>,
+        autoStartTracking: Boolean,
+        endHour: Int? = null,
+        endMinute: Int? = null
+    ) {
         reminderRepository.unavailableReason?.let { postMessage(it); return }
         val state = _uiState.value
         val static = state.static ?: return
@@ -1222,12 +1229,14 @@ class LineDetailViewModel(
             totalStops = static.stops.size,
             dataSourceType = line.source,
             mygolbsCityCode = line.mygolbsCityCode,
-            autoStartLiveTracking = autoStartTracking
+            autoStartLiveTracking = autoStartTracking,
+            endHour = if (autoStartTracking) endHour else null,
+            endMinute = if (autoStartTracking) endMinute else null
         )
         viewModelScope.launch {
             try {
                 reminderRepository.saveReminder(reminder)
-                postMessage("已设好定时提醒：${reminder.formatTime()}（${reminder.formatRepeatSummary()}）")
+                postMessage("已设好定时提醒：${reminder.formatTimeRange()}（${reminder.formatRepeatSummary()}）")
             } catch (error: Exception) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 postMessage(UserFacingError.message(error, action = "保存提醒"))
