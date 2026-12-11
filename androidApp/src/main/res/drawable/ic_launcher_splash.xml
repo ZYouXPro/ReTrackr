@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 启动遮罩图标：车身驶入 + 绿点拖出轨迹，总时长 500ms。
-     时长在 values-v31/themes.xml 的 windowSplashScreenAnimationDuration 里声明。 -->
+<!-- 启动遮罩图标动画：车身驶入 + 绿点拖出轨迹，总时长 500ms。
+     时长在 values-v31/themes.xml 的 windowSplashScreenAnimationDuration 里声明。
+
+     四个 target 覆盖全部可动部分：
+       busShift   车身 translateX
+       dotMove    绿点 translateX/Y（沿中轴）+ scaleX/Y（由小到大）
+       coverShift 揭示遮罩 translateX（把还没长到的月牙盖住）
+     月牙本身不动，只是被遮罩逐段露出来，所以不需要 target。 -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:drawable="@drawable/ic_splash_route">
     <target
@@ -13,9 +19,6 @@
         android:name="dotMove"
         android:animation="@animator/splash_dot_scale" />
     <target
-        android:name="trail"
-        android:animation="@animator/splash_trail" />
-    <target
-        android:name="crescent"
-        android:animation="@animator/splash_crescent" />
+        android:name="coverShift"
+        android:animation="@animator/splash_cover" />
 </animated-vector>
