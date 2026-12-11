@@ -1,6 +1,7 @@
 package com.trackr.ui.screens.me
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 
 /**
@@ -9,3 +10,7 @@ import androidx.compose.ui.graphics.painter.Painter
  */
 @Composable
 actual fun rememberAppIconPainter(): Painter? = null
+
+/** iOS 没有 AnimatedVectorDrawable，图标就是静态位图，点击不触发彩蛋。 */
+@Composable
+actual fun AppIconContent(modifier: Modifier) = StaticAppIcon(modifier)

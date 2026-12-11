@@ -2,8 +2,6 @@
 
 package com.trackr.ui.screens.me
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,8 +32,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
@@ -129,33 +125,9 @@ fun AboutScreen(
                     .padding(top = 8.dp, bottom = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // 图标直接用桌面图标（换了 app icon 这里跟着变）；取不到时退回内置的公交图标。
-                // 方块 80dp + squircle（圆角率 25.4%，连续曲率，和 ColorOS 桌面图标一致），
-                // 图标整张 108dp 画布铺满方块，图案实测占 70.5% × 48.1%（设计稿 icon_full 是 70.3% × 47.8%）
-                val appIcon = rememberAppIconPainter()
-                Box(
-                    modifier = Modifier
-                        .size(80.dp)
-                        .clip(TrackrShape.appIcon)
-                        .background(Color.White),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (appIcon != null) {
-                        Image(
-                            painter = appIcon,
-                            contentDescription = stringResource(MeRes.string.me_app_name),
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        Icon(
-                            imageVector = vectorResource(Res.drawable.ic_bus),
-                            contentDescription = stringResource(MeRes.string.me_app_name),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(40.dp)
-                        )
-                    }
-                }
+                // 图标就是启动遮罩那张矢量图（同一份几何），比原来大一圈：
+                // 点一下会震动 + 倒放启动动画并停住，再点一下震动 + 正放回来（见 AppIcon.kt）
+                AppIconBadge(size = 104.dp)
 
                 Spacer(modifier = Modifier.height(14.dp))
 

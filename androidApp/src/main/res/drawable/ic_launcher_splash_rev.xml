@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 启动动画的倒放版：关于页彩蛋用（点图标 → 车倒出去、绿点缩回、月牙收回去）。
+     与正放版逐帧对称——动画器就是正放版的关键帧镜像，时长同为 500ms。
+     底图换成了 ic_splash_route_rev，它的底态是终帧，所以这个 drawable 不 start() 时
+     画出来就是完整图标，倒放的第一帧也接得上（不会闪一帧空底板）。 -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_splash_route_rev">
+    <target
+        android:name="busShift"
+        android:animation="@animator/splash_bus_translate_rev" />
+    <target
+        android:name="dotMove"
+        android:animation="@animator/splash_dot_move_rev" />
+    <target
+        android:name="dotMove"
+        android:animation="@animator/splash_dot_scale_rev" />
+    <target
+        android:name="coverShift"
+        android:animation="@animator/splash_cover_rev" />
+</animated-vector>
