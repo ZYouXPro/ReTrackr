@@ -22,7 +22,20 @@ fun EntryProviderScope<NavKey>.lineEntries(navigator: TrackrNavigator) {
 
         LineDetailRoute(
             viewModel = detailViewModel,
-            onBack = dropUnlessResumed { navigator.popChildPage() }
+            onBack = dropUnlessResumed { navigator.popChildPage() },
+            onOpenStopDetail = { stop ->
+                navigator.open(
+                    ScreenKey.StopDetail(
+                        cityId = key.cityId,
+                        stopId = stop.stopId,
+                        stopName = stop.name,
+                        physicalStId = stop.physicalStId.orEmpty(),
+                        namesakeStId = stop.namesakeStId.orEmpty(),
+                        lat = stop.wgsLat,
+                        lng = stop.wgsLng
+                    )
+                )
+            }
         )
     }
 }
@@ -39,7 +52,20 @@ fun EntryProviderScope<NavKey>.elderLineEntries(navigator: TrackrNavigator) {
 
         LineDetailRoute(
             viewModel = detailViewModel,
-            onBack = dropUnlessResumed { navigator.popChildPage() }
+            onBack = dropUnlessResumed { navigator.popChildPage() },
+            onOpenStopDetail = { stop ->
+                navigator.open(
+                    ScreenKey.StopDetail(
+                        cityId = key.cityId,
+                        stopId = stop.stopId,
+                        stopName = stop.name,
+                        physicalStId = stop.physicalStId.orEmpty(),
+                        namesakeStId = stop.namesakeStId.orEmpty(),
+                        lat = stop.wgsLat,
+                        lng = stop.wgsLng
+                    )
+                )
+            }
         ) { state, onEvent ->
             ElderLineDetailScreen(state = state, onEvent = onEvent)
         }
@@ -65,7 +91,8 @@ val lineModule = module {
             trackingRepository = get(),
             trackingController = get(),
             lineStopsCache = get(),
-            announcer = get()
+            announcer = get(),
+            externalMapNavigator = get()
         )
     }
 }

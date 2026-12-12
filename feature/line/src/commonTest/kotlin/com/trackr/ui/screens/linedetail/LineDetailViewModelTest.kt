@@ -7,6 +7,7 @@ import com.trackr.core.data.repository.InMemoryTrackingSessionStore
 import com.trackr.core.model.BusLineDetail
 import com.trackr.core.model.BusLineDirection
 import com.trackr.core.model.BusStop
+import com.trackr.core.domain.platform.ExternalMapApp
 import com.trackr.core.model.DataSourceType
 import com.trackr.core.model.FavoriteGroup
 import com.trackr.core.model.LineTimetable
@@ -18,6 +19,7 @@ import com.trackr.core.model.TransitCodeProvider
 import com.trackr.core.model.WatchLine
 import com.trackr.core.model.ScheduledReminder
 import com.trackr.core.testing.FakeAnnouncer
+import com.trackr.core.testing.FakeExternalMapNavigator
 import com.trackr.core.testing.FakeTrackingController
 import com.trackr.core.data.repository.RealtimeRepository
 import com.trackr.core.testing.FakeFavoritesRepository
@@ -189,7 +191,8 @@ class LineDetailViewModelTest {
         cityId: String = "034",
         lineId: String = "line_001",
         boardStopName: String = "",
-        alightStopName: String = ""
+        alightStopName: String = "",
+        mapNavigator: FakeExternalMapNavigator = FakeExternalMapNavigator()
     ): LineDetailViewModel {
         return LineDetailViewModel(
             cityId = cityId,
@@ -207,7 +210,8 @@ class LineDetailViewModelTest {
             trackingController = trackingController,
             lineStopsCache = cache,
             announcer = announcer,
-            enableAutoPolling = false
+            enableAutoPolling = false,
+            externalMapNavigator = mapNavigator
         )
     }
 
@@ -1710,5 +1714,121 @@ class LineDetailViewModelTest {
         viewModel.switchOppositeDirection()
         testScheduler.runCurrent()
         assertTrue(counting.lineDetailCities.all { it.cityId == "051" })
+    }
+
+    // ---- 再点一次已选中的站：站点 Sheet ----
+
+    private fun stopOf(order: Int) = BusStop(stopId = "s$order", name = "站$order", order = order, wgsLat = 31.2, wgsLng = 121.4)
+
+    @Test
+    fun openStopSheet_setsSheet_andReadsInstalledMaps() = runTest(main.dispatcher) {
+        val nav = FakeExternalMapNavigator(installed = listOf(ExternalMapApp.AMAP, ExternalMapApp.BAIDU))
+        val viewModel = createViewModel(targetOrder = 2, mapNavigator = nav)
+        testScheduler.runCurrent()
+
+        val stop = stopOf(2)
+        viewModel.openStopSheet(stop)
+
+        assertEquals(stop, viewModel.uiState.value.stopSheet)
+        assertEquals(listOf(ExternalMapApp.AMAP, ExternalMapApp.BAIDU), viewModel.uiState.value.installedMapApps)
+    }
+
+    @Test
+    fun dismissStopSheet_closesOnlyTheSheet() = runTest(main.dispatcher) {
+        val viewModel = createViewModel(targetOrder = 2)
+        testScheduler.runCurrent()
+        viewModel.openStopSheet(stopOf(2))
+        val selectedBefore = viewModel.uiState.value.selectedStop
+
+        viewModel.dismissStopSheet()
+
+        assertNull(viewModel.uiState.value.stopSheet)
+        // 关弹层不该顺手把候车站也取消掉
+        assertEquals(selectedBefore?.order, viewModel.uiState.value.selectedStop?.order)
+    }
+
+    @Test
+    fun navigateToStop_withTwoMaps_opensChooserFirst() = runTest(main.dispatcher) {
+        val nav = FakeExternalMapNavigator(installed = listOf(ExternalMapApp.AMAP, ExternalMapApp.BAIDU))
+        val viewModel = createViewModel(targetOrder = 2, mapNavigator = nav)
+        testScheduler.runCurrent()
+        viewModel.openStopSheet(stopOf(2))
+
+        viewModel.navigateToStop()
+
+        // 两家都装了：先弹选择，一个都还没打开
+        assertEquals(2, viewModel.uiState.value.mapChooserTarget?.order)
+        assertTrue(nav.opened.isEmpty())
+        assertEquals(0, nav.systemOpenCount)
+    }
+
+    @Test
+    fun pickExternalMap_opensThatApp_andClosesChooser() = runTest(main.dispatcher) {
+        val nav = FakeExternalMapNavigator(installed = listOf(ExternalMapApp.AMAP, ExternalMapApp.BAIDU))
+        val viewModel = createViewModel(targetOrder = 2, mapNavigator = nav)
+        testScheduler.runCurrent()
+        viewModel.openStopSheet(stopOf(2))
+        viewModel.navigateToStop()
+
+        viewModel.pickExternalMap(ExternalMapApp.BAIDU)
+
+        assertEquals(listOf(ExternalMapApp.BAIDU), nav.opened)
+        assertNull(viewModel.uiState.value.mapChooserTarget)
+        // 站点 Sheet 还开着：用户可能还想看「同站线路」
+        assertNotNull(viewModel.uiState.value.stopSheet)
+    }
+
+    @Test
+    fun navigateToStop_withSingleMap_opensItDirectly() = runTest(main.dispatcher) {
+        val nav = FakeExternalMapNavigator(installed = listOf(ExternalMapApp.AMAP))
+        val viewModel = createViewModel(targetOrder = 2, mapNavigator = nav)
+        testScheduler.runCurrent()
+        viewModel.openStopSheet(stopOf(2))
+
+        viewModel.navigateToStop()
+
+        // 只装一家：不弹选择，直接跳
+        assertEquals(listOf(ExternalMapApp.AMAP), nav.opened)
+        assertNull(viewModel.uiState.value.mapChooserTarget)
+    }
+
+    @Test
+    fun navigateToStop_withNoMap_fallsBackToSystem() = runTest(main.dispatcher) {
+        val nav = FakeExternalMapNavigator(installed = emptyList())
+        val viewModel = createViewModel(targetOrder = 2, mapNavigator = nav)
+        testScheduler.runCurrent()
+        viewModel.openStopSheet(stopOf(2))
+
+        viewModel.navigateToStop()
+
+        assertEquals(1, nav.systemOpenCount)
+        assertTrue(nav.opened.isEmpty())
+    }
+
+    @Test
+    fun navigateToStop_withoutCoordinates_saysSo_andOpensNothing() = runTest(main.dispatcher) {
+        val nav = FakeExternalMapNavigator(installed = listOf(ExternalMapApp.AMAP))
+        val viewModel = createViewModel(targetOrder = 2, mapNavigator = nav)
+        testScheduler.runCurrent()
+        // 没有坐标的站：不编坐标，也不静默什么都不发生
+        viewModel.openStopSheet(BusStop(stopId = "s9", name = "无坐标站", order = 9))
+
+        viewModel.navigateToStop()
+
+        assertTrue(nav.opened.isEmpty())
+        assertEquals(0, nav.systemOpenCount)
+        assertTrue(viewModel.uiState.value.userMessages.any { it.text.contains("没有坐标") })
+    }
+
+    @Test
+    fun navigateToStop_whenMapRefuses_tellsUser() = runTest(main.dispatcher) {
+        val nav = FakeExternalMapNavigator(installed = listOf(ExternalMapApp.AMAP), canOpen = false)
+        val viewModel = createViewModel(targetOrder = 2, mapNavigator = nav)
+        testScheduler.runCurrent()
+        viewModel.openStopSheet(stopOf(2))
+
+        viewModel.navigateToStop()
+
+        assertTrue(viewModel.uiState.value.userMessages.any { it.text.contains("没能打开") })
     }
 }

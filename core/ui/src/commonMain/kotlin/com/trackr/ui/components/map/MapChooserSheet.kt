@@ -1,4 +1,4 @@
-package com.trackr.ui.screens.stopdetail
+package com.trackr.ui.components.map
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,13 +19,16 @@ import androidx.compose.ui.unit.dp
 import com.trackr.core.designsystem.component.TrackrBottomSheet
 import com.trackr.core.designsystem.theme.TrackrTheme
 import com.trackr.core.domain.platform.ExternalMapApp
-import com.trackr.feature.stop.resources.Res as StopRes
-import com.trackr.feature.stop.resources.stop_choose_map
+import com.trackr.core.ui.resources.Res
+import com.trackr.core.ui.resources.ui_choose_map
 import com.trackr.ui.icons.TrackrIcons
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * 「导航到此站」装了两家以上地图时的选择弹层（只装一家直接跳，不弹）。
+ * 装了两家以上地图时让用户挑一家（只装一家直接跳，不弹）。
+ *
+ * 原来在 `:feature:stop` 的站点页里，线路页的站点 Sheet 也要用同一套选择界面；
+ * 但 feature 模块之间不互相依赖，所以提到 `:core:ui` 给两边共用。
  * 样子和乘车码的选择弹层保持一致：一行一家，点哪家跳哪家。
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -44,7 +47,7 @@ fun MapChooserSheet(
                 .padding(bottom = dimens.spaceXl)
         ) {
             Text(
-                text = stringResource(StopRes.string.stop_choose_map),
+                text = stringResource(Res.string.ui_choose_map),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
