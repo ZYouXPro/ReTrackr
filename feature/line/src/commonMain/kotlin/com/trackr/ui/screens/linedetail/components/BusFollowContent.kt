@@ -295,7 +295,8 @@ fun BusFollowContent(
                                     isSelected = false,
                                     isPassed = isPassed,
                                     isConditionStop = !stop.statusNote.isNullOrEmpty(),
-                                    isSuspended = stop.isSuspended
+                                    isSuspended = stop.isSuspended,
+                                    metroTransfers = stop.metroTransfers
                                 )
                             }
                         }

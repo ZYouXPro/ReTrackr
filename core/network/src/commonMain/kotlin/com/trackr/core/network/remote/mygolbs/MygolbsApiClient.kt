@@ -14,9 +14,11 @@ import com.trackr.core.model.DataSourceType
 import com.trackr.core.model.LineOperatingState
 import com.trackr.core.model.LineTimetable
 import com.trackr.core.model.LiveBus
+import com.trackr.core.model.MetroTransfer
 import com.trackr.core.model.NearbyStop
 import com.trackr.core.model.NearbyStopLineStatus
 import com.trackr.core.model.TimetableSegment
+import com.trackr.core.model.normalizeMetroColor
 import com.trackr.core.network.json.JSONArray
 import com.trackr.core.network.json.JSONObject
 import com.trackr.core.network.remote.common.BaseTransitApiClient
@@ -1499,6 +1501,31 @@ class MygolbsApiClient(
             ?: routeJson.optString("endTime")
 
         val dataArr = routeJson.optJSONArray("data") ?: JSONArray()
+
+        // 地铁换乘：掌上公交把它放在**顶层** `StationRelatedRouteName` 里，用 `stationindex`
+        // 指回站表下标（0 起，等于 stationOrder - 1）。一条记录长这样：
+        //   {"stationindex":19,"routename":"1号线","route_color":"cc0000",
+        //    "route_stationname":"人民广场（地铁站）","route_stationindex":12}
+        // 同一个站同一条线可能出现多条（对应不同地铁站名），按线路名去重。
+        val metroByIndex = HashMap<Int, MutableList<MetroTransfer>>()
+        routeJson.optJSONArray("StationRelatedRouteName")?.let { arr ->
+            for (m in 0 until arr.length()) {
+                val o = arr.optJSONObject(m) ?: continue
+                val index = o.optInt("stationindex", -1)
+                val metroName = o.optString("routename").ifBlank { o.optString("routeName") }
+                if (index < 0 || metroName.isBlank()) continue
+                val list = metroByIndex.getOrPut(index) { ArrayList(2) }
+                if (list.any { it.name == metroName }) continue
+                list.add(
+                    MetroTransfer(
+                        name = metroName,
+                        colorHex = normalizeMetroColor(o.optString("route_color")),
+                        stationName = o.optString("route_stationname")
+                    )
+                )
+            }
+        }
+
         val stopsList = ArrayList<BusStop>()
         for (i in 0 until dataArr.length()) {
             val st = dataArr.getJSONObject(i)
@@ -1529,7 +1556,8 @@ class MygolbsApiClient(
                     wgsLat = stLat,
                     wgsLng = stLng,
                     statusNote = statusNote,
-                    isSuspended = suspended
+                    isSuspended = suspended,
+                    metroTransfers = metroByIndex[i].orEmpty()
                 )
             )
         }

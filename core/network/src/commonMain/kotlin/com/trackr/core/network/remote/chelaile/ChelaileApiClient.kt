@@ -12,12 +12,14 @@ import com.trackr.core.model.DataSourceType
 import com.trackr.core.model.LineOperatingState
 import com.trackr.core.model.LineTimetable
 import com.trackr.core.model.LiveBus
+import com.trackr.core.model.MetroTransfer
 import com.trackr.core.model.NearbyStop
 import com.trackr.core.model.NearbyStopLineStatus
 import com.trackr.core.model.ProvinceCityCatalog
 import com.trackr.core.model.TimetableSegment
 import com.trackr.core.model.TransitCity
 import com.trackr.core.model.TransitSearchResult
+import com.trackr.core.model.normalizeMetroColor
 import com.trackr.core.network.json.JSONArray
 import com.trackr.core.network.json.JSONObject
 import com.trackr.core.network.remote.common.BaseTransitApiClient
@@ -566,11 +568,7 @@ class ChelaileApiClient(
             val lineStatuses = parseNearbyLineStatus(st.optJSONArray("lines"), st.optString("sn"))
 
             val metrosArr = st.optJSONArray("metros") ?: JSONArray()
-            val metroNames = ArrayList<String>()
-            for (m in 0 until metrosArr.length()) {
-                val mName = metrosArr.getJSONObject(m).optString("fullName")
-                if (mName.isNotBlank()) metroNames.add(mName)
-            }
+            val metroNames = parseMetroTransfers(metrosArr)
 
             result.add(
                 NearbyStop(
@@ -582,11 +580,35 @@ class ChelaileApiClient(
                     physicalStId = st.optString("physicalStId").ifBlank { singleStopIdFallback },
                     namesakeStId = st.optString("namesakeStId").ifBlank { namesakeStId?.takeIf { it.isNotBlank() } },
                     lines = lineStatuses,
-                    subwayLineNames = metroNames
+                    subwayLineNames = metroNames.map { it.shortName }
                 )
             )
         }
         result
+    }
+
+    /**
+     * 解析 `metros[]`（站点详情、线路详情站表共用）。
+     *
+     * 上游给的是 `{"color":"230,0,42","fullName":"地铁1号线","lineId":"1056","lineNo":"1号线"}`。
+     * 以前只取 `fullName`，线路色被扔掉了 —— 界面上只能显示一排灰标签，看不出是几号线。
+     */
+    private fun parseMetroTransfers(arr: JSONArray?): List<MetroTransfer> {
+        if (arr == null || arr.length() == 0) return emptyList()
+        val result = ArrayList<MetroTransfer>(arr.length())
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val name = o.optString("fullName").ifBlank { o.optString("lineNo") }
+            if (name.isBlank()) continue
+            result.add(
+                MetroTransfer(
+                    name = name,
+                    colorHex = normalizeMetroColor(o.optString("color")),
+                    lineId = o.optString("lineId"),
+                )
+            )
+        }
+        return result
     }
 
     private fun parseNearbyLineStatus(
@@ -774,13 +796,7 @@ class ChelaileApiClient(
         for (i in 0 until stationsArr.length()) {
             val st = stationsArr.getJSONObject(i)
             val metrosArr = st.optJSONArray("metros")
-            val metroNames = ArrayList<String>()
-            if (metrosArr != null) {
-                for (m in 0 until metrosArr.length()) {
-                    val mName = metrosArr.optJSONObject(m)?.optString("fullName") ?: ""
-                    if (mName.isNotBlank()) metroNames.add(mName)
-                }
-            }
+            val metroNames = parseMetroTransfers(metrosArr)
             // 缺 order 时给 0（下面统一按站表顺序补齐），不要在这里直接用下标——
             // 站表可能只是整条线的一个窗口，真实站序不一定是 1 开始
             val rawOrder = st.optInt("order", 0)

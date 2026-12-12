@@ -37,10 +37,12 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -57,6 +59,7 @@ import com.trackr.core.designsystem.theme.busColors
 import com.trackr.core.designsystem.theme.extendedColors
 import com.trackr.core.model.BusStop
 import com.trackr.core.model.LiveBus
+import com.trackr.core.model.MetroTransfer
 import com.trackr.core.model.sanitizePlateOrFleetNo
 import com.trackr.feature.line.resources.Res as LineRes
 import com.trackr.feature.line.resources.line_arrived
@@ -313,12 +316,86 @@ private fun SelectedStationPulseHalo() {
  * @param isConditionStop 条件停靠（响应式停靠 / 只上不下等），空心描边提示「可能要招呼一下」
  * @param isSuspended 暂时不停靠：换成警示色描边，和条件停靠区分开
  */
+/**
+ * `RRGGBB`（不带 `#`，数据层已经归一过）→ [Color]。解析不出来返回 null，调用方退回中性色。
+ *
+ * 两个数据源的线路色写法不一样（车来了 `"230,0,42"`、掌上公交 `"cc0000"`），
+ * `normalizeMetroColor` 已经统一成 `RRGGBB` 了，这里只管转。
+ */
+internal fun metroColorOf(hex: String): Color? {
+    if (hex.length != 6) return null
+    val rgb = hex.toLongOrNull(16) ?: return null
+    return Color(0xFF000000L or rgb)
+}
+
+/**
+ * 地铁换乘色标：站点节点上方一排线路色小方块，一条线一个。
+ *
+ * 为什么不做成「文字标签」：横排走向条的站点间距只有几十 dp，站名还是竖排的，
+ * 塞不下「1号线」这种字；方块只占 4dp 宽，三条并排也才 13.5dp，够放下。
+ * 想知道具体是几号线，切到竖排走向条或点开这个站就有。
+ */
+@Composable
+private fun MetroTransferTicks(transfers: List<MetroTransfer>, modifier: Modifier = Modifier) {
+    val unknownColor = MaterialTheme.colorScheme.outline
+    val outline = MaterialTheme.colorScheme.surface
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(1.5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // 一个站最多见到 5 条地铁线（上海人民广场 1/2/8），超过 4 个就不画了，免得糊成一片
+        transfers.take(4).forEach { transfer ->
+            Box(
+                modifier = Modifier
+                    .size(width = 4.dp, height = 7.dp)
+                    .clip(RoundedCornerShape(1.5.dp))
+                    .background(metroColorOf(transfer.colorHex) ?: unknownColor)
+                    // 描边跟底色同色系的「表面色」：浅色模式下是白圈，深色模式下是深色圈，
+                    // 免得深蓝（8 号线）压在深色背景上糊掉
+                    .border(0.5.dp, outline, RoundedCornerShape(1.5.dp))
+            )
+        }
+    }
+}
+
+/**
+ * 地铁换乘徽章：底色就是线路标志色，字按底色亮度选黑/白。
+ *
+ * 上游没给线路色时退回中性灰（`surfaceVariant`），和改造前的样式一致。
+ */
+@Composable
+internal fun MetroTransferChip(transfer: MetroTransfer, modifier: Modifier = Modifier) {
+    val brand = metroColorOf(transfer.colorHex)
+    val background = brand ?: MaterialTheme.colorScheme.surfaceVariant
+    val foreground = when {
+        brand == null -> MaterialTheme.colorScheme.onSurfaceVariant
+        // 亮底（比如 2 号线的黄绿、18 号线的金）配白字看不清
+        background.luminance() > 0.55f -> Color(0xFF1A1A1A)
+        else -> Color.White
+    }
+    Surface(
+        shape = RoundedCornerShape(3.dp),
+        color = background,
+        modifier = modifier
+    ) {
+        Text(
+            text = transfer.shortName,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Medium,
+            color = foreground,
+            modifier = Modifier.padding(horizontal = 3.dp, vertical = 1.dp)
+        )
+    }
+}
+
 @Composable
 internal fun StationNode(
     isSelected: Boolean,
     isPassed: Boolean,
     isConditionStop: Boolean = false,
     isSuspended: Boolean = false,
+    metroTransfers: List<MetroTransfer> = emptyList(),
     onClick: () -> Unit = {}
 ) {
     val busColors = MaterialTheme.busColors
@@ -369,6 +446,14 @@ internal fun StationNode(
                     .size(10.dp)
                     .background(dotColor, CircleShape)
                     .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape)
+            )
+        }
+
+        // 可换乘地铁：节点正上方压一排线路色小竖条
+        if (metroTransfers.isNotEmpty()) {
+            MetroTransferTicks(
+                transfers = metroTransfers,
+                modifier = Modifier.align(Alignment.TopCenter)
             )
         }
     }
@@ -484,6 +569,7 @@ private fun VerticalTimelineRow(
                 isPassed = isPassed,
                 isConditionStop = !stop.statusNote.isNullOrEmpty(),
                 isSuspended = stop.isSuspended,
+                metroTransfers = stop.metroTransfers,
                 onClick = onSelectStop
             )
         }
@@ -547,17 +633,7 @@ private fun VerticalTimelineRow(
                         )
                     }
                     stop.metroTransfers.forEach { transfer ->
-                        Surface(
-                            shape = RoundedCornerShape(3.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant
-                        ) {
-                            Text(
-                                text = transfer,
-                                fontSize = 10.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 3.dp, vertical = 1.dp)
-                            )
-                        }
+                        MetroTransferChip(transfer)
                     }
                 }
             }

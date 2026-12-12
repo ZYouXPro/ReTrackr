@@ -347,6 +347,7 @@ private fun RailStopColumn(
                 isPassed = isPassed,
                 isConditionStop = isConditionStop,
                 isSuspended = isSuspended,
+                metroTransfers = stop.metroTransfers,
                 onClick = onSelect
             )
         }

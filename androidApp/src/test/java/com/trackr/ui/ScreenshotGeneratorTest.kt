@@ -26,6 +26,7 @@ import com.trackr.core.designsystem.theme.TrackrTheme
 import com.trackr.core.model.BusLineDetail
 import com.trackr.core.model.BusLineDirection
 import com.trackr.core.model.BusStop
+import com.trackr.core.model.MetroTransfer
 import com.trackr.core.model.DataSourceType
 import com.trackr.core.model.FavoriteStationLine
 import com.trackr.core.model.LiveBus
@@ -188,17 +189,20 @@ class ScreenshotGeneratorTest {
         source = DataSourceType.CHELAILE
     )
 
+    /** 截图用的地铁换乘：线路色取上游真实值 */
+    private fun metro(name: String, colorHex: String) = MetroTransfer(name = name, colorHex = colorHex)
+
     private val stops71 = listOf(
         BusStop(stopId = "s1", name = "延安东路外滩", order = 1, wgsLat = 31.2370, wgsLng = 121.4910),
-        BusStop(stopId = "s2", name = "西藏中路", order = 2, wgsLat = 31.2330, wgsLng = 121.4780, metroTransfers = listOf("1号线", "2号线", "8号线")),
+        BusStop(stopId = "s2", name = "西藏中路", order = 2, wgsLat = 31.2330, wgsLng = 121.4780, metroTransfers = listOf(metro("1号线", "CC0000"), metro("2号线", "86B81C"), metro("8号线", "0785F2"))),
         BusStop(stopId = "s3", name = "黄陂北路", order = 3, wgsLat = 31.2300, wgsLng = 121.4700),
         BusStop(stopId = "s4", name = "成都北路", order = 4, wgsLat = 31.2280, wgsLng = 121.4640),
         BusStop(stopId = "s5", name = "陕西北路", order = 5, wgsLat = 31.2250, wgsLng = 121.4550),
         BusStop(stopId = "s6", name = "华山路", order = 6, wgsLat = 31.2210, wgsLng = 121.4460),
-        BusStop(stopId = "s7", name = "江苏路", order = 7, wgsLat = 31.2180, wgsLng = 121.4360, metroTransfers = listOf("2号线", "11号线")),
+        BusStop(stopId = "s7", name = "江苏路", order = 7, wgsLat = 31.2180, wgsLng = 121.4360, metroTransfers = listOf(metro("2号线", "86B81C"), metro("11号线", "871C2B"))),
         BusStop(stopId = "s8", name = "镇宁路", order = 8, wgsLat = 31.2160, wgsLng = 121.4300),
         BusStop(stopId = "s9", name = "定西路", order = 9, wgsLat = 31.2140, wgsLng = 121.4210),
-        BusStop(stopId = "s10", name = "凯旋路", order = 10, wgsLat = 31.2110, wgsLng = 121.4130, metroTransfers = listOf("3号线", "4号线")),
+        BusStop(stopId = "s10", name = "凯旋路", order = 10, wgsLat = 31.2110, wgsLng = 121.4130, metroTransfers = listOf(metro("3号线", "FCD600"), metro("4号线", "5F259F"))),
         BusStop(stopId = "s11", name = "番禺路", order = 11, wgsLat = 31.2090, wgsLng = 121.4050),
         BusStop(stopId = "s12", name = "剑河路", order = 12, wgsLat = 31.2040, wgsLng = 121.3850),
         BusStop(stopId = "s13", name = "虹井路", order = 13, wgsLat = 31.1980, wgsLng = 121.3680),

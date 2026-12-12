@@ -179,6 +179,70 @@ data class BusLineSummary(
 }
 
 /**
+ * 公交站可换乘的一条地铁线路。
+ *
+ * 两个数据源给的字段名和颜色写法都不一样，解析时已经统一到这里：
+ *
+ * | 来源 | 名字 | 颜色 | 其他 |
+ * | --- | --- | --- | --- |
+ * | 车来了 `metros[]` | `fullName`「地铁1号线」 | `color`「230,0,42」(R,G,B) | `lineId` / `lineNo` |
+ * | 车来了 `subwayV2Lines[].line` | `lineName` | `bgColor`「230,0,42」 | `sublines[]` 有方向和首末班 |
+ * | 掌上公交 `StationRelatedRouteName[]` | `routename`「1号线」 | `route_color`「cc0000」(hex) | `route_stationname` 地铁站名 |
+ */
+@Serializable
+data class MetroTransfer(
+    /** 上游原样给的名字，如「地铁1号线」「1号线」 */
+    val name: String,
+    /** 线路色，统一成 `RRGGBB`（不带 `#`）；上游没给就是空串 */
+    val colorHex: String = "",
+    /** 上游的地铁线路 id（只有车来了给） */
+    val lineId: String = "",
+    /** 换乘方向（只有车来了附近站给，如「富锦路」） */
+    val destName: String = "",
+    /** 换乘的地铁站名（只有掌上公交给，如「人民广场（地铁站）」） */
+    val stationName: String = "",
+) {
+    /**
+     * 界面用的短名：去掉「地铁」前缀和空格，「地铁1号线」→「1号线」。
+     *
+     * 两个数据源一个带前缀一个不带，不归一的话走向条里会一条「地铁1号线」一条「2号线」，
+     * 宽度参差不齐。配上线路色块之后，「1号线」本身已经说明是地铁了。
+     */
+    val shortName: String
+        get() = name.replace("地铁", "").replace(" ", "").trim().ifBlank { name }
+}
+
+/**
+ * 把上游各种写法的线路色归一成 `RRGGBB`（不带 `#`）。解析不出来返回空串。
+ *
+ * 见过的两种写法：车来了的 `"230,0,42"`（十进制 R,G,B）、掌上公交的 `"cc0000"`（hex）。
+ * 也可能带 `#` 前缀或不足 6 位，这里一并兜住。
+ */
+fun normalizeMetroColor(raw: String): String {
+    val text = raw.trim().removePrefix("#")
+    if (text.isEmpty()) return ""
+    if (text.contains(',')) {
+        val parts = text.split(',').map { it.trim().toIntOrNull() }
+        if (parts.size < 3 || parts.any { it == null }) return ""
+        val (r, g, b) = parts
+        if (r == null || g == null || b == null) return ""
+        if (r !in 0..255 || g !in 0..255 || b !in 0..255) return ""
+        return hex2(r) + hex2(g) + hex2(b)
+    }
+    // 纯 hex：可能是 RRGGBB / AARRGGBB / RGB
+    return when (text.length) {
+        6 -> if (text.all { it.isHexDigit() }) text.uppercase() else ""
+        8 -> if (text.all { it.isHexDigit() }) text.takeLast(6).uppercase() else ""
+        3 -> if (text.all { it.isHexDigit() }) text.map { "$it$it" }.joinToString("").uppercase() else ""
+        else -> ""
+    }
+}
+
+private fun Char.isHexDigit(): Boolean = this in '0'..'9' || this in 'a'..'f' || this in 'A'..'F'
+
+private fun hex2(value: Int): String = value.toString(16).padStart(2, '0').uppercase()
+
+/**
  * 线路上的站点实体
  */
 @Serializable
@@ -198,7 +262,7 @@ data class BusStop(
      * 这个标记是给界面判断用的——走向条要单独标出来、不能和「条件停靠」混成一个样式。
      */
     val isSuspended: Boolean = false,
-    val metroTransfers: List<String> = emptyList()
+    val metroTransfers: List<MetroTransfer> = emptyList()
 ) {
     companion object {
         /**
