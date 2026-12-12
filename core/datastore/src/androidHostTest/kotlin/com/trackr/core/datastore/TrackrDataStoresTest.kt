@@ -25,10 +25,21 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.File
 import java.nio.file.Files
 
-/** 三个 DataStore 文件：读写、重开读回、文件损坏不崩 */
+/**
+ * 三个 DataStore 文件：读写、重开读回、文件损坏不崩。
+ *
+ * 用 Robolectric 跑是为了让 `Build.VERSION.SDK_INT` 是个真机的值：datastore 用这个值
+ * 决定怎么覆盖文件——低于 26 走 `File.renameTo`，而 Windows 的 `renameTo` 不能覆盖已存在的文件，
+ * 于是「损坏文件被换成空内容」这条在纯 JVM 宿主上（SDK_INT = 0）永远走不通。真机上没这问题。
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class TrackrDataStoresTest {
 
     private lateinit var dir: File

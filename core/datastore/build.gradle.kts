@@ -22,6 +22,9 @@ kotlin {
         getByName("androidHostTest").dependencies {
             implementation(kotlin("test-junit"))
             implementation(libs.junit)
+            // 损坏文件恢复这条用例要按真机的 API 级别跑：datastore 用 Build.VERSION.SDK_INT
+            // 决定怎么覆盖文件，< 26 走 File.renameTo，而 Windows 的 renameTo 不能覆盖已存在的文件
+            implementation(libs.robolectric)
         }
     }
 }
