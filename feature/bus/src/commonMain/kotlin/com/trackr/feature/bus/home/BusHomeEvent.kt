@@ -68,7 +68,7 @@ sealed interface BusHomeEvent {
     data object RelocateCity : BusHomeEvent
 
     /**
-     * 「附近」上方那张「您当前定位在 X，点击此处切换城市」的卡被点了：
+     * 「附近」上方那张「您似乎在 X，点击此处切换城市」的卡被点了：
      * 把城市切成定位城市（[city] 是当时定位到的那个城市）。
      *
      * 带上城市而不是让 ViewModel 自己再读一遍 `locatedCity`：卡片显示的和点下去切到的必须是同一个，

@@ -35,7 +35,7 @@ fun TransitCity.isCountyLevel(): Boolean = isCountyLevel
 fun TransitCity.prefectureTrail(): String = if (isCountyLevel) effectivePrefecture.orEmpty() else ""
 
 /**
- * 句子里的城市名（「您当前定位在**厦门市**」）。
+ * 句子里的城市名（「您似乎在**厦门市**」）。
  *
  * 城市表里存的是「厦门」「上海」这种短名，单独摆在标题或列表里没问题（顶栏就那么大），
  * 但嵌进句子里读着别扭。县 / 区不能补「市」：范县、浦东新区补上就错了。

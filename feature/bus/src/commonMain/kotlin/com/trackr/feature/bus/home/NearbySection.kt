@@ -126,7 +126,7 @@ internal fun LazyListScope.nearbySection(state: BusHomeUiState, onEvent: (BusHom
 }
 
 /**
- * 「您当前定位在厦门市，点击此处切换城市」：看到的城市和人在的城市不是一个时，压在「附近」上方。
+ * 「您似乎在厦门市，点击此处切换城市」：看到的城市和人在的城市不是一个时，压在「附近」上方。
  *
  * 做成整张卡可点（不是只有右边一个按钮）：这句话本身就是一个动作，用户会直接点文字。
  * 配色走 `primaryContainer` 而不是警示色——人跑到外地是正常事，不是错误。

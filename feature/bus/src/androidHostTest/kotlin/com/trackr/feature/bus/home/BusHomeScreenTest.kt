@@ -131,7 +131,7 @@ class BusHomeScreenTest {
         setContent(BusHomeMapper.derive(BusHomeUiState(), raw))
 
         // 文案要带「市」：城市表里存的是「厦门」，直接嵌进句子读着别扭
-        composeTestRule.onNodeWithText("您当前定位在厦门市，点击此处切换城市").assertIsDisplayed()
+        composeTestRule.onNodeWithText("您似乎在厦门市，点击此处切换城市").assertIsDisplayed()
 
         composeTestRule.onNodeWithTag(BusHomeTags.CITY_MISMATCH_CARD).performClick()
         assertTrue(events.any { it is BusHomeEvent.SwitchToLocatedCity && it.city.cityName == "厦门" })

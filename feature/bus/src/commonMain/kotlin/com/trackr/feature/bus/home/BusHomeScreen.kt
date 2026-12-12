@@ -81,7 +81,7 @@ internal object BusHomeTags {
     /** 收藏栏新手提示卡上的「知道了」 */
     const val FAVORITES_HINT_DISMISS = "bus_home_fav_hint_dismiss"
 
-    /** 「附近」上方「您当前定位在 X，点击此处切换城市」那张卡 */
+    /** 「附近」上方「您似乎在 X，点击此处切换城市」那张卡 */
     const val CITY_MISMATCH_CARD = "bus_home_city_mismatch"
     const val NEARBY_HEADER = "bus_home_nearby_header"
     fun favoriteRow(key: String) = "bus_home_fav_$key"
