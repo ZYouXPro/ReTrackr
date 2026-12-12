@@ -247,7 +247,7 @@ class LiveProgressNotifier(
             .setProgress(maxProgress, currentProgress, false)
             .setContentIntent(contentPendingIntent)
 
-        // D3：默认锁屏显示全部内容；关了锁屏开关只显示「追客 · 追踪中」（系统设成隐藏敏感内容时生效）
+        // D3：默认锁屏显示全部内容；关了锁屏开关只显示「乐追 · 追踪中」（系统设成隐藏敏感内容时生效）
         if (runCatching { showOnLockScreenSetting() }.getOrDefault(true)) {
             builder.setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
         } else {
@@ -577,7 +577,7 @@ class LiveProgressNotifier(
         val choice = watch.boardChoice
         if (choice != null) {
             val names = choice.options.joinToString("、") { it.lineName }
-            return NotificationTexts("$names 都在 $stopName", "上了哪辆？打开追客选一下", subText, "上了哪辆")
+            return NotificationTexts("$names 都在 $stopName", "上了哪辆？打开乐追选一下", subText, "上了哪辆")
         }
         val primaryTexts = buildTexts(state)
         val title = primaryTexts.title
@@ -855,7 +855,7 @@ class LiveProgressNotifier(
         internal const val LIVE_NOTIFICATION_ENABLED_FALLBACK = true
 
         /** 锁屏开关关掉时锁屏上的标题（D3） */
-        internal const val LOCK_SCREEN_PUBLIC_TITLE = "追客 · 追踪中"
+        internal const val LOCK_SCREEN_PUBLIC_TITLE = "乐追 · 追踪中"
 
         /**
          * 「即将进站」那一刻的统一说法。

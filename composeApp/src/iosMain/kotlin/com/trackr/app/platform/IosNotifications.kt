@@ -76,7 +76,7 @@ class IosNotifications(private val scope: CoroutineScope, private val state: Rem
         val content = UNMutableNotificationContent().apply {
             setTitle("乘车提醒 · ${reminder.lineName}")
             val bodyStop = reminder.targetStopName.ifBlank { reminder.lineName }
-            setBody("${bodyStop}，打开追客查看实时到站并开始追踪")
+            setBody("${bodyStop}，打开乐追查看实时到站并开始追踪")
             setSound(UNNotificationSound.defaultSound())
             val url = reminder.routeGroupId?.takeIf { it.isNotBlank() }?.let(DeepLinkUris::route)
                 ?: DeepLinkUris.line(
@@ -162,7 +162,7 @@ class IosNotifications(private val scope: CoroutineScope, private val state: Rem
             TrackingEngine.Effect.Finished.Completed -> "已到达目的地，追踪结束"
         }
         val content = UNMutableNotificationContent().apply {
-            setTitle("追客")
+            setTitle("乐追")
             setBody(text)
             setSound(UNNotificationSound.defaultSound())
         }

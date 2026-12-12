@@ -6,7 +6,9 @@
     <string name="me_theme_light">浅色</string>
     <string name="me_theme_dark">深色</string>
     <string name="me_about_title">关于</string>
-    <string name="me_app_name">追客</string>
+    <string name="me_app_name">乐追</string>
+    <!-- 英文名（品牌名，各语言一致），关于页显示在中文名下方 -->
+    <string name="me_app_name_en">ReTrackr</string>
     <string name="me_about_version_unknown">版本未知</string>
     <string name="me_about_version">版本 v%1$s</string>
     <string name="me_about_data_title">数据声明</string>
@@ -86,7 +88,7 @@
     <string name="me_notify_broken_live">「实时通知」渠道被关掉了，追踪进度不会显示</string>
     <string name="me_notify_fix">去开启</string>
     <string name="me_group_map">地图</string>
-    <string name="me_about_app">关于追客</string>
+    <string name="me_about_app">关于乐追</string>
     <string name="me_version">版本 %1$s</string>
     <string name="me_data_source">默认数据源</string>
     <string name="me_data_source_desc">当目标城市不支持时将会自动使用其他源</string>

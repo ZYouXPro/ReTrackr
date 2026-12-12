@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.trackr.core.designsystem.component.SegmentedCard
 import com.trackr.core.designsystem.component.TopBarIconButton
 import com.trackr.core.designsystem.theme.TrackrShape
@@ -73,6 +74,7 @@ import com.trackr.feature.me.resources.me_about_up_to_date
 import com.trackr.feature.me.resources.me_about_version
 import com.trackr.feature.me.resources.me_about_version_unknown
 import com.trackr.feature.me.resources.me_app_name
+import com.trackr.feature.me.resources.me_app_name_en
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 
@@ -136,6 +138,16 @@ fun AboutScreen(
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
+                )
+
+                Spacer(modifier = Modifier.height(2.dp))
+
+                // 英文名跟在中文名下面，比标题小一档、颜色退一层，读起来是「主名 + 副名」而不是两个标题
+                Text(
+                    text = stringResource(MeRes.string.me_app_name_en),
+                    style = MaterialTheme.typography.bodyMedium,
+                    letterSpacing = 0.8.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))

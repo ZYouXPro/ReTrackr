@@ -105,7 +105,7 @@ class ReminderEditViewModel(
             }
             ReminderEditEvent.OpenExactAlarmSettings -> {
                 if (!alarms.openExactAlarmSettings()) {
-                    addMessage("打不开系统设置。请到系统设置里给追客开「闹钟和提醒」")
+                    addMessage("打不开系统设置。请到系统设置里给乐追开「闹钟和提醒」")
                 }
             }
             ReminderEditEvent.Save -> save()

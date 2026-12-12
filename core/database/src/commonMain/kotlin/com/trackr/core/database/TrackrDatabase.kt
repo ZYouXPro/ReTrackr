@@ -28,7 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 
 /**
- * 追客本地数据库（Android：`databases/trackr.db`，参与备份；重构计划 §2.4）。
+ * 乐追本地数据库（Android：`databases/trackr.db`，参与备份；重构计划 §2.4）。
  *
  * 改表结构：版本号 +1、在 [TRACKR_MIGRATIONS] 里加 Migration、用 schemas/ 里导出的 JSON 做迁移测试，**不要**开 destructive fallback。
  *

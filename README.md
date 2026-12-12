@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="androidApp/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png" width="76" height="76" alt="追客 Logo" />
+<img src="androidApp/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png" width="76" height="76" alt="乐追 Logo" />
 
 # 乐追 · ReTrackr
 
@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/5151561/Trackr/releases/latest">
-    <img src="https://img.shields.io/github/v/release/5151561/Trackr?label=Release&color=006874&logo=github&style=flat" alt="Release" />
+  <a href="https://github.com/ZYouXPro/ReTrackr/releases/latest">
+    <img src="https://img.shields.io/github/v/release/ZYouXPro/ReTrackr?label=Release&color=006874&logo=github&style=flat" alt="Release" />
   </a>
   <a href="https://developer.android.com">
     <img src="https://img.shields.io/badge/Platform-Android%208.0%2B-3DDC84?style=flat&logo=android&logoColor=white" alt="Android" />
@@ -28,6 +28,10 @@
 
 </div>
 
+> **乐追（ReTrackr）是 [追客（Trackr）](https://github.com/5151561/Trackr) 的分支版本。**
+> 上游由 [5151561](https://github.com/5151561) 开发维护；本仓库在其基础上自行维护，界面与功能大体沿用上游，
+> 具体的改动见提交记录。数据接口与协议分析同样沿用上游，见文末致谢。
+
 ---
 
 ## 📸 界面预览
@@ -43,9 +47,9 @@
 
 ## 📖 项目简介
 
-追客（Trackr / BusOnRoad）是一款实时公交到站追踪应用，以 Android 为主，iOS 版复用同一套页面（目前只出未签名包，见 [iOS 启动工程](docs/ios.md)）。它把「下一班还有几分钟」放在第一屏，围绕公交、线路、站点和换乘路线组织信息，没有开屏广告，也没有信息流。
+乐追（ReTrackr）是一款实时公交到站追踪应用，以 Android 为主，iOS 版复用同一套页面（目前只出未签名包，见 [iOS 启动工程](docs/ios.md)）。它把「下一班还有几分钟」放在第一屏，围绕公交、线路、站点和换乘路线组织信息，没有开屏广告，也没有信息流。
 
-应用基于 **Material Design 3 Expressive** 设计，采用 **MAD 分层架构 + Kotlin Multiplatform**：业务页面、状态和 UI 在 `commonMain`，Android / iOS 的平台能力经接口注入。数据来自车来了与掌上公交两个实时数据源，按城市自动选择可用通道。
+应用基于 **Material Design 3 Expressive** 设计，采用 **MAD 分层架构 + Kotlin Multiplatform**：业务页面、状态和 UI 在 `commonMain`，Android / iOS 的平台能力经接口注入。数据来自「来乐数据」与「恭交数据」两个实时数据源，按城市自动选择可用通道。
 
 ---
 
@@ -68,7 +72,7 @@
 
 ### 路线规划
 
-- 输入起点和终点，用高德公交算路给出换乘方案，按「最快 / 少换乘 / 少走路」标注。
+- 输入起点和终点，用第三方地图服务的公交算路给出换乘方案，按「最快 / 少换乘 / 少走路」标注。
 - 地图上画出每段步行与公交折线；没有地图 Key 时只显示方案卡片，不影响算路。
 - 方案可存成一条收藏路线，也可以直接开始追踪其中一程。
 
@@ -84,15 +88,15 @@
 ## 🏗️ 工程结构
 
 ```text
-:androidApp          Android 壳：Activity、追踪服务、通知、桌面微件、定位、高德 Key 存储
+:androidApp          Android 壳：Activity、追踪服务、通知、桌面微件、定位、地图服务 Key 存储
 :composeApp          根 Composable：主题、3 个页签、长辈版单栈、NavDisplay、Koin 模块装配；iosMain 是 iOS 宿主入口和平台能力
 :core:designsystem   设计系统：颜色、字体、图标、通用文案
 :core:model          领域模型（纯 Kotlin）
 :core:domain         领域逻辑：到站规则、追踪状态机、坐标换算
-:core:network        Ktor 客户端、车来了 / 掌上公交 / 高德 Web 接口
-:core:data           仓库实现、追踪会话、收藏合并、高德 Key 各槽
+:core:network        Ktor 客户端、来乐 / 恭交 / 地图服务 Web 接口
+:core:data           仓库实现、追踪会话、收藏合并、地图服务 Key 各槽
 :core:database       Room（trackr.db）
-:core:datastore      DataStore：设置、高德 Key、追踪会话
+:core:datastore      DataStore：设置、地图服务 Key、追踪会话
 :core:navigation     Navigation 3 的页面键与返回栈
 :core:ui             多个 feature 共用的组件（乘车码、到站样式、轮询协调）
 :core:testing        各仓库的 Fake，供单元测试与截图测试使用
@@ -100,9 +104,9 @@
 :feature:search      搜索
 :feature:stop        站点详情、一起等
 :feature:line        线路详情、时刻表
-:feature:route       路线规划、路线详情、高德地图
+:feature:route       路线规划、路线详情、地图
 :feature:favorites   收藏编辑与分组排序
-:feature:me          我的、定时提醒、高德 Key、主题设置、关于
+:feature:me          我的、定时提醒、地图服务 Key、主题设置、关于
 iosApp/              Xcode 宿主（UIKit 薄壳）和 TrackrWidgets 扩展
 ```
 
@@ -110,7 +114,7 @@ iosApp/              Xcode 宿主（UIKit 薄壳）和 TrackrWidgets 扩展
 
 - UI 走单向数据流：`ViewModel` 暴露 `StateFlow<UiState>`，页面是无状态的 `Screen(state, onEvent)`。
 - 功能模块只依赖 `:core:*`，模块之间不互相依赖；跨模块组件下沉到 `:core:ui`。
-- Android 专有能力（定位、签名、乘车码、焦点通知）放在 `:androidApp`，高德地图 SDK 放 `:feature:route` 的 `androidMain`；`commonMain` 只依赖接口。
+- Android 专有能力（定位、签名、乘车码、焦点通知）放在 `:androidApp`，地图 SDK 放 `:feature:route` 的 `androidMain`；`commonMain` 只依赖接口。
 - 不同功能的改动分开提交，提交信息沿用 `type(scope): 描述`。
 
 ---
@@ -126,7 +130,7 @@ iosApp/              Xcode 宿主（UIKit 薄壳）和 TrackrWidgets 扩展
 | 网络 | Ktor 3.6（Android 用 OkHttp 引擎，iOS 用 Darwin）、Kotlinx Serialization |
 | 本地存储 | Room 2.8（SQLite）、DataStore Preferences |
 | 桌面微件 | Glance 1.2、WorkManager |
-| 地图与算路 | Android：高德 3dmap + location + search；iOS：高德 Web 算路，真机另接 AMap3DMap |
+| 地图与算路 | Android：地图 SDK（3dmap + location + search）；iOS：Web 算路，真机另接 3D Map SDK |
 | 构建 | Gradle 9.8、AGP 9.5、Version Catalogs、约定插件 |
 | 性能 | Baseline Profile、Macrobenchmark、Compose 稳定性配置 |
 | 测试 | JUnit 4、Robolectric、Turbine、Ktor MockEngine、Jacoco |
@@ -165,7 +169,7 @@ iosApp/              Xcode 宿主（UIKit 薄壳）和 TrackrWidgets 扩展
 ./gradlew :androidApp:assembleRelease
 ```
 
-按 ABI 出两个包，不合并成一个大包（高德 SDK 的原生库只支持 arm）：
+按 ABI 出两个包，不合并成一个大包（地图 SDK 的原生库只支持 arm）：
 
 | 产物 | 大小 |
 | :--- | :--- |
