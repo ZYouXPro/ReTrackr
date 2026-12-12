@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -117,6 +118,35 @@ class BusHomeScreenTest {
                 BusHomeScreen(state = state, onEvent = { events += it })
             }
         }
+    }
+
+    @Test
+    fun cityMismatchCard_showsLocatedCity_andEmitsSwitchEvent() {
+        val xiamen = TransitCity(cityId = "0790", cityName = "厦门", province = "福建省")
+        val raw = BusHomeUiState(
+            currentCity = shenzhen,
+            locatedCity = xiamen,
+            nearbyStops = emptyList()
+        )
+        setContent(BusHomeMapper.derive(BusHomeUiState(), raw))
+
+        // 文案要带「市」：城市表里存的是「厦门」，直接嵌进句子读着别扭
+        composeTestRule.onNodeWithText("您当前定位在厦门市，点击此处切换城市").assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag(BusHomeTags.CITY_MISMATCH_CARD).performClick()
+        assertTrue(events.any { it is BusHomeEvent.SwitchToLocatedCity && it.city.cityName == "厦门" })
+    }
+
+    @Test
+    fun cityMismatchCard_isHidden_whenCityMatchesLocation() {
+        val raw = BusHomeUiState(
+            currentCity = shenzhen,
+            locatedCity = shenzhen,
+            nearbyStops = emptyList()
+        )
+        setContent(BusHomeMapper.derive(BusHomeUiState(), raw))
+
+        composeTestRule.onAllNodesWithTag(BusHomeTags.CITY_MISMATCH_CARD).assertCountEquals(0)
     }
 
     @Test

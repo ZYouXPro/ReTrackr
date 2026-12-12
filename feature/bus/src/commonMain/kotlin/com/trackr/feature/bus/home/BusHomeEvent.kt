@@ -59,11 +59,20 @@ sealed interface BusHomeEvent {
     /** 长辈版卡片上的「读给我听」：[text] 是卡片的朗读整句 */
     data class ReadAloud(val text: String) : BusHomeEvent
 
-    // 城市选择
+    /** 城市选择 */
     data object OpenCityPicker : BusHomeEvent
     data object CloseCityPicker : BusHomeEvent
     data class CitySearchChanged(val query: String) : BusHomeEvent
     data class ProvinceSelected(val province: String) : BusHomeEvent
     data class CitySelected(val city: TransitCity) : BusHomeEvent
     data object RelocateCity : BusHomeEvent
+
+    /**
+     * 「附近」上方那张「您当前定位在 X，点击此处切换城市」的卡被点了：
+     * 把城市切成定位城市（[city] 是当时定位到的那个城市）。
+     *
+     * 带上城市而不是让 ViewModel 自己再读一遍 `locatedCity`：卡片显示的和点下去切到的必须是同一个，
+     * 中间那几秒轮询可能已经把 `locatedCity` 换掉了。
+     */
+    data class SwitchToLocatedCity(val city: TransitCity) : BusHomeEvent
 }

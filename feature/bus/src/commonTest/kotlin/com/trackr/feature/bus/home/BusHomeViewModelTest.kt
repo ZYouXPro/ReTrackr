@@ -479,6 +479,62 @@ class BusHomeViewModelTest {
     }
 
     @Test
+    fun cityMismatch_isNull_whenLocatedCityIsTheSelectedCity() = runTest(main.dispatcher) {
+        grantFreshGpsLocation(31.2304, 121.4737)
+        fakeRepository.resolveCityResult = Result.success(shanghai)
+
+        val viewModel = createViewModel()
+        testScheduler.runCurrent()
+
+        // 定位城市就是当前城市：不该冒出一张「你不在这儿」的卡
+        assertNull(viewModel.uiState.value.cityMismatch)
+    }
+
+    @Test
+    fun cityMismatch_isNull_whenLocationFailed() = runTest(main.dispatcher) {
+        // 定位失败时 locatedCity 是 null——那是 locationIssue 那条提示的事，不该同时喊「你在别的城市」
+        fakeRepository.location.bestFixResult = null
+        fakeRepository.resolveCityResult = Result.success(null)
+
+        val viewModel = createViewModel()
+        testScheduler.runCurrent()
+
+        assertNull(viewModel.uiState.value.locatedCity)
+        assertNull(viewModel.uiState.value.cityMismatch)
+    }
+
+    @Test
+    fun cityMismatch_reportsLocatedCity_whenUserIsElsewhere() = runTest(main.dispatcher) {
+        grantFreshGpsLocation(30.2741, 120.1551)
+        fakeRepository.resolveCityResult = Result.success(hangzhou)
+
+        val viewModel = createViewModel()
+        testScheduler.runCurrent()
+
+        assertEquals("上海", viewModel.uiState.value.currentCity.cityName)
+        assertEquals("杭州", viewModel.uiState.value.cityMismatch?.cityName)
+    }
+
+    @Test
+    fun switchToLocatedCity_selectsLocatedCity_andClearsCard() = runTest(main.dispatcher) {
+        grantFreshGpsLocation(30.2741, 120.1551)
+        fakeRepository.resolveCityResult = Result.success(hangzhou)
+
+        val viewModel = createViewModel()
+        testScheduler.runCurrent()
+        val located = viewModel.uiState.value.cityMismatch
+        assertNotNull(located)
+
+        viewModel.onEvent(BusHomeEvent.SwitchToLocatedCity(located))
+        testScheduler.runCurrent()
+
+        assertEquals("杭州", viewModel.uiState.value.currentCity.cityName)
+        assertEquals("杭州", fakeRepository.selectedCity.value.cityName)
+        // 切过去以后卡片自己就该消失
+        assertNull(viewModel.uiState.value.cityMismatch)
+    }
+
+    @Test
     fun testPullToRefresh_keepsSavedCity() = runTest(main.dispatcher) {
         grantFreshGpsLocation(30.2741, 120.1551)
         fakeRepository.resolveCityResult = Result.success(hangzhou)

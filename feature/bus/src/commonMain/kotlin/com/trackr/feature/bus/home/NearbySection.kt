@@ -36,12 +36,15 @@ import com.trackr.core.designsystem.resources.Res
 import com.trackr.core.designsystem.resources.action_relocate
 import com.trackr.core.designsystem.resources.action_retry
 import com.trackr.core.designsystem.resources.ic_chevron_right
+import com.trackr.core.designsystem.resources.ic_my_location
 import com.trackr.core.designsystem.theme.TrackrShape
 import com.trackr.core.designsystem.theme.TrackrTheme
 import com.trackr.core.designsystem.theme.item
+import com.trackr.feature.bus.citypicker.inSentenceCityName
 import com.trackr.feature.bus.resources.Res as BusRes
 import com.trackr.feature.bus.resources.bus_nearby_empty
 import com.trackr.feature.bus.resources.bus_nearby_stop_detail
+import com.trackr.feature.bus.resources.bus_nearby_city_mismatch
 import com.trackr.feature.bus.resources.bus_nearby_title
 import com.trackr.ui.components.arrival.LineBadge
 import com.trackr.ui.components.arrival.arrivalToneColor
@@ -57,6 +60,16 @@ private val NearbyCardGap = 8.dp
  * 卡里的线不多，用 Column 不用 Lazy（§4.3）。
  */
 internal fun LazyListScope.nearbySection(state: BusHomeUiState, onEvent: (BusHomeEvent) -> Unit) {
+    // 定位在外地时先提醒一句再列附近的站：不然用户看到的是「别的城市的站」却不知道为什么
+    state.cityMismatch?.let { located ->
+        item(key = "nearby_city_mismatch", contentType = "city_mismatch") {
+            CityMismatchCard(
+                locatedCityName = located.inSentenceCityName(),
+                onClick = { onEvent(BusHomeEvent.SwitchToLocatedCity(located)) }
+            )
+        }
+    }
+
     item(key = "nearby_header", contentType = "section_header") {
         SectionHeader(
             title = stringResource(BusRes.string.bus_nearby_title),
@@ -108,6 +121,59 @@ internal fun LazyListScope.nearbySection(state: BusHomeUiState, onEvent: (BusHom
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * 「您当前定位在厦门市，点击此处切换城市」：看到的城市和人在的城市不是一个时，压在「附近」上方。
+ *
+ * 做成整张卡可点（不是只有右边一个按钮）：这句话本身就是一个动作，用户会直接点文字。
+ * 配色走 `primaryContainer` 而不是警示色——人跑到外地是正常事，不是错误。
+ */
+@Composable
+private fun CityMismatchCard(
+    locatedCityName: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val dimens = TrackrTheme.dimens
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = dimens.screenPadding)
+            .testTag(BusHomeTags.CITY_MISMATCH_CARD)
+    ) {
+        Row(
+            modifier = Modifier.padding(
+                start = dimens.spaceL,
+                end = dimens.spaceS,
+                top = dimens.spaceM,
+                bottom = dimens.spaceM
+            ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = vectorResource(Res.drawable.ic_my_location),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(dimens.spaceM))
+            Text(
+                text = stringResource(BusRes.string.bus_nearby_city_mismatch, locatedCityName),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(modifier = Modifier.width(dimens.spaceS))
+            Icon(
+                imageVector = vectorResource(Res.drawable.ic_chevron_right),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 }

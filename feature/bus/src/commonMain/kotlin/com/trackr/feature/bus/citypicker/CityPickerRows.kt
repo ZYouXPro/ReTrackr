@@ -35,6 +35,26 @@ fun TransitCity.isCountyLevel(): Boolean = isCountyLevel
 fun TransitCity.prefectureTrail(): String = if (isCountyLevel) effectivePrefecture.orEmpty() else ""
 
 /**
+ * 句子里的城市名（「您当前定位在**厦门市**」）。
+ *
+ * 城市表里存的是「厦门」「上海」这种短名，单独摆在标题或列表里没问题（顶栏就那么大），
+ * 但嵌进句子里读着别扭。县 / 区不能补「市」：范县、浦东新区补上就错了。
+ */
+fun TransitCity.inSentenceCityName(): String {
+    val clean = ProvinceCityCatalog.cleanCityName(cityName)
+    // 短名已经把后缀剥掉了，用原名判断原本是不是县 / 区 / 盟这类非「市」建制
+    val isNonCityDivision = cityName.endsWith("县") || cityName.endsWith("区") ||
+        cityName.endsWith("旗") || cityName.endsWith("盟") || cityName.endsWith("州") ||
+        isCountyLevel
+    return when {
+        isNonCityDivision -> cityName
+        cityName.endsWith("市") -> cityName
+        clean.isBlank() -> cityName
+        else -> "${clean}市"
+    }
+}
+
+/**
  * 把一个省下的城市摊平成带层级的行。
  *
  * 顺序：按传入顺序遍历城市——遇到县先跳过，等父级出现时紧跟其后再补上；

@@ -316,6 +316,7 @@ class BusHomeViewModel(
             is BusHomeEvent.ProvinceSelected -> selectProvince(event.province)
             is BusHomeEvent.CitySelected -> selectCity(event.city)
             BusHomeEvent.RelocateCity -> refreshLocationAndNearby(switchCity = true)
+            is BusHomeEvent.SwitchToLocatedCity -> selectCity(event.city)
             BusHomeEvent.OpenLocationSettings -> systemSettings.openLocationSettings()
             BusHomeEvent.OpenAppSettings -> systemSettings.openAppSettings()
             BusHomeEvent.OpenSearch,

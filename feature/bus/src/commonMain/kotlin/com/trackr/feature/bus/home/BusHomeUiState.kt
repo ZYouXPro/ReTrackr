@@ -123,6 +123,14 @@ data class BusHomeUiState(
     /** 定位 / 下拉刷新 / 首次加载附近站中，任何一个在进行就显示刷新圈 */
     val isBusy: Boolean get() = isRefreshing || isLocating || isLoadingNearby
 
+    /**
+     * 定位所在城市和当前选的城市不是同一个：`"附近"` 上方要出那张「点此切换城市」的卡。
+     *
+     * 只在两个城市都已知、并且真的不是一个城市时才为 true。定位失败（`locatedCity == null`）不算——
+     * 那是 [locationIssue] 那条提示的事，不该同时喊「你在别的城市」。
+     */
+    val cityMismatch: TransitCity? get() = locatedCity?.takeIf { !currentCity.matchesCity(it) }
+
     companion object {
         val DEFAULT_CITY = TransitCity(
             cityId = "034",

@@ -22,6 +22,9 @@
     <string name="bus_home_location_unavailable">定位不可用，已保留当前位置</string>
     <string name="bus_home_location_action_grant">去授权</string>
     <string name="bus_home_location_action_enable">去开启</string>
+    <!-- 看到的城市和定位城市不一致时，「附近」上方那张提示卡 -->
+    <string name="bus_nearby_city_mismatch">您当前定位在%1$s，点击此处切换城市</string>
+    <string name="bus_nearby_city_mismatch_action">切换</string>
     <string name="bus_favorites_title">收藏</string>
     <string name="bus_favorites_new_route">新建路线</string>
     <string name="bus_favorites_empty">在线路页点 ☆，常坐的车会出现在这里</string>
