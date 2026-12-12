@@ -152,26 +152,30 @@ internal fun railCharIsVerticalBracket(ch: Char): Boolean = railBracketShape(ch)
  */
 internal fun railMetroChipHeight(charHeight: Dp): Dp = charHeight * 0.95f
 
-/** 全线最多要给几个地铁徽章让出竖向位置（一个站最多 [MaxMetroTransfersShown] 条线） */
-internal fun railMetroRows(stops: List<BusStop>): Int =
-    stops.maxOfOrNull { it.metroTransfers.size.coerceAtMost(MaxMetroTransfersShown) } ?: 0
+/** 单站站名层的高度：自己站名的字数 × 行高 + 字体留白 */
+private fun railNameHeight(stop: BusStop, charHeight: Dp): Dp =
+    charHeight * (stop.name.length.coerceAtLeast(1) + RailNameBlockPaddingRatio)
 
-/** 地铁徽章整块占的高度：没有换乘站就是 0 */
-internal fun railMetroBlockHeight(stops: List<BusStop>, charHeight: Dp): Dp {
-    val rows = railMetroRows(stops)
+/** 单站地铁徽章块的高度：一条线一行，没有换乘站就是 0 */
+internal fun railMetroBlockHeight(stop: BusStop, charHeight: Dp): Dp {
+    val rows = stop.metroTransfers.size.coerceAtMost(MaxMetroTransfersShown)
     if (rows == 0) return 0.dp
     return RailMetroTopGap + railMetroChipHeight(charHeight) * rows + RailMetroChipGap * (rows - 1)
 }
 
 /**
- * 横排走向条的高度：车标层 + 轨道层 + 竖排站名（含字体留白） + 条件站「响应」+ 地铁换乘徽章 + 上下留白。
+ * 横排走向条的高度：车标层 + 轨道层 + 最长的那一列（站名 + 地铁换乘徽章）+ 条件站「响应」+ 上下留白。
+ *
+ * 按**每一站自己**的「站名 + 徽章」算，取最大值，不是「最长站名」再加「最多徽章」：
+ * 徽章是贴着各自站名的，一个短站名挂三条线不会比一个长站名挂一条线更矮。
  *
  * @param charHeight 一行站名的实际行高（14.sp 按当前字体缩放换算成 dp）
  */
-fun horizontalRailHeight(stops: List<BusStop>, charHeight: Dp): Dp =
-    RailBusLaneHeight + RailTrackHeight +
-        charHeight * (railNameLines(stops) + RailNameBlockPaddingRatio) +
-        RailNameExtraHeight + railMetroBlockHeight(stops, charHeight) + RailVerticalPadding
+fun horizontalRailHeight(stops: List<BusStop>, charHeight: Dp): Dp {
+    val tallest = stops.maxOfOrNull { railNameHeight(it, charHeight) + railMetroBlockHeight(it, charHeight) }
+        ?: (charHeight * (RailDefaultNameLines + RailNameBlockPaddingRatio))
+    return RailBusLaneHeight + RailTrackHeight + tallest + RailNameExtraHeight + RailVerticalPadding
+}
 
 /** 按当前字体缩放算高度，页面外层留白和组件本身都用这一个 */
 @Composable
@@ -387,19 +391,14 @@ private fun RailStopColumn(
                 onClick = onSelect
             )
         }
-        // 站名层高度写死成「最长站名 × 行高」：3 个字的站和 5 个字的站都占同样高，
-        // 下面的地铁换乘徽章才能从同一条水平线开始，不会一站高、一站低
-        Box(
-            modifier = Modifier.height(charHeight * (nameLines + RailNameBlockPaddingRatio)),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            RailStopName(
-                name = stop.name,
-                maxLines = nameLines,
-                color = nameColor,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-            )
-        }
+        // 站名自然高度，不按最长站名撑开：地铁徽章紧贴自己这一站的站名，
+        // 短站名的站不会被长站名顶下去一大截
+        RailStopName(
+            name = stop.name,
+            maxLines = nameLines,
+            color = nameColor,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+        )
         // 站名下面：能换乘的地铁线路一条一行，从上往下排（站名是竖排的，横着并排会挤成一团）
         if (stop.metroTransfers.isNotEmpty()) {
             Spacer(Modifier.height(RailMetroTopGap))
