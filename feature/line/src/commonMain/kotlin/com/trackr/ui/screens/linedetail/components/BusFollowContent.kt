@@ -70,6 +70,7 @@ import com.trackr.feature.line.resources.line_follow_tracking_bus_hint
 import com.trackr.feature.line.resources.line_follow_to_terminus
 import com.trackr.feature.line.resources.line_follow_unknown_plate
 import com.trackr.feature.line.resources.line_no_prediction
+import com.trackr.ui.components.MetroTransferChip
 import com.trackr.ui.components.StationNode
 import com.trackr.ui.components.common.BusArrivalBadge
 import com.trackr.ui.components.drawVerticalTrackLine
@@ -295,8 +296,7 @@ fun BusFollowContent(
                                     isSelected = false,
                                     isPassed = isPassed,
                                     isConditionStop = !stop.statusNote.isNullOrEmpty(),
-                                    isSuspended = stop.isSuspended,
-                                    metroTransfers = stop.metroTransfers
+                                    isSuspended = stop.isSuspended
                                 )
                             }
                         }
@@ -324,18 +324,29 @@ fun BusFollowContent(
                                 modifier = Modifier.width(22.dp)
                             )
 
-                            // 站点名称
-                            Text(
-                                text = stop.name,
-                                fontSize = if (isCurrent) 14.sp else 13.sp,
-                                fontWeight = if (isCurrent) FontWeight.Bold else if (!isPassed) FontWeight.Medium else FontWeight.Normal,
-                                color = when {
-                                    isCurrent -> busColors.busArrivingAmber
-                                    isPassed -> busColors.busPassedGray
-                                    else -> MaterialTheme.colorScheme.onSurface
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
+                            // 站点名称 + 可换乘的地铁线路（这站能换哪条线，跟着车走的时候也该看得见）
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    text = stop.name,
+                                    fontSize = if (isCurrent) 14.sp else 13.sp,
+                                    fontWeight = if (isCurrent) FontWeight.Bold else if (!isPassed) FontWeight.Medium else FontWeight.Normal,
+                                    color = when {
+                                        isCurrent -> busColors.busArrivingAmber
+                                        isPassed -> busColors.busPassedGray
+                                        else -> MaterialTheme.colorScheme.onSurface
+                                    },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                stop.metroTransfers.take(2).forEach { transfer ->
+                                    MetroTransferChip(transfer)
+                                }
+                            }
 
                             // 右侧状态指示与徽标（复用 BusArrivalBadge 统一组件）
                             when {

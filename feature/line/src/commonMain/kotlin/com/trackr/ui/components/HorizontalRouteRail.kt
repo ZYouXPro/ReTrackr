@@ -3,6 +3,7 @@ package com.trackr.ui.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -31,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -62,6 +65,7 @@ import com.trackr.core.designsystem.theme.busColors
 import com.trackr.core.designsystem.theme.extendedColors
 import com.trackr.core.model.BusStop
 import com.trackr.core.model.LiveBus
+import com.trackr.core.model.MetroTransfer
 import com.trackr.feature.line.resources.Res as LineRes
 import com.trackr.feature.line.resources.line_rail_arrived
 import com.trackr.feature.line.resources.line_rail_condition
@@ -90,6 +94,16 @@ private val RailNameLineHeight = 14.sp
 private val RailVerticalPadding = 16.dp
 /** 站名层固定多出来的部分：末行与「响应」之间的 3dp + 条件站「响应」一行 18dp */
 private val RailNameExtraHeight = 21.dp
+/**
+ * 整段竖排站名上下还各带一点字体留白（实测一行 14sp 的站名，4 行量出来是 60dp 而不是 56dp）。
+ *
+ * 按行高的比例写，字体调大时跟着一起长；不算进去的话站名下面的地铁徽章会被裁掉半个。
+ */
+private const val RailNameBlockPaddingRatio = 4f / 14f
+/** 站名层与地铁换乘徽章之间的空隙 */
+private val RailMetroTopGap = 2.dp
+/** 相邻两个地铁换乘徽章的竖向间距 */
+private val RailMetroChipGap = 2.dp
 /** 没有站（还在加载）时按几行估高度 */
 private const val RailDefaultNameLines = 5
 private const val RailColumnWidthValue = 56f
@@ -132,12 +146,32 @@ private fun railBracketOpensDown(ch: Char): Boolean = when (ch) {
 internal fun railCharIsVerticalBracket(ch: Char): Boolean = railBracketShape(ch) != null
 
 /**
- * 横排走向条的高度：车标层 + 轨道层 + 竖排站名 + 条件站「响应」和上下留白。
+ * 地铁换乘徽章有多高：跟着站名行高走，字体调大时整块一起长，不会把字裁掉。
  *
- * @param charHeight 一行站名的实际高度（14.sp 按当前字体缩放换算成 dp）
+ * 9sp 的字放进 0.95 倍行高的盒子里，上下各留一点点，视觉上就是个紧凑的线路牌。
+ */
+internal fun railMetroChipHeight(charHeight: Dp): Dp = charHeight * 0.95f
+
+/** 全线最多要给几个地铁徽章让出竖向位置（一个站最多 [MaxMetroTransfersShown] 条线） */
+internal fun railMetroRows(stops: List<BusStop>): Int =
+    stops.maxOfOrNull { it.metroTransfers.size.coerceAtMost(MaxMetroTransfersShown) } ?: 0
+
+/** 地铁徽章整块占的高度：没有换乘站就是 0 */
+internal fun railMetroBlockHeight(stops: List<BusStop>, charHeight: Dp): Dp {
+    val rows = railMetroRows(stops)
+    if (rows == 0) return 0.dp
+    return RailMetroTopGap + railMetroChipHeight(charHeight) * rows + RailMetroChipGap * (rows - 1)
+}
+
+/**
+ * 横排走向条的高度：车标层 + 轨道层 + 竖排站名（含字体留白） + 条件站「响应」+ 地铁换乘徽章 + 上下留白。
+ *
+ * @param charHeight 一行站名的实际行高（14.sp 按当前字体缩放换算成 dp）
  */
 fun horizontalRailHeight(stops: List<BusStop>, charHeight: Dp): Dp =
-    RailBusLaneHeight + RailTrackHeight + charHeight * railNameLines(stops) + RailNameExtraHeight + RailVerticalPadding
+    RailBusLaneHeight + RailTrackHeight +
+        charHeight * (railNameLines(stops) + RailNameBlockPaddingRatio) +
+        RailNameExtraHeight + railMetroBlockHeight(stops, charHeight) + RailVerticalPadding
 
 /** 按当前字体缩放算高度，页面外层留白和组件本身都用这一个 */
 @Composable
@@ -176,6 +210,7 @@ fun HorizontalRouteRail(
     val railHeight = horizontalRailHeight(stops)
     val stripHeight = railHeight - RailVerticalPadding
     val nameLines = railNameLines(stops)
+    val nameCharHeight = with(LocalDensity.current) { RailNameLineHeight.toDp() }
     val contentWidth = RailSidePadding * 2 + RailColumnWidth * stops.size
     val selectedOrder = selectedStop?.order ?: 1
     val busColors = MaterialTheme.busColors
@@ -231,6 +266,7 @@ fun HorizontalRouteRail(
                         RailStopColumn(
                             stop = stop,
                             nameLines = nameLines,
+                            charHeight = nameCharHeight,
                             isSelected = stop.order == selectedStop?.order,
                             isPassed = stop.order < selectedOrder,
                             onSelect = { onSelectStop(stop) },
@@ -315,11 +351,12 @@ private fun RailBusTrackMarker(
     }
 }
 
-/** 每列：车标层留白 + 轨道节点 + 竖排站名 + 条件站的「响应」 */
+/** 每列：车标层留白 + 轨道节点 + 竖排站名 + 条件站的「响应」 + 站下的地铁换乘线路 */
 @Composable
 private fun RailStopColumn(
     stop: BusStop,
     nameLines: Int,
+    charHeight: Dp,
     isSelected: Boolean,
     isPassed: Boolean,
     onSelect: () -> Unit,
@@ -347,36 +384,92 @@ private fun RailStopColumn(
                 isPassed = isPassed,
                 isConditionStop = isConditionStop,
                 isSuspended = isSuspended,
-                metroTransfers = stop.metroTransfers,
                 onClick = onSelect
             )
         }
-        RailStopName(
-            name = stop.name,
-            maxLines = nameLines,
-            color = nameColor,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-        )
-        // 「暂时不停靠」比「响应式停靠」要紧得多：这站现在根本上不了车，得让用户一眼看见
-        if (isSuspended) {
-            Text(
-                text = stringResource(LineRes.string.line_rail_suspended),
-                fontSize = 9.sp,
-                lineHeight = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.extendedColors.warning,
-                maxLines = 1
-            )
-        } else if (isConditionStop) {
-            Text(
-                text = stringResource(LineRes.string.line_rail_condition),
-                fontSize = 9.sp,
-                lineHeight = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = busColors.conditionStopBorder,
-                maxLines = 1
+        // 站名层高度写死成「最长站名 × 行高」：3 个字的站和 5 个字的站都占同样高，
+        // 下面的地铁换乘徽章才能从同一条水平线开始，不会一站高、一站低
+        Box(
+            modifier = Modifier.height(charHeight * (nameLines + RailNameBlockPaddingRatio)),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            RailStopName(
+                name = stop.name,
+                maxLines = nameLines,
+                color = nameColor,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
             )
         }
+        // 站名下面：能换乘的地铁线路一条一行，从上往下排（站名是竖排的，横着并排会挤成一团）
+        if (stop.metroTransfers.isNotEmpty()) {
+            Spacer(Modifier.height(RailMetroTopGap))
+            Column(
+                verticalArrangement = Arrangement.spacedBy(RailMetroChipGap),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                stop.metroTransfers.take(MaxMetroTransfersShown).forEach { transfer ->
+                    RailMetroChip(transfer = transfer, height = railMetroChipHeight(charHeight))
+                }
+            }
+        }
+        // 状态行放在最后，高度照样写死：有没有「响应式停靠」都占同一块位置，
+        // 免得整条横条的高度跟着某一站的状态标签跳
+        Box(
+            modifier = Modifier
+                .height(RailNameExtraHeight)
+                .padding(top = 3.dp),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            // 「暂时不停靠」比「响应式停靠」要紧得多：这站现在根本上不了车，得让用户一眼看见
+            when {
+                isSuspended -> Text(
+                    text = stringResource(LineRes.string.line_rail_suspended),
+                    fontSize = 9.sp,
+                    lineHeight = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.extendedColors.warning,
+                    maxLines = 1
+                )
+                isConditionStop -> Text(
+                    text = stringResource(LineRes.string.line_rail_condition),
+                    fontSize = 9.sp,
+                    lineHeight = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = busColors.conditionStopBorder,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 横排走向条上的地铁换乘线路牌：线路标志色打底 + 线路名。
+ *
+ * 只画一块 4dp 宽的色条在 56dp 的列里根本认不出是几号线，所以这里直接把线路名写在色块上，
+ * 一条线一行，从上到下排。
+ */
+@Composable
+private fun RailMetroChip(transfer: MetroTransfer, height: Dp) {
+    val (background, foreground) = metroChipColors(transfer)
+    Box(
+        modifier = Modifier
+            .height(height)
+            .widthIn(max = RailColumnWidth - 6.dp)
+            .clip(RoundedCornerShape(2.5.dp))
+            .background(background)
+            .padding(horizontal = 3.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = transfer.shortName,
+            fontSize = 9.sp,
+            lineHeight = 9.sp,
+            fontWeight = FontWeight.Medium,
+            color = foreground,
+            maxLines = 1,
+            overflow = TextOverflow.Clip
+        )
     }
 }
 
@@ -398,7 +491,7 @@ private fun RailStopName(
             text = text,
             fontSize = 12.sp,
             lineHeight = RailNameLineHeight,
-            fontWeight = fontWeight,
+                fontWeight = fontWeight,
             color = color,
             textAlign = TextAlign.Center,
             maxLines = maxLines,

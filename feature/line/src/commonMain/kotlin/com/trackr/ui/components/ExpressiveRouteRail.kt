@@ -37,7 +37,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -328,44 +327,16 @@ internal fun metroColorOf(hex: String): Color? {
     return Color(0xFF000000L or rgb)
 }
 
-/**
- * 地铁换乘色标：站点节点上方一排线路色小方块，一条线一个。
- *
- * 为什么不做成「文字标签」：横排走向条的站点间距只有几十 dp，站名还是竖排的，
- * 塞不下「1号线」这种字；方块只占 4dp 宽，三条并排也才 13.5dp，够放下。
- * 想知道具体是几号线，切到竖排走向条或点开这个站就有。
- */
-@Composable
-private fun MetroTransferTicks(transfers: List<MetroTransfer>, modifier: Modifier = Modifier) {
-    val unknownColor = MaterialTheme.colorScheme.outline
-    val outline = MaterialTheme.colorScheme.surface
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(1.5.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // 一个站最多见到 5 条地铁线（上海人民广场 1/2/8），超过 4 个就不画了，免得糊成一片
-        transfers.take(4).forEach { transfer ->
-            Box(
-                modifier = Modifier
-                    .size(width = 4.dp, height = 7.dp)
-                    .clip(RoundedCornerShape(1.5.dp))
-                    .background(metroColorOf(transfer.colorHex) ?: unknownColor)
-                    // 描边跟底色同色系的「表面色」：浅色模式下是白圈，深色模式下是深色圈，
-                    // 免得深蓝（8 号线）压在深色背景上糊掉
-                    .border(0.5.dp, outline, RoundedCornerShape(1.5.dp))
-            )
-        }
-    }
-}
+/** 一个站最多画几条地铁线：上海人民广场见过 1/2/8 三条，再多就该点开这个站看了 */
+internal const val MaxMetroTransfersShown = 4
 
 /**
- * 地铁换乘徽章：底色就是线路标志色，字按底色亮度选黑/白。
+ * 地铁换乘徽章的配色：底色就是线路标志色，字按底色亮度选黑/白。
  *
  * 上游没给线路色时退回中性灰（`surfaceVariant`），和改造前的样式一致。
  */
 @Composable
-internal fun MetroTransferChip(transfer: MetroTransfer, modifier: Modifier = Modifier) {
+internal fun metroChipColors(transfer: MetroTransfer): Pair<Color, Color> {
     val brand = metroColorOf(transfer.colorHex)
     val background = brand ?: MaterialTheme.colorScheme.surfaceVariant
     val foreground = when {
@@ -374,6 +345,15 @@ internal fun MetroTransferChip(transfer: MetroTransfer, modifier: Modifier = Mod
         background.luminance() > 0.55f -> Color(0xFF1A1A1A)
         else -> Color.White
     }
+    return background to foreground
+}
+
+/**
+ * 地铁换乘徽章（竖排走向条用）：底色是线路标志色，里面直接写线路名。
+ */
+@Composable
+internal fun MetroTransferChip(transfer: MetroTransfer, modifier: Modifier = Modifier) {
+    val (background, foreground) = metroChipColors(transfer)
     Surface(
         shape = RoundedCornerShape(3.dp),
         color = background,
@@ -395,7 +375,6 @@ internal fun StationNode(
     isPassed: Boolean,
     isConditionStop: Boolean = false,
     isSuspended: Boolean = false,
-    metroTransfers: List<MetroTransfer> = emptyList(),
     onClick: () -> Unit = {}
 ) {
     val busColors = MaterialTheme.busColors
@@ -446,14 +425,6 @@ internal fun StationNode(
                     .size(10.dp)
                     .background(dotColor, CircleShape)
                     .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape)
-            )
-        }
-
-        // 可换乘地铁：节点正上方压一排线路色小竖条
-        if (metroTransfers.isNotEmpty()) {
-            MetroTransferTicks(
-                transfers = metroTransfers,
-                modifier = Modifier.align(Alignment.TopCenter)
             )
         }
     }
@@ -569,7 +540,6 @@ private fun VerticalTimelineRow(
                 isPassed = isPassed,
                 isConditionStop = !stop.statusNote.isNullOrEmpty(),
                 isSuspended = stop.isSuspended,
-                metroTransfers = stop.metroTransfers,
                 onClick = onSelectStop
             )
         }
@@ -632,7 +602,7 @@ private fun VerticalTimelineRow(
                             }
                         )
                     }
-                    stop.metroTransfers.forEach { transfer ->
+                    stop.metroTransfers.take(MaxMetroTransfersShown).forEach { transfer ->
                         MetroTransferChip(transfer)
                     }
                 }
