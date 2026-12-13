@@ -1,8 +1,6 @@
 package com.trackr.ui.screens.routeplan
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -47,7 +45,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,7 +60,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -87,6 +83,14 @@ import com.trackr.ui.screens.routeplan.panel.SchemePanel
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.draw.alpha
+import com.trackr.ui.screens.routeplan.panel.SchemeTabs
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
+import kotlin.time.Clock
 
 /**
  * 路线规划页（无状态）：全屏地图（没 Android Key / 平台没地图时只留底色）+ 顶部搜索岛 + 底部方案面板。
@@ -178,7 +182,15 @@ fun RoutePlanScreen(
     }
 }
 
-/** 底部方案面板：规划中 / 出错 / 方案 / 引导 四种 */
+/**
+ * 底部方案面板：规划中 / 出错 / 方案 / 引导 四种。
+ *
+ * **无极调节**：面板高度是一个连续值 [heightPx]，手指拖多少就变多少，松手停在哪儿就是哪儿，不吸附到档位。
+ * - 最高 = 屏幕可用高度的 [MaxPanelHeightFraction]（和系统底部弹层一个量级，不会顶掉搜索岛）；
+ * - 最矮 = 把手 + 页签头部 + 摘要行 + 底部留白，再矮就看不出这个面板是什么了；
+ * - 中间任何高度都行：正文在滚动区里，压矮了靠滚动看，不会被裁；
+ * - 摘要行只在接近最矮时浮出来（[summaryAlpha]），全展开时是透明的，不挡正文。
+ */
 @Composable
 private fun BottomSheetCard(
     state: RoutePlanUiState,
@@ -190,115 +202,225 @@ private fun BottomSheetCard(
     val navBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
-    // 面板能不能拖：把手原来只是画了一根横条，没有任何手势，用户拖它当然不动。
-    // 往下拖收起（露出地图），往上拖再展开。
-    var collapsed by rememberSaveable { mutableStateOf(false) }
-    // 手指拖出来的位移（px，向下为正）。拖的过程中面板整体跟着手指走，
-    // 只靠松手后的折叠动画的话，手感就是「拖了一下突然没了」。
-    val pull = remember { Animatable(0f) }
-    // 正文有多高：收起阈值按它算，正文越长越不容易被手滑收走
-    var bodyHeight by remember { mutableIntStateOf(0) }
-    val collapseThreshold = collapseDragThreshold(
-        bodyHeightPx = bodyHeight,
-        minThresholdPx = with(density) { MinCollapseDrag.toPx() }
-    )
-    // 收起后还要占的高度（摘要行 + 底部留白）。往下最多只能拖这么多：
-    // 再往下整块面板就被屏幕底边吞掉了，看起来就是「拉下去关掉了」。
-    val collapsedReservePx = with(density) {
-        (CollapsedRowMinHeight + navBarPadding + LocalBottomBarHeight.current + 4.dp).toPx()
+
+    // 各段的实测高度（都是自然短内容，受约束也量得准）
+    var handlePx by remember { mutableIntStateOf(0) }
+    var headerPx by remember { mutableIntStateOf(0) }
+    var summaryPx by remember { mutableIntStateOf(0) }
+    // 滚动区里内容的**自然高度**（含它自己的底部留白）：决定「全展开」有多高
+    var contentPx by remember { mutableIntStateOf(0) }
+    val bottomPx = with(density) { (navBarPadding + LocalBottomBarHeight.current).toPx() }.toInt()
+
+    // 当前高度（px）；0 = 还没量出来
+    var heightPx by remember { mutableIntStateOf(0) }
+    // 最高高度：由外层 BoxWithConstraints 给出可用高度
+    var maxHeightPx by remember { mutableIntStateOf(0) }
+
+    // 最矮：把手 + 页签头部 + 摘要行（摘要自带底部留白）
+    val minHeightPx = (handlePx + headerPx + summaryPx).coerceAtLeast(1)
+    // 最高：内容自然高度，但不超过屏幕可用高度的 MaxPanelHeightFraction
+    val upperPx = (handlePx + headerPx + contentPx)
+        .coerceAtMost(maxHeightPx.takeIf { it > 0 } ?: Int.MAX_VALUE)
+        .coerceAtLeast(minHeightPx)
+    val ready = handlePx > 0 && headerPx > 0 && summaryPx > 0 && contentPx > 0 && maxHeightPx > 0
+
+    // 第一次量出来（或之前就顶在最上面）时，默认全展开
+    LaunchedEffect(ready, upperPx, minHeightPx) {
+        if (!ready) return@LaunchedEffect
+        heightPx = when {
+            heightPx == 0 -> upperPx
+            heightPx >= upperPx - 2 -> upperPx
+            else -> heightPx.coerceIn(minHeightPx, upperPx)
+        }
     }
-    val maxPull = maxDownwardPull(
-        bodyHeightPx = bodyHeight,
-        collapsedReservePx = collapsedReservePx,
-        collapsed = collapsed
-    )
-    // 把手和收起后的摘要行共用一套拖动：摘要行上往上拖也能展开，不用非得点
+
     val dragState = rememberDraggableState { delta ->
-        scope.launch { pull.snapTo(pull.value + delta) }
+        // 手指往下 delta > 0 = 面板变矮。拖多少变多少，松手就地停住，**不做任何吸附**
+        if (heightPx > 0) {
+            heightPx = (heightPx - delta).coerceIn(minHeightPx.toFloat(), upperPx.toFloat()).toInt()
+        }
     }
     val dragModifier = Modifier.draggable(
         orientation = Orientation.Vertical,
-        state = dragState,
-        // 松手：拖够了就收/展，没拖够弹回去
-        onDragStopped = { velocity ->
-            collapsed = nextCollapsedState(collapsed, pull.value, collapseThreshold, velocity)
-            pull.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow))
-        }
+        state = dragState
     )
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            // 往下拖时面板跟着手指往下沉（露出后面的地图），但**停在收起高度为止**，
-            // 不会一路沉到屏幕外面；往上拖不跟着走（不然底下会露一条空）。
-            .graphicsLayer { translationY = pull.value.coerceIn(0f, maxPull) }
-            .shadow(elevation = 16.dp, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-            // 在 animateContentSize 外面：拿到的是动画中的高度，「回到定位」按钮才能跟着一起滑
-            .onSizeChanged { onHeightChanged(with(density) { it.height.toDp() }) }
-            .animateContentSize()
-            .testTag("bottom_route_sheet"),
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            // 整条 28dp 高的头部都能拖（只画 4dp 的横条，但触摸区要够大）
-            Box(
+
+    val expandFraction = if (upperPx > minHeightPx) {
+        ((heightPx - minHeightPx).toFloat() / (upperPx - minHeightPx)).coerceIn(0f, 1f)
+    } else {
+        1f
+    }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        // 屏幕可用高度只作为「上限的上限」：内容短时面板就该贴着内容，不留一大片空白
+        val availablePx = with(density) { maxHeight.toPx() }.toInt()
+        val targetMax = (availablePx * MaxPanelHeightFraction).toInt()
+        if (targetMax != maxHeightPx) maxHeightPx = targetMax
+
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(elevation = 16.dp, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                // 在高度变化外面：拿到的是拖动中的实时高度，「回到定位」按钮才能跟着一起滑
+                .onSizeChanged { onHeightChanged(with(density) { it.height.toDp() }) }
+                .testTag("bottom_route_sheet"),
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(28.dp)
-                    .then(dragModifier)
-                    .testTag("bottom_route_sheet_handle"),
-                contentAlignment = Alignment.Center
+                    .then(
+                        if (heightPx > 0) Modifier.height(with(density) { heightPx.toDp() }) else Modifier
+                    )
             ) {
+                // 整条 28dp 高的头部都能拖（只画 4dp 的横条，但触摸区要够大）
                 Box(
                     modifier = Modifier
-                        .size(36.dp, 4.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.outlineVariant)
-                )
-            }
-
-            AnimatedVisibility(visible = !collapsed) {
-                Column(
-                    modifier = Modifier
                         .fillMaxWidth()
-                        .onSizeChanged { bodyHeight = it.height }
-                        .padding(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 2.dp,
-                            bottom = navBarPadding + LocalBottomBarHeight.current + 12.dp
-                        )
+                        .height(SheetHandleHeight)
+                        .onSizeChanged { handlePx = it.height }
+                        .then(dragModifier)
+                        .testTag("bottom_route_sheet_handle"),
+                    contentAlignment = Alignment.Center
                 ) {
-                    PlanPanelBody(
-                        state = state,
-                        pagerState = pagerState,
-                        onEvent = onEvent,
-                        onSelectTab = onSelectTab
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp, 4.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.outlineVariant)
                     )
                 }
-            }
 
-            // 收起后不能只剩一根 4dp 的横条 —— 那样看起来就是「面板没了」，
-            // 留一行摘要：既看得出面板还在，点一下就能展开。
-            AnimatedVisibility(visible = collapsed) {
-                CollapsedSummaryRow(
-                    state = state,
-                    navBarPadding = navBarPadding,
-                    dragModifier = dragModifier,
-                    onClick = { collapsed = false }
-                )
+                // 页签头部：常驻。拖到最矮也留着，用户还看得出选的是哪个方案、走多久
+                Box(modifier = Modifier.onSizeChanged { headerPx = it.height }) {
+                    PlanHeader(state = state, pagerState = pagerState, onSelectTab = onSelectTab)
+                }
+
+                // 摘要行该不该露面：接近最矮时才出现。全展开时它不进语义树、也不接收点击——
+                // 一个看不见却能点的行是无障碍隐患（读屏会念出来）。
+                val summaryVisible = summaryAlpha(expandFraction) >= SummaryVisibleThreshold
+
+                // 正文：占剩下的空间，内部可滚。压矮了不会裁字，往上滑就能看全
+                Box(modifier = Modifier.weight(1f)) {
+                    // 隐形测量：摘要行的高度决定「最矮能到多高」，它自己不显示、不发语义
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .alpha(0f)
+                            .clearAndSetSemantics { }
+                    ) {
+                        CollapsedSummaryRow(
+                            state = state,
+                            navBarPadding = navBarPadding,
+                            dragModifier = Modifier,
+                            onClick = {},
+                            modifier = Modifier.onSizeChanged { summaryPx = it.height }
+                        )
+                    }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            // 摘要行出现时，正文给它让出这一段高度：两者不叠在一起
+                            // （叠着的话最矮时摘要会压住「收藏 / 开始追踪」，字糊成一团）
+                            .padding(bottom = if (summaryVisible) with(density) { summaryPx.toDp() } else 0.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        // 这一层在滚动区内部：高度不受限，量到的就是内容的自然高度
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onSizeChanged { contentPx = it.height }
+                                .padding(horizontal = 16.dp)
+                        ) {
+                            PlanPanelBody(
+                                state = state,
+                                pagerState = pagerState,
+                                onEvent = onEvent,
+                                onSelectTab = onSelectTab
+                            )
+                            // 展开时按钮不贴着导航栏
+                            Spacer(modifier = Modifier.height(navBarPadding + LocalBottomBarHeight.current + 12.dp))
+                        }
+                    }
+
+                    // 摘要行：贴在底边，占的是正文刚让出来的那段高度
+                    if (summaryVisible) {
+                        CollapsedSummaryRow(
+                            state = state,
+                            navBarPadding = navBarPadding,
+                            dragModifier = dragModifier,
+                            onClick = { heightPx = upperPx },
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .alpha(summaryAlpha(expandFraction))
+                                .onSizeChanged { summaryPx = it.height }
+                        )
+                    }
+                }
             }
         }
     }
 }
 
-/** 收起后的一行摘要：现在是什么方案 / 在规划 / 出错了，点一下或往上拖都能展开 */
+/**
+ * 常驻头部：方案页签 + 当前方案的「出发 · 到」+ 一句摘要。
+ *
+ * 这是无极调节下唯一**永远可见**的内容——面板被拖到最矮时，它就是整个面板，
+ * 所以信息按「决定要不要选它」来挑：几个方案、选的是哪个、走多久、几点到、步行多少。
+ */
+@Composable
+private fun PlanHeader(
+    state: RoutePlanUiState,
+    pagerState: PagerState,
+    onSelectTab: (Int) -> Unit
+) {
+    val current = state.schemeTabs.getOrNull(pagerState.currentPage)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp)
+    ) {
+        SchemeTabs(
+            tabs = state.schemeTabs,
+            pagerState = pagerState,
+            onSelectScheme = onSelectTab
+        )
+        if (current != null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = departArriveText(headerNowMillis(state), current.scheme.durationMinutes),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag("scheme_depart_arrive_${pagerState.currentPage}")
+            )
+            Text(
+                text = schemeSummaryText(current.scheme),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag("scheme_summary_${pagerState.currentPage}")
+            )
+        }
+    }
+}
+
+/** 头部「几点出发 / 几点到」用的时间：方案变了才重算，和详情区一致 */
+@Composable
+private fun headerNowMillis(state: RoutePlanUiState): Long =
+    remember(state.schemeTabs) { Clock.System.now().toEpochMilliseconds() }
+
+/** 摘要行：现在是什么方案 / 在规划 / 出错了；点一下或往上拖到顶 */
 @Composable
 private fun CollapsedSummaryRow(
     state: RoutePlanUiState,
     navBarPadding: Dp,
     dragModifier: Modifier,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val tab = state.schemeTabs.getOrNull(state.selectedTab)
     val text = when {
@@ -309,9 +431,9 @@ private fun CollapsedSummaryRow(
         else -> stringResource(RouteRes.string.route_plan_empty)
     }
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            // 和展开时的正文同一份底部留白：面板收起后也得站在系统导航栏和底部标签栏上面
+            // 和展开时正文同一份底部留白：压到最矮也得站在系统导航栏和底部标签栏上面
             .padding(
                 start = 16.dp,
                 end = 12.dp,
@@ -331,7 +453,7 @@ private fun CollapsedSummaryRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
-        // 箭头朝上：暗示「往上展开」
+        // 箭头朝上：暗示「往上拖到全展开」
         Icon(
             imageVector = vectorResource(Res.drawable.ic_arrow_drop_down),
             contentDescription = null,
@@ -342,6 +464,29 @@ private fun CollapsedSummaryRow(
         )
     }
 }
+
+/** 把手触摸区高度 */
+private val SheetHandleHeight = 28.dp
+
+/** 摘要行的高度（不含底部留白） */
+private val CollapsedRowMinHeight = 48.dp
+
+/** 摘要行淡到这个程度以上才让它进布局 / 语义树 */
+private const val SummaryVisibleThreshold = 0.05f
+
+/** 面板最高能占可用高度的多少 */
+private const val MaxPanelHeightFraction = 0.62f
+
+/**
+ * 摘要行的透明度：展开度低于 [SummaryFadeInFraction] 才开始出现。
+ *
+ * 无极调节下摘要行一直参与布局（它决定最矮能到多高），只是全展开时透明。
+ */
+internal fun summaryAlpha(expandFraction: Float): Float =
+    (1f - expandFraction / SummaryFadeInFraction).coerceIn(0f, 1f)
+
+/** 摘要行在这个展开度以下开始出现 */
+private const val SummaryFadeInFraction = 0.45f
 
 /** 面板正文：规划中 / 出错 / 方案 / 引导 四种 */
 @Composable
@@ -430,63 +575,4 @@ private fun PlanPanelBody(
             }
         }
     }
-}
-
-/** 收起面板至少得拖这么远（px 下限）：手滑一下不该把面板收走 */
-private val MinCollapseDrag = 64.dp
-
-/** 收起后那行摘要的最小高度（不含底部留白） */
-private val CollapsedRowMinHeight = 48.dp
-
-/** 收起阈值还要占正文高度的这个比例：正文越长，越要拖得更多 */
-private const val CollapseDragFraction = 0.25f
-
-/** 甩得比这个快（px/s）就当成有意的收起/展开，不再看拖了多远 */
-private const val CollapseFlingVelocity = 1200f
-
-/**
- * 收起阈值：正文高度的 1/4，但不低于 [minThresholdPx]。
- *
- * @param bodyHeightPx 面板正文（不含把手）的高度；还没量出来时传 0
- */
-internal fun collapseDragThreshold(bodyHeightPx: Int, minThresholdPx: Float): Float =
-    maxOf(minThresholdPx, bodyHeightPx * CollapseDragFraction)
-
-/**
- * 面板最多能往下拖多远（px）。
- *
- * 拖动时面板跟着手指走，但整块沉到屏幕外面就变成「拉下去关掉了」，
- * 所以只允许沉到「收起后的高度」为止：正文减掉收起后仍要占的 [collapsedReservePx]。
- * 已经收起时不再允许继续往下拖。
- *
- * @param bodyHeightPx 展开时正文（不含把手）的高度；还没量出来时传 0
- * @param collapsedReservePx 收起后摘要行 + 底部留白的高度
- */
-internal fun maxDownwardPull(
-    bodyHeightPx: Int,
-    collapsedReservePx: Float,
-    collapsed: Boolean
-): Float = if (collapsed) 0f else (bodyHeightPx - collapsedReservePx).coerceAtLeast(0f)
-
-/**
- * 松手后底部面板该不该收起。
- *
- * 往下拖过 [threshold] 就收起（露出地图），往上拖过同样的距离就展开；
- * 拖得不够就保持原状——用户可能只是手滑了一下，不该把面板收走。
- * 拖得短但甩得快（[velocity] 超过 [CollapseFlingVelocity]）也算数。
- *
- * @param dragged 这次拖动的累计位移（px，向下为正）
- * @param velocity 松手时的速度（px/s，向下为正）
- */
-internal fun nextCollapsedState(
-    collapsed: Boolean,
-    dragged: Float,
-    threshold: Float,
-    velocity: Float = 0f
-): Boolean = when {
-    dragged > threshold -> true
-    dragged < -threshold -> false
-    velocity > CollapseFlingVelocity -> true
-    velocity < -CollapseFlingVelocity -> false
-    else -> collapsed
 }

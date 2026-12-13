@@ -54,8 +54,39 @@ import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 
 /**
- * 底部方案面板：最多 3 个方案标签（一直可见，点一下切换）+ 可左右滑动的详情 + 收藏 / 开始追踪。
- * 正在追踪当前方案时，按钮行换成追踪状态条。
+ * 方案面板的**页签行**：最多 3 个方案（最快 / 少换乘 / 少走路），一直可见，点一下切换。
+ *
+ * 无极调节下它是常驻头部的唯一内容：面板被拖到最矮时，用户还能看见「有几个方案、选的是哪个」。
+ */
+@Composable
+internal fun SchemeTabs(
+    tabs: List<SchemeTabUi>,
+    pagerState: PagerState,
+    onSelectScheme: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        tabs.forEachIndexed { index, tab ->
+            SchemeTab(
+                tab = tab,
+                selected = pagerState.currentPage == index,
+                onClick = { onSelectScheme(index) },
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("scheme_tab_$index")
+            )
+        }
+    }
+}
+
+/**
+ * 面板正文（滚动区里的部分）：当前方案的「出发 · 到」+ 走向条 + 每一段的线路 + 收藏 / 开始追踪。
+ *
+ * 分钟和摘要已由常驻头部写过，这里不重复。整块会被放进 verticalScroll，
+ * 面板压矮时靠滚动看全，不会被裁。
  */
 @Composable
 internal fun SchemePanel(
@@ -74,24 +105,6 @@ internal fun SchemePanel(
     // 出发时间按拿到方案的那一刻算（和原来一样，方案变了才重算）
     val planNowMillis = remember(tabs) { nowMillis() }
     Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            tabs.forEachIndexed { index, tab ->
-                SchemeTab(
-                    tab = tab,
-                    selected = pagerState.currentPage == index,
-                    onClick = { onSelectScheme(index) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("scheme_tab_$index")
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
         HorizontalPager(
             state = pagerState,
             modifier = Modifier
@@ -101,7 +114,7 @@ internal fun SchemePanel(
             pageSpacing = 16.dp
         ) { page ->
             tabs.getOrNull(page)?.let { tab ->
-                SchemeDetail(
+                SchemeDetails(
                     page = page,
                     scheme = tab.scheme,
                     nowMillis = planNowMillis,
@@ -113,44 +126,63 @@ internal fun SchemePanel(
         // 分页点已删：上面那排页签本身就是选中指示器，同一件事不再放两个入口
         Spacer(modifier = Modifier.height(14.dp))
 
-        val current = tabs.getOrNull(pagerState.currentPage)?.scheme
-        val isTrackingCurrent = trackingSession != null && !trackingSession.isCompleted &&
-            current != null && trackingSession.groupId == current.group.id
-        if (isTrackingCurrent) {
-            TrackingStatusBar(
-                session = trackingSession,
-                onConfirmBoarded = onConfirmBoarded,
-                onStopTracking = onStopTracking
-            )
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+        SchemeActions(
+            current = tabs.getOrNull(pagerState.currentPage)?.scheme,
+            trackingSession = trackingSession,
+            onSaveFavorite = onSaveFavorite,
+            onStartTracking = onStartTracking,
+            onConfirmBoarded = onConfirmBoarded,
+            onStopTracking = onStopTracking
+        )
+    }
+}
+
+/** 收藏 / 开始追踪；正在追当前方案时换成追踪状态条 */
+@Composable
+private fun SchemeActions(
+    current: AmapTransitSchemeResult?,
+    trackingSession: GroupTrackingSessionState?,
+    onSaveFavorite: () -> Unit,
+    onStartTracking: (AmapTransitSchemeResult) -> Unit,
+    onConfirmBoarded: () -> Unit,
+    onStopTracking: () -> Unit
+) {
+    val isTrackingCurrent = trackingSession != null && !trackingSession.isCompleted &&
+        current != null && trackingSession.groupId == current.group.id
+    if (isTrackingCurrent) {
+        TrackingStatusBar(
+            session = trackingSession,
+            onConfirmBoarded = onConfirmBoarded,
+            onStopTracking = onStopTracking
+        )
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            OutlinedButton(
+                onClick = onSaveFavorite,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp)
+                    .testTag("btn_save_favorite")
             ) {
-                OutlinedButton(
-                    onClick = onSaveFavorite,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .testTag("btn_save_favorite")
-                ) {
-                    Icon(vectorResource(Res.drawable.ic_star), contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(Res.string.action_favorite), fontWeight = FontWeight.Bold)
-                }
-                // 只追踪这一次，不收藏（规划出来的多半是临时走一趟）
-                Button(
-                    onClick = { current?.let(onStartTracking) },
-                    enabled = current != null,
-                    modifier = Modifier
-                        .weight(2f)
-                        .height(48.dp)
-                        .testTag("btn_start_monitor")
-                ) {
-                    Icon(vectorResource(Res.drawable.ic_play), contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(Res.string.action_start_tracking), fontWeight = FontWeight.Bold)
-                }
+                Icon(vectorResource(Res.drawable.ic_star), contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(stringResource(Res.string.action_favorite), fontWeight = FontWeight.Bold)
+            }
+            // 只追踪这一次，不收藏（规划出来的多半是临时走一趟）
+            Button(
+                onClick = { current?.let(onStartTracking) },
+                enabled = current != null,
+                modifier = Modifier
+                    .weight(2f)
+                    .height(48.dp)
+                    .testTag("btn_start_monitor")
+            ) {
+                Icon(vectorResource(Res.drawable.ic_play), contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(stringResource(Res.string.action_start_tracking), fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -207,7 +239,7 @@ private fun SchemeTab(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SchemeDetail(
+private fun SchemeDetails(
     page: Int,
     scheme: AmapTransitSchemeResult,
     nowMillis: Long,
@@ -217,24 +249,8 @@ private fun SchemeDetail(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        // 分钟只在上面那排页签写一次，这里只写页签里没有的「出发 · 到」
-        Text(
-            text = departArriveText(nowMillis, scheme.durationMinutes),
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.testTag("scheme_depart_arrive_$page")
-        )
-
+        // 分钟、出发 · 到、摘要都在常驻的头部写过了，这里不重复，只放走向条和每一段
         SegmentBar(segments = remember(scheme) { planSegments(scheme) })
-
-        Text(
-            text = schemeSummaryText(scheme),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.testTag("scheme_summary_$page")
-        )
 
         scheme.group.legs.forEachIndexed { legIndex, leg ->
             FlowRow(
