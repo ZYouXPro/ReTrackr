@@ -175,6 +175,8 @@ fun AboutScreen(
                 if (state.canCheckUpdates) {
                     item { UpdateRow(state = state, onClick = { onEvent(AboutEvent.CheckForUpdates) }) }
                 }
+                // 紧跟「检查新版本」之后，说明这个包是谁在维护；纯展示，不给点击
+                item { TextRow(title = "ReTrackr", value = "zyoux") }
                 item {
                     LinkRow(
                         title = "GitHub",
