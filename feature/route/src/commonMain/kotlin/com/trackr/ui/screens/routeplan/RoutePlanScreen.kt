@@ -202,6 +202,16 @@ private fun BottomSheetCard(
         bodyHeightPx = bodyHeight,
         minThresholdPx = with(density) { MinCollapseDrag.toPx() }
     )
+    // 收起后还要占的高度（摘要行 + 底部留白）。往下最多只能拖这么多：
+    // 再往下整块面板就被屏幕底边吞掉了，看起来就是「拉下去关掉了」。
+    val collapsedReservePx = with(density) {
+        (CollapsedRowMinHeight + navBarPadding + LocalBottomBarHeight.current + 4.dp).toPx()
+    }
+    val maxPull = maxDownwardPull(
+        bodyHeightPx = bodyHeight,
+        collapsedReservePx = collapsedReservePx,
+        collapsed = collapsed
+    )
     // 把手和收起后的摘要行共用一套拖动：摘要行上往上拖也能展开，不用非得点
     val dragState = rememberDraggableState { delta ->
         scope.launch { pull.snapTo(pull.value + delta) }
@@ -218,8 +228,9 @@ private fun BottomSheetCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            // 往下拖时整块面板跟着手指往下沉，露出后面的地图；往上拖不跟着走（不然会浮起来）
-            .graphicsLayer { translationY = pull.value.coerceAtLeast(0f) }
+            // 往下拖时面板跟着手指往下沉（露出后面的地图），但**停在收起高度为止**，
+            // 不会一路沉到屏幕外面；往上拖不跟着走（不然底下会露一条空）。
+            .graphicsLayer { translationY = pull.value.coerceIn(0f, maxPull) }
             .shadow(elevation = 16.dp, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
             // 在 animateContentSize 外面：拿到的是动画中的高度，「回到定位」按钮才能跟着一起滑
             .onSizeChanged { onHeightChanged(with(density) { it.height.toDp() }) }
@@ -306,7 +317,7 @@ private fun CollapsedSummaryRow(
                 end = 12.dp,
                 bottom = navBarPadding + LocalBottomBarHeight.current + 4.dp
             )
-            .heightIn(min = 48.dp)
+            .heightIn(min = CollapsedRowMinHeight)
             .clickable(onClick = onClick)
             .then(dragModifier)
             .testTag("bottom_route_sheet_collapsed"),
@@ -424,6 +435,9 @@ private fun PlanPanelBody(
 /** 收起面板至少得拖这么远（px 下限）：手滑一下不该把面板收走 */
 private val MinCollapseDrag = 64.dp
 
+/** 收起后那行摘要的最小高度（不含底部留白） */
+private val CollapsedRowMinHeight = 48.dp
+
 /** 收起阈值还要占正文高度的这个比例：正文越长，越要拖得更多 */
 private const val CollapseDragFraction = 0.25f
 
@@ -437,6 +451,22 @@ private const val CollapseFlingVelocity = 1200f
  */
 internal fun collapseDragThreshold(bodyHeightPx: Int, minThresholdPx: Float): Float =
     maxOf(minThresholdPx, bodyHeightPx * CollapseDragFraction)
+
+/**
+ * 面板最多能往下拖多远（px）。
+ *
+ * 拖动时面板跟着手指走，但整块沉到屏幕外面就变成「拉下去关掉了」，
+ * 所以只允许沉到「收起后的高度」为止：正文减掉收起后仍要占的 [collapsedReservePx]。
+ * 已经收起时不再允许继续往下拖。
+ *
+ * @param bodyHeightPx 展开时正文（不含把手）的高度；还没量出来时传 0
+ * @param collapsedReservePx 收起后摘要行 + 底部留白的高度
+ */
+internal fun maxDownwardPull(
+    bodyHeightPx: Int,
+    collapsedReservePx: Float,
+    collapsed: Boolean
+): Float = if (collapsed) 0f else (bodyHeightPx - collapsedReservePx).coerceAtLeast(0f)
 
 /**
  * 松手后底部面板该不该收起。

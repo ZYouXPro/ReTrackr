@@ -2,7 +2,9 @@ package com.trackr.ui.screens.routeplan
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -12,6 +14,7 @@ import androidx.compose.ui.test.swipeDown
 import com.trackr.core.designsystem.theme.TrackrTheme
 import com.trackr.core.model.AmapTransitSchemeResult
 import com.trackr.core.model.TransitGroup
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -93,6 +96,35 @@ class RouteSheetDragTest {
         }
         rule.waitForIdle()
         rule.onNodeWithTag("bottom_route_sheet_collapsed").assertIsDisplayed()
+    }
+
+    @Test
+    fun hugeDragDown_stopsAtCollapsedHeight_andNeverGoesOffScreen() {
+        setScreen()
+        val screenBottom = rule.onNodeWithTag("bottom_route_sheet").getUnclippedBoundsInRoot().bottom
+
+        // 先真的收起一次，量出「收起后」面板有多高（把手 + 摘要行）
+        dragHandle(2000f)
+        val collapsedBounds = rule.onNodeWithTag("bottom_route_sheet").getUnclippedBoundsInRoot()
+        val collapsedHeight = collapsedBounds.bottom - collapsedBounds.top
+        // 再展开回去
+        rule.onNodeWithTag("bottom_route_sheet_collapsed").performClick()
+        rule.waitForIdle()
+
+        // 一直往下拖 2000px（远超面板高度），中途不松手
+        rule.onNodeWithTag("bottom_route_sheet_handle").performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 2000f))
+        }
+        rule.waitForIdle()
+        val during = rule.onNodeWithTag("bottom_route_sheet").getUnclippedBoundsInRoot()
+
+        // 拖到极限时，留在屏幕上的高度应该就是「收起后」那么高 —— 不能再往下沉，更不能整块滑出去
+        val visible = screenBottom - during.top
+        assertTrue(
+            "拖 2000px 后只剩 $visible 留在屏幕上（收起后是 $collapsedHeight），面板被拉出屏幕了",
+            visible.value >= collapsedHeight.value - 1f
+        )
     }
 
     @Test

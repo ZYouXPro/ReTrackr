@@ -1,6 +1,7 @@
 package com.trackr.feature.route
 
 import com.trackr.ui.screens.routeplan.collapseDragThreshold
+import com.trackr.ui.screens.routeplan.maxDownwardPull
 import com.trackr.ui.screens.routeplan.nextCollapsedState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -65,5 +66,23 @@ class RouteSheetCollapseTest {
     fun thresholdGrowsWithBodyHeight() {
         // 正文 400px：要拖 100px（1/4）才收，比 64px 下限更严
         assertEquals(100f, collapseDragThreshold(bodyHeightPx = 400, minThresholdPx = 64f))
+    }
+
+    @Test
+    fun maxDownwardPull_stopsAtCollapsedHeight() {
+        // 正文 400px、收起后还要占 100px：最多只能往下拖 300px，再多就被屏幕吞掉了
+        assertEquals(300f, maxDownwardPull(bodyHeightPx = 400, collapsedReservePx = 100f, collapsed = false))
+    }
+
+    @Test
+    fun maxDownwardPull_isZeroWhenAlreadyCollapsed() {
+        // 已经收起了就不要再往下拖，否则整块会被拉出屏幕
+        assertEquals(0f, maxDownwardPull(bodyHeightPx = 400, collapsedReservePx = 100f, collapsed = true))
+    }
+
+    @Test
+    fun maxDownwardPull_neverNegative() {
+        // 正文比收起后的高度还矮：不许往下拖（不然「收起」反而变高）
+        assertEquals(0f, maxDownwardPull(bodyHeightPx = 80, collapsedReservePx = 100f, collapsed = false))
     }
 }
