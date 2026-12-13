@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -117,6 +118,37 @@ class BusHomeScreenTest {
                 BusHomeScreen(state = state, onEvent = { events += it })
             }
         }
+    }
+
+    @Test
+    fun cityMismatchCard_showsLocatedCity_andEmitsSwitchEvent() {
+        // 定位城市用本文件已有的 shenzhen，当前城市用默认城市，两边天然不同
+        val raw = BusHomeUiState(
+            currentCity = BusHomeUiState.DEFAULT_CITY,
+            locatedCity = shenzhen,
+            nearbyStops = emptyList()
+        )
+        setContent(BusHomeMapper.derive(BusHomeUiState(), raw))
+
+        composeTestRule.onNodeWithTag(BusHomeTags.CITY_MISMATCH_CARD).assertIsDisplayed()
+        // 只断言「卡上出现了定位城市的名字」，句子模板不抄进测试：
+        // 文案改一个字这里就得跟着改，且不该把某个具体城市名固化进代码
+        composeTestRule.onNodeWithText(shenzhen.cityName, substring = true).assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag(BusHomeTags.CITY_MISMATCH_CARD).performClick()
+        assertTrue(events.any { it is BusHomeEvent.SwitchToLocatedCity && it.city.cityName == shenzhen.cityName })
+    }
+
+    @Test
+    fun cityMismatchCard_isHidden_whenCityMatchesLocation() {
+        val raw = BusHomeUiState(
+            currentCity = shenzhen,
+            locatedCity = shenzhen,
+            nearbyStops = emptyList()
+        )
+        setContent(BusHomeMapper.derive(BusHomeUiState(), raw))
+
+        composeTestRule.onAllNodesWithTag(BusHomeTags.CITY_MISMATCH_CARD).assertCountEquals(0)
     }
 
     @Test
