@@ -164,12 +164,12 @@ internal fun SearchConsole(
 
                 // 互换 / 规划上下叠放，各自正对一行输入。
                 // 右边这列和左边输入列**同结构同高度**（行 32 + 缝 8 + 分割线 0.8 + 缝 8 + 行 32），
-                // 所以两颗圆必然和两行文字对齐；圆本身只有 28dp，装 32dp 的格子里，
-                // 两颗之间隔了 24dp 左右，不会像之前 36dp 那样挤在一起、底下那颗还顶到卡片下沿。
+                // 所以两颗圆必然和两行文字对齐；圆本身 32dp，装在 32dp 的格子里正好顶满，
+                // 两颗之间靠 8dp 缝 + 0.8dp 分割线隔开，不会像之前 36dp 那样挤在一起。
                 //
                 // 这里把最小触控尺寸关掉：M3 的 IconButton 会强行把节点撑到 48dp，
                 // 背景圆是画在那层里面的，结果画出来是 48dp 的大圆、超出 28dp 的布局框
-                // （上一版「圆太大、挤在一起」就是这么来的）。关掉后 size(28.dp) 才真的是 28dp。
+                // （上一版「圆太大、挤在一起」就是这么来的）。关掉后 size(32.dp) 才真的是 32dp。
                 CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -179,7 +179,7 @@ internal fun SearchConsole(
                             IconButton(
                                 onClick = { onEvent(RoutePlanEvent.SwapOriginDest) },
                                 modifier = Modifier
-                                    .size(28.dp)
+                                    .size(32.dp)
                                     .clip(CircleShape)
                                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
                                     .testTag("btn_swap_origin_dest")
@@ -188,7 +188,7 @@ internal fun SearchConsole(
                                     imageVector = vectorResource(Res.drawable.ic_swap_vertical),
                                     contentDescription = stringResource(RouteRes.string.route_plan_swap),
                                     tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
@@ -200,7 +200,7 @@ internal fun SearchConsole(
                             IconButton(
                                 onClick = { onEvent(RoutePlanEvent.Submit) },
                                 modifier = Modifier
-                                    .size(28.dp)
+                                    .size(32.dp)
                                     .clip(CircleShape)
                                     .background(MaterialTheme.colorScheme.primary)
                                     .testTag("btn_trigger_plan")
@@ -209,7 +209,7 @@ internal fun SearchConsole(
                                     imageVector = vectorResource(Res.drawable.ic_search),
                                     contentDescription = stringResource(RouteRes.string.route_plan_go),
                                     tint = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }

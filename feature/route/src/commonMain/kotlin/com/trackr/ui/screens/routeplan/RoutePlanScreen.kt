@@ -1,7 +1,9 @@
 package com.trackr.ui.screens.routeplan
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +36,12 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import com.trackr.ui.bottombar.LocalBottomBarHeight
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.layout.onSizeChanged
@@ -166,6 +175,11 @@ private fun BottomSheetCard(
 ) {
     val navBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val density = LocalDensity.current
+    // 面板能不能拖：把手原来只是画了一根横条，没有任何手势，用户拖它当然不动。
+    // 往下拖收起（露出地图），往上拖再展开；收起后只剩把手，随时能拖回来。
+    var collapsed by rememberSaveable { mutableStateOf(false) }
+    var dragged by remember { mutableFloatStateOf(0f) }
+    val collapseThreshold = with(density) { 24.dp.toPx() }
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -177,100 +191,158 @@ private fun BottomSheetCard(
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = navBarPadding + LocalBottomBarHeight.current + 12.dp)
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // 整条 28dp 高的头部都能拖（只画 4dp 的横条，但触摸区要够大）
             Box(
                 modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .size(36.dp, 4.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.outlineVariant)
-            )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            when {
-                state.isPlanning -> {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 24.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            strokeWidth = 2.5.dp,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = stringResource(RouteRes.string.route_plan_loading),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                state.planError != null -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = state.planError,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.testTag("route_plan_error")
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        OutlinedButton(onClick = { onEvent(RoutePlanEvent.Retry) }) {
-                            Text(stringResource(RouteRes.string.route_plan_retry))
+                    .fillMaxWidth()
+                    .height(28.dp)
+                    .pointerInput(collapseThreshold) {
+                        detectVerticalDragGestures(
+                            onDragStart = { dragged = 0f },
+                            onDragCancel = { dragged = 0f },
+                            onDragEnd = {
+                                collapsed = nextCollapsedState(collapsed, dragged, collapseThreshold)
+                                dragged = 0f
+                            }
+                        ) { change, delta ->
+                            dragged += delta
+                            change.consume()
                         }
                     }
-                }
+                    .testTag("bottom_route_sheet_handle"),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp, 4.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.outlineVariant)
+                )
+            }
 
-                state.schemeTabs.isNotEmpty() -> {
-                    SchemePanel(
-                        tabs = state.schemeTabs,
+            AnimatedVisibility(visible = !collapsed) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 2.dp,
+                            bottom = navBarPadding + LocalBottomBarHeight.current + 12.dp
+                        )
+                ) {
+                    PlanPanelBody(
+                        state = state,
                         pagerState = pagerState,
-                        trackingSession = state.trackingSession,
-                        onSelectScheme = onSelectTab,
-                        onLineClick = { onEvent(RoutePlanEvent.OpenLine(it)) },
-                        onSaveFavorite = { onEvent(RoutePlanEvent.OpenSaveDialog) },
-                        onStartTracking = { onEvent(RoutePlanEvent.StartTracking(it)) },
-                        onConfirmBoarded = { onEvent(RoutePlanEvent.ConfirmBoarded) },
-                        onStopTracking = { onEvent(RoutePlanEvent.StopTracking) }
+                        onEvent = onEvent,
+                        onSelectTab = onSelectTab
                     )
-                }
-
-                else -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = stringResource(RouteRes.string.route_plan_empty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        OutlinedButton(
-                            onClick = { onEvent(RoutePlanEvent.CreateCustomRoute) },
-                            modifier = Modifier.testTag("btn_route_plan_create_custom")
-                        ) {
-                            Text("自建多段路线")
-                        }
-                    }
                 }
             }
         }
     }
+}
+
+/** 面板正文：规划中 / 出错 / 方案 / 引导 四种 */
+@Composable
+private fun PlanPanelBody(
+    state: RoutePlanUiState,
+    pagerState: PagerState,
+    onEvent: (RoutePlanEvent) -> Unit,
+    onSelectTab: (Int) -> Unit
+) {
+    when {
+        state.isPlanning -> {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 24.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    strokeWidth = 2.5.dp,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = stringResource(RouteRes.string.route_plan_loading),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        state.planError != null -> {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = state.planError,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("route_plan_error")
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(onClick = { onEvent(RoutePlanEvent.Retry) }) {
+                    Text(stringResource(RouteRes.string.route_plan_retry))
+                }
+            }
+        }
+
+        state.schemeTabs.isNotEmpty() -> {
+            SchemePanel(
+                tabs = state.schemeTabs,
+                pagerState = pagerState,
+                trackingSession = state.trackingSession,
+                onSelectScheme = onSelectTab,
+                onLineClick = { onEvent(RoutePlanEvent.OpenLine(it)) },
+                onSaveFavorite = { onEvent(RoutePlanEvent.OpenSaveDialog) },
+                onStartTracking = { onEvent(RoutePlanEvent.StartTracking(it)) },
+                onConfirmBoarded = { onEvent(RoutePlanEvent.ConfirmBoarded) },
+                onStopTracking = { onEvent(RoutePlanEvent.StopTracking) }
+            )
+        }
+
+        else -> {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = stringResource(RouteRes.string.route_plan_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = { onEvent(RoutePlanEvent.CreateCustomRoute) },
+                    modifier = Modifier.testTag("btn_route_plan_create_custom")
+                ) {
+                    Text("自建多段路线")
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 松手后底部面板该不该收起。
+ *
+ * 往下拖过 [threshold] 就收起（露出地图），往上拖过同样的距离就展开；
+ * 拖得不够就保持原状——用户可能只是手滑了一下，不该把面板收走。
+ *
+ * @param dragged 这次拖动的累计位移（px，向下为正）
+ */
+internal fun nextCollapsedState(collapsed: Boolean, dragged: Float, threshold: Float): Boolean = when {
+    dragged > threshold -> true
+    dragged < -threshold -> false
+    else -> collapsed
 }
