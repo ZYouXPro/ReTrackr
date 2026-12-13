@@ -2,8 +2,14 @@ package com.trackr.ui.screens.routeplan
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +21,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.only
@@ -29,6 +36,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
@@ -37,13 +45,13 @@ import androidx.compose.material3.Text
 import com.trackr.ui.bottombar.LocalBottomBarHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -52,18 +60,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.trackr.core.designsystem.resources.Res
+import com.trackr.core.designsystem.resources.ic_arrow_drop_down
 import com.trackr.feature.route.resources.Res as RouteRes
+import com.trackr.feature.route.resources.route_minutes
 import com.trackr.feature.route.resources.route_plan_empty
 import com.trackr.feature.route.resources.route_plan_loading
 import com.trackr.feature.route.resources.route_plan_retry
@@ -73,6 +86,7 @@ import com.trackr.ui.screens.routeplan.map.RouteMap
 import com.trackr.ui.screens.routeplan.panel.SchemePanel
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.vectorResource
 
 /**
  * 路线规划页（无状态）：全屏地图（没 Android Key / 平台没地图时只留底色）+ 顶部搜索岛 + 底部方案面板。
@@ -175,14 +189,37 @@ private fun BottomSheetCard(
 ) {
     val navBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
     // 面板能不能拖：把手原来只是画了一根横条，没有任何手势，用户拖它当然不动。
-    // 往下拖收起（露出地图），往上拖再展开；收起后只剩把手，随时能拖回来。
+    // 往下拖收起（露出地图），往上拖再展开。
     var collapsed by rememberSaveable { mutableStateOf(false) }
-    var dragged by remember { mutableFloatStateOf(0f) }
-    val collapseThreshold = with(density) { 24.dp.toPx() }
+    // 手指拖出来的位移（px，向下为正）。拖的过程中面板整体跟着手指走，
+    // 只靠松手后的折叠动画的话，手感就是「拖了一下突然没了」。
+    val pull = remember { Animatable(0f) }
+    // 正文有多高：收起阈值按它算，正文越长越不容易被手滑收走
+    var bodyHeight by remember { mutableIntStateOf(0) }
+    val collapseThreshold = collapseDragThreshold(
+        bodyHeightPx = bodyHeight,
+        minThresholdPx = with(density) { MinCollapseDrag.toPx() }
+    )
+    // 把手和收起后的摘要行共用一套拖动：摘要行上往上拖也能展开，不用非得点
+    val dragState = rememberDraggableState { delta ->
+        scope.launch { pull.snapTo(pull.value + delta) }
+    }
+    val dragModifier = Modifier.draggable(
+        orientation = Orientation.Vertical,
+        state = dragState,
+        // 松手：拖够了就收/展，没拖够弹回去
+        onDragStopped = { velocity ->
+            collapsed = nextCollapsedState(collapsed, pull.value, collapseThreshold, velocity)
+            pull.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow))
+        }
+    )
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            // 往下拖时整块面板跟着手指往下沉，露出后面的地图；往上拖不跟着走（不然会浮起来）
+            .graphicsLayer { translationY = pull.value.coerceAtLeast(0f) }
             .shadow(elevation = 16.dp, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
             // 在 animateContentSize 外面：拿到的是动画中的高度，「回到定位」按钮才能跟着一起滑
             .onSizeChanged { onHeightChanged(with(density) { it.height.toDp() }) }
@@ -197,19 +234,7 @@ private fun BottomSheetCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(28.dp)
-                    .pointerInput(collapseThreshold) {
-                        detectVerticalDragGestures(
-                            onDragStart = { dragged = 0f },
-                            onDragCancel = { dragged = 0f },
-                            onDragEnd = {
-                                collapsed = nextCollapsedState(collapsed, dragged, collapseThreshold)
-                                dragged = 0f
-                            }
-                        ) { change, delta ->
-                            dragged += delta
-                            change.consume()
-                        }
-                    }
+                    .then(dragModifier)
                     .testTag("bottom_route_sheet_handle"),
                 contentAlignment = Alignment.Center
             ) {
@@ -225,6 +250,7 @@ private fun BottomSheetCard(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .onSizeChanged { bodyHeight = it.height }
                         .padding(
                             start = 16.dp,
                             end = 16.dp,
@@ -240,7 +266,69 @@ private fun BottomSheetCard(
                     )
                 }
             }
+
+            // 收起后不能只剩一根 4dp 的横条 —— 那样看起来就是「面板没了」，
+            // 留一行摘要：既看得出面板还在，点一下就能展开。
+            AnimatedVisibility(visible = collapsed) {
+                CollapsedSummaryRow(
+                    state = state,
+                    navBarPadding = navBarPadding,
+                    dragModifier = dragModifier,
+                    onClick = { collapsed = false }
+                )
+            }
         }
+    }
+}
+
+/** 收起后的一行摘要：现在是什么方案 / 在规划 / 出错了，点一下或往上拖都能展开 */
+@Composable
+private fun CollapsedSummaryRow(
+    state: RoutePlanUiState,
+    navBarPadding: Dp,
+    dragModifier: Modifier,
+    onClick: () -> Unit
+) {
+    val tab = state.schemeTabs.getOrNull(state.selectedTab)
+    val text = when {
+        state.isPlanning -> stringResource(RouteRes.string.route_plan_loading)
+        tab != null -> tab.label + " · " +
+            stringResource(RouteRes.string.route_minutes, tab.scheme.durationMinutes)
+        state.planError != null -> state.planError
+        else -> stringResource(RouteRes.string.route_plan_empty)
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            // 和展开时的正文同一份底部留白：面板收起后也得站在系统导航栏和底部标签栏上面
+            .padding(
+                start = 16.dp,
+                end = 12.dp,
+                bottom = navBarPadding + LocalBottomBarHeight.current + 4.dp
+            )
+            .heightIn(min = 48.dp)
+            .clickable(onClick = onClick)
+            .then(dragModifier)
+            .testTag("bottom_route_sheet_collapsed"),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        // 箭头朝上：暗示「往上展开」
+        Icon(
+            imageVector = vectorResource(Res.drawable.ic_arrow_drop_down),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .size(24.dp)
+                .rotate(180f)
+        )
     }
 }
 
@@ -333,16 +421,42 @@ private fun PlanPanelBody(
     }
 }
 
+/** 收起面板至少得拖这么远（px 下限）：手滑一下不该把面板收走 */
+private val MinCollapseDrag = 64.dp
+
+/** 收起阈值还要占正文高度的这个比例：正文越长，越要拖得更多 */
+private const val CollapseDragFraction = 0.25f
+
+/** 甩得比这个快（px/s）就当成有意的收起/展开，不再看拖了多远 */
+private const val CollapseFlingVelocity = 1200f
+
+/**
+ * 收起阈值：正文高度的 1/4，但不低于 [minThresholdPx]。
+ *
+ * @param bodyHeightPx 面板正文（不含把手）的高度；还没量出来时传 0
+ */
+internal fun collapseDragThreshold(bodyHeightPx: Int, minThresholdPx: Float): Float =
+    maxOf(minThresholdPx, bodyHeightPx * CollapseDragFraction)
+
 /**
  * 松手后底部面板该不该收起。
  *
  * 往下拖过 [threshold] 就收起（露出地图），往上拖过同样的距离就展开；
  * 拖得不够就保持原状——用户可能只是手滑了一下，不该把面板收走。
+ * 拖得短但甩得快（[velocity] 超过 [CollapseFlingVelocity]）也算数。
  *
  * @param dragged 这次拖动的累计位移（px，向下为正）
+ * @param velocity 松手时的速度（px/s，向下为正）
  */
-internal fun nextCollapsedState(collapsed: Boolean, dragged: Float, threshold: Float): Boolean = when {
+internal fun nextCollapsedState(
+    collapsed: Boolean,
+    dragged: Float,
+    threshold: Float,
+    velocity: Float = 0f
+): Boolean = when {
     dragged > threshold -> true
     dragged < -threshold -> false
+    velocity > CollapseFlingVelocity -> true
+    velocity < -CollapseFlingVelocity -> false
     else -> collapsed
 }
