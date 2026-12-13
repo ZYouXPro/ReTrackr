@@ -12,6 +12,9 @@ import com.trackr.core.domain.error.UserFacingError
 import com.trackr.core.domain.arrival.ArrivalText
 import com.trackr.core.domain.math.RouteProjectionMath
 import com.trackr.core.domain.platform.Announcer
+import com.trackr.core.domain.platform.ExternalMapApp
+import com.trackr.core.domain.platform.ExternalMapNavigator
+import com.trackr.core.domain.platform.NoExternalMapNavigator
 import com.trackr.core.domain.platform.NoAnnouncer
 import com.trackr.core.domain.platform.ProcessMonotonicClock
 import com.trackr.core.domain.platform.TrackingController
@@ -162,6 +165,18 @@ data class LineDetailUiState(
     /** 当前选中的下车后自动追踪路线 id；null = 不衔接 */
     val selectedFollowUpRouteId: String? = null,
     val isFollowUpPickerOpen: Boolean = false,
+    /**
+     * 站点 Sheet 是开的（点已经选中的那一站触发）：站名 + 地铁换乘 +「查看同站线路 / 地图定位」。
+     * null = 关着。
+     */
+    val stopSheet: BusStop? = null,
+    /**
+     * 挑哪家地图的弹层是开的：值是当时要导航的目标站。
+     * 和 [stopSheet] 分开：选地图弹层会盖在站点 Sheet 上面，两个能同时开。
+     */
+    val mapChooserTarget: BusStop? = null,
+    /** 装了的地图；为空时点「地图定位」直接走系统地图，不出选择弹层 */
+    val installedMapApps: List<ExternalMapApp> = emptyList(),
     val userMessages: List<LineUserMessage> = emptyList()
 ) {
     /** 当前选中的下车后自动追踪路线名；未选为 null */
@@ -238,7 +253,9 @@ class LineDetailViewModel(
     private val enableAutoPolling: Boolean = true,
     private val nowHHmm: () -> String = { shanghaiNowHHmm() },
     /** 单调时钟（毫秒），用于判断恢复页面时数据是否过期；测试可注入 */
-    private val clockMillis: () -> Long = { ProcessMonotonicClock.elapsedMillis() }
+    private val clockMillis: () -> Long = { ProcessMonotonicClock.elapsedMillis() },
+    /** 站点 Sheet 里「地图定位到这里」跳第三方地图 */
+    private val externalMapNavigator: ExternalMapNavigator = NoExternalMapNavigator
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -985,6 +1002,72 @@ class LineDetailViewModel(
         // 选站即刷新，同时重新计时，避免紧接着轮询又发一次
         pollingCoordinator.restart()
         loadLineDetail(isInitial = false, targetOrderOverride = stop.order)
+    }
+
+    /**
+     * 打开站点 Sheet（再点一次已选中的站）。
+     *
+     * 不清 [LineDetailUiState.panelMode] 也不重新拉数据：这一站本来就还选着，
+     * 弹层只是把它的详情摆出来，关掉就回到原样。
+     */
+    fun openStopSheet(stop: BusStop) {
+        _uiState.update {
+            it.copy(
+                stopSheet = stop,
+                // 顺手把装了的地图读出来，弹层里点「地图定位」时不用再查
+                installedMapApps = externalMapNavigator.installedApps()
+            )
+        }
+    }
+
+    fun dismissStopSheet() {
+        _uiState.update { it.copy(stopSheet = null) }
+    }
+
+    fun dismissMapChooser() {
+        _uiState.update { it.copy(mapChooserTarget = null) }
+    }
+
+    /**
+     * 「地图定位到这里」：装了两家以上才弹选择，只装一家或一家都没装就直接走。
+     *
+     * 一家都没装时走系统 `geo:`，交给系统挑能处理的应用——比什么都不发生好。
+     */
+    fun navigateToStop() {
+        val stop = _uiState.value.stopSheet ?: return
+        val apps = externalMapNavigator.installedApps()
+        if (apps.size <= 1) {
+            launchMap(apps.firstOrNull(), stop)
+        } else {
+            _uiState.update { it.copy(mapChooserTarget = stop, installedMapApps = apps) }
+        }
+    }
+
+    fun pickExternalMap(app: ExternalMapApp) {
+        val stop = _uiState.value.mapChooserTarget ?: _uiState.value.stopSheet ?: return
+        _uiState.update { it.copy(mapChooserTarget = null) }
+        launchMap(app, stop)
+    }
+
+    /**
+     * 真的去打开地图。
+     *
+     * 坐标缺失时什么都不做也不提示：站点没有坐标就没法导航，编一个坐标出来更糟。
+     * 打开失败（没装 / 被 ROM 拦）说明一句，不然点了没反应像卡住。
+     */
+    private fun launchMap(app: ExternalMapApp?, stop: BusStop) {
+        if (stop.wgsLat == 0.0 && stop.wgsLng == 0.0) {
+            postMessage("这个站没有坐标，无法在地图里定位")
+            return
+        }
+        val opened = if (app == null) {
+            externalMapNavigator.openSystem(stop.wgsLat, stop.wgsLng, stop.name)
+        } else {
+            externalMapNavigator.open(app, stop.wgsLat, stop.wgsLng, stop.name)
+        }
+        if (!opened) {
+            postMessage(if (app == null) "没能打开地图，请确认装了地图 App" else "没能打开${app.displayName}，请确认装了这个 App")
+        }
     }
 
     /** 选中并跟随某辆车 */

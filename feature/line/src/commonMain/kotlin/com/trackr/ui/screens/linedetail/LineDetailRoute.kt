@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.trackr.core.domain.platform.TransitCodeLauncher
+import com.trackr.core.model.BusStop
 import com.trackr.core.model.TransitCodeProvider
 import org.koin.compose.koinInject
 
@@ -20,6 +21,8 @@ import org.koin.compose.koinInject
 fun LineDetailRoute(
     viewModel: LineDetailViewModel,
     onBack: () -> Unit,
+    /** 站点 Sheet 里「查看同站线路」：带着这一站进站点详情页 */
+    onOpenStopDetail: (BusStop) -> Unit = {},
     /** 画哪个页面：标准版 [LineDetailScreen]，长辈版 `ElderLineDetailScreen`（§8.5：共用 ViewModel 和事件处理，只换页面） */
     screen: @Composable (state: LineDetailUiState, onEvent: (LineDetailEvent) -> Unit) -> Unit = { state, onEvent ->
         LineDetailScreen(state = state, onEvent = onEvent)
@@ -96,6 +99,16 @@ fun LineDetailRoute(
                 }
                 is LineDetailEvent.MessageShown -> viewModel.onMessageShown(event.id)
                 LineDetailEvent.ReadAloud -> viewModel.onReadAloud()
+                is LineDetailEvent.OpenStopSheet -> viewModel.openStopSheet(event.stop)
+                LineDetailEvent.DismissStopSheet -> viewModel.dismissStopSheet()
+                is LineDetailEvent.OpenStopDetail -> {
+                    // 进站点页就把弹层收起来：返回时不该又看到它
+                    viewModel.dismissStopSheet()
+                    onOpenStopDetail(event.stop)
+                }
+                LineDetailEvent.NavigateToStop -> viewModel.navigateToStop()
+                LineDetailEvent.DismissMapChooser -> viewModel.dismissMapChooser()
+                is LineDetailEvent.PickExternalMap -> viewModel.pickExternalMap(event.app)
             }
         }
     )

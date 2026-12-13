@@ -109,6 +109,7 @@ import com.trackr.core.designsystem.theme.busColors
 import com.trackr.core.designsystem.component.TopBarIconButton
 import com.trackr.core.designsystem.theme.TrackrTheme
 import com.trackr.core.model.BusLineDetail
+import com.trackr.core.domain.platform.ExternalMapApp
 import com.trackr.core.model.BusStop
 import com.trackr.core.model.LineOperatingState
 import com.trackr.core.model.LiveBus
@@ -138,6 +139,7 @@ import com.trackr.ui.components.message.HostMessage
 import com.trackr.ui.components.message.UserMessageHost
 import com.trackr.ui.components.HorizontalRailColumnWidth
 import com.trackr.ui.components.HorizontalRouteRail
+import com.trackr.ui.components.map.MapChooserSheet
 import com.trackr.ui.components.ScheduledReminderDialog
 import com.trackr.ui.components.TransitCodeBottomSheet
 import com.trackr.ui.components.routeRailItemIndex
@@ -147,6 +149,7 @@ import com.trackr.ui.screens.linedetail.components.BusFollowContent
 import com.trackr.ui.screens.linedetail.components.FollowTrackAction
 import com.trackr.ui.screens.linedetail.components.BusListContent
 import com.trackr.ui.screens.linedetail.components.FavoriteGroupPickerSheet
+import com.trackr.ui.screens.linedetail.components.StopDetailSheet
 import com.trackr.ui.screens.linedetail.components.StationArrivalContent
 import com.trackr.ui.screens.linedetail.components.overflowMarquee
 import kotlin.math.roundToInt
@@ -199,6 +202,21 @@ sealed interface LineDetailEvent {
     data class MessageShown(val id: Long) : LineDetailEvent
     /** 长辈版「读给我听」：朗读主卡上的到站 */
     data object ReadAloud : LineDetailEvent
+
+    /**
+     * 点了走向条上**已经选中**的那一站（再点一次不是重新选，是把这一站的详情弹出来）。
+     * 弹层里有：站名、能换乘的地铁、「查看同站线路」、「地图定位到这里」。
+     */
+    data class OpenStopSheet(val stop: BusStop) : LineDetailEvent
+    data object DismissStopSheet : LineDetailEvent
+
+    /** 站点 Sheet 里点了「查看同站线路」：进这一站的站点详情页 */
+    data class OpenStopDetail(val stop: BusStop) : LineDetailEvent
+
+    /** 站点 Sheet 里点了「地图定位到这里」：装了两家以上先弹选择，否则直接跳 */
+    data object NavigateToStop : LineDetailEvent
+    data object DismissMapChooser : LineDetailEvent
+    data class PickExternalMap(val app: ExternalMapApp) : LineDetailEvent
 }
 
 /**
@@ -525,7 +543,14 @@ fun LineDetailScreen(
                                     selectedStop = state.selectedStop,
                                     selectedBusId = state.followedBusId,
                                     scrollState = stripScrollState,
-                                    onSelectStop = { onEvent(LineDetailEvent.SelectStop(it)) },
+                                    onSelectStop = { stop ->
+                                        // 再点一次已经选中的站 = 要看这一站的详情，不是重新选
+                                        if (stop.order == state.selectedStop?.order) {
+                                            onEvent(LineDetailEvent.OpenStopSheet(stop))
+                                        } else {
+                                            onEvent(LineDetailEvent.SelectStop(stop))
+                                        }
+                                    },
                                     onSelectBus = { onEvent(LineDetailEvent.FollowBus(it)) },
                                     // 量出可视宽度：把某一站滚到正中间要用它
                                     modifier = Modifier
@@ -549,7 +574,13 @@ fun LineDetailScreen(
                                     busesByOrder = busesByOrder,
                                     selectedOrder = state.selectedStop?.order,
                                     selectedBusId = state.followedBusId,
-                                    onSelectStop = { onEvent(LineDetailEvent.SelectStop(it)) },
+                                    onSelectStop = { stop ->
+                                        if (stop.order == state.selectedStop?.order) {
+                                            onEvent(LineDetailEvent.OpenStopSheet(stop))
+                                        } else {
+                                            onEvent(LineDetailEvent.SelectStop(stop))
+                                        }
+                                    },
                                     onSelectBus = { onEvent(LineDetailEvent.FollowBus(it)) }
                                 )
                             }
@@ -592,6 +623,25 @@ fun LineDetailScreen(
             onConfirm = { hour, minute, daysOfWeek, autoStartTracking, endHour, endMinute ->
                 onEvent(LineDetailEvent.SaveReminder(hour, minute, daysOfWeek, autoStartTracking, endHour, endMinute))
             }
+        )
+    }
+
+    // 再点一次已选中的站：这一站的详情（同站线路 / 地图定位）
+    state.stopSheet?.let { stop ->
+        StopDetailSheet(
+            stop = stop,
+            onOpenSameStopLines = { onEvent(LineDetailEvent.OpenStopDetail(stop)) },
+            onNavigateToMap = { onEvent(LineDetailEvent.NavigateToStop) },
+            onDismiss = { onEvent(LineDetailEvent.DismissStopSheet) }
+        )
+    }
+
+    // 装了两家以上地图才弹：选哪家导航
+    state.mapChooserTarget?.let {
+        MapChooserSheet(
+            apps = state.installedMapApps,
+            onSelect = { app -> onEvent(LineDetailEvent.PickExternalMap(app)) },
+            onDismiss = { onEvent(LineDetailEvent.DismissMapChooser) }
         )
     }
 

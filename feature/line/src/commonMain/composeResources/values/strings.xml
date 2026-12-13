@@ -99,6 +99,12 @@
     <string name="line_distance_to_station">距本站 %1$s</string>
     <string name="line_distance_to_wait_station">距候车站 %1$s</string>
     <string name="line_group_pick_title">放进哪个分组</string>
+    <!-- 再点一次已选中的站：这一站的详情弹层 -->
+    <string name="line_stop_sheet_metro">本站可以换乘 %1$s</string>
+    <string name="line_stop_sheet_same_stop_lines">查看同站线路</string>
+    <string name="line_stop_sheet_same_stop_lines_desc">看这个站还有哪几路车</string>
+    <string name="line_stop_sheet_map">地图定位到这里</string>
+    <string name="line_stop_sheet_map_desc">用高德 / 百度地图步行过去</string>
     <string name="line_group_current">当前分组</string>
     <string name="line_station_order">第 %1$s 站</string>
     <string name="line_station_buses_on_line">全线 %1$s 辆车在途 · 查看</string>

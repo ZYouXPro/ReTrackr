@@ -22,4 +22,6 @@
     <string name="ui_reminder_end_time_label">结束时间</string>
     <string name="ui_reminder_end_time_picker_title">设定结束时间</string>
     <string name="ui_reminder_save">保存提醒</string>
+    <!-- 选地图（站点页「导航到此站」、线路页站点 Sheet「地图定位到这里」共用） -->
+    <string name="ui_choose_map">用哪个地图导航？</string>
 </resources>
