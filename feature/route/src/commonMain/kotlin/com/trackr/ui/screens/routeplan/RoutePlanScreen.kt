@@ -92,6 +92,7 @@ import com.trackr.ui.screens.routeplan.panel.SchemeTabs
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import kotlin.time.Clock
+import androidx.compose.runtime.withFrameNanos
 
 /**
  * 路线规划页（无状态）：全屏地图（没 Android Key / 平台没地图时只留底色）+ 顶部搜索岛 + 底部方案面板。
@@ -236,6 +237,25 @@ private fun BottomSheetCard(
             heightPx == 0 -> upperPx
             heightPx >= upperPx - 2 -> upperPx
             else -> heightPx.coerceIn(minHeightPx, upperPx)
+        }
+    }
+
+    // 搜索出结果（换了新的方案列表）时，面板重新完全展开：
+    // 用户刚点了搜索，注意力就在结果上，这时候面板还缩在下面等于没有结果。
+    // 用「方案列表的实例」判断新结果——同一个列表重排（轮询刷新）不该把面板弹回去。
+    val resultTabs = state.schemeTabs
+    var lastTabs by remember { mutableStateOf<List<SchemeTabUi>?>(null) }
+    LaunchedEffect(resultTabs) {
+        if (resultTabs.isEmpty()) {
+            lastTabs = resultTabs
+            return@LaunchedEffect
+        }
+        if (resultTabs !== lastTabs) {
+            lastTabs = resultTabs
+            // 等一帧让新方案的正文量完高度，再把面板顶到最高
+            withFrameNanos { }
+            if (ready) heightPx = upperPx
+            revealBottomBar()
         }
     }
 
@@ -487,8 +507,13 @@ private val CollapsedRowMinHeight = 48.dp
 /** 摘要行淡到这个程度以上才让它进布局 / 语义树 */
 private const val SummaryVisibleThreshold = 0.05f
 
-/** 面板最高能占可用高度的多少 */
-private const val MaxPanelHeightFraction = 0.62f
+/**
+ * 面板最高能占可用高度的多少。
+ *
+ * 0.62 时三段换乘的方案也会被裁掉一截，用户得滚一下才看得全；
+ * 0.78 是「还留得住顶部搜索岛 + 一点地图」的上限（搜索岛约 120dp，导航栏约 80dp）。
+ */
+private const val MaxPanelHeightFraction = 0.78f
 
 /**
  * 摘要行的透明度：展开度低于 [SummaryFadeInFraction] 才开始出现。

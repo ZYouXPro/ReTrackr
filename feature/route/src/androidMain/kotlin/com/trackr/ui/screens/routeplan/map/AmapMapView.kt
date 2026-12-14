@@ -231,7 +231,9 @@ internal fun drawSchemes(
                 aMap.addPolyline(opts)
             }
             is RouteMapOverlay.Ride -> {
-                val color = if (overlay.legIndex == 0) colors.leg1 else colors.leg2
+                // 地铁段用线路标志色；不是地铁（或没查到）仍按第 1 程主色 / 之后次级色
+                val color = overlay.lineColor
+                    ?: if (overlay.legIndex == 0) colors.leg1 else colors.leg2
                 val opts = PolylineOptions().color(color).width(18f)
                 overlay.points.forEach { opts.add(it.toLatLng()) }
                 aMap.addPolyline(opts)

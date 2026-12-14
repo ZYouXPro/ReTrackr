@@ -13,8 +13,17 @@ sealed interface RouteMapOverlay {
     /** 步行：虚线 */
     data class Walk(val points: List<GeoPoint>) : RouteMapOverlay
 
-    /** 乘车：第 [legIndex] 程的实线（第 1 程主色，之后换色） */
-    data class Ride(val points: List<GeoPoint>, val legIndex: Int) : RouteMapOverlay
+    /**
+     * 乘车：第 [legIndex] 程的实线。
+     *
+     * @param lineColor 地铁段的线路标志色（ARGB），取自数据源；null = 不是地铁或没查到，
+     *   调用方按原来的「第 1 程主色、之后换次级色」画
+     */
+    data class Ride(
+        val points: List<GeoPoint>,
+        val legIndex: Int,
+        val lineColor: Int? = null
+    ) : RouteMapOverlay
 
     /** 点标记：换乘站 / 起点 / 终点 */
     data class Marker(val point: GeoPoint, val title: String) : RouteMapOverlay
@@ -64,7 +73,11 @@ fun schemeLines(scheme: AmapTransitSchemeResult): List<SchemeLine> {
  * - 末段步行：优先 finalWalkPath，否则末站连到目的地 POI；
  * - 最后放起点、终点标记。
  */
-fun selectedSchemeOverlays(scheme: AmapTransitSchemeResult): List<RouteMapOverlay> = buildList {
+fun selectedSchemeOverlays(
+    scheme: AmapTransitSchemeResult,
+    /** 第几程 → 地铁标志色（ARGB）；没有就不染 */
+    metroColors: Map<Int, Int> = emptyMap()
+): List<RouteMapOverlay> = buildList {
     fun walk(points: List<GeoPoint>) {
         if (points.size >= 2) add(RouteMapOverlay.Walk(points))
     }
@@ -81,10 +94,11 @@ fun selectedSchemeOverlays(scheme: AmapTransitSchemeResult): List<RouteMapOverla
             walk(listOf(previous, from))
         }
 
+        val rideColor = metroColors[index]
         if (leg.ridePath.size >= 2) {
-            add(RouteMapOverlay.Ride(leg.ridePath, index))
+            add(RouteMapOverlay.Ride(leg.ridePath, index, rideColor))
         } else if (from != null && to != null) {
-            add(RouteMapOverlay.Ride(listOf(from, to), index))
+            add(RouteMapOverlay.Ride(listOf(from, to), index, rideColor))
         }
 
         if (from != null && index != 0) {

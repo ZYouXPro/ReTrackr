@@ -17,7 +17,14 @@ data class RouteMapState(
     /** 当前城市中心（GCJ-02）；定位不可用时的取景兜底，null 时相机不动 */
     val cityCenter: GeoPoint? = null,
     /** 用户填的高德 Android Key（地图 SDK 用）；只有 Web Key 时为 null */
-    val androidKey: String? = null
+    val androidKey: String? = null,
+    /**
+     * 选中方案里「第几程 → 地铁标志色」（ARGB）。
+     *
+     * 高德公交接口不返回线路色，这个表是算完路线后另外去车来了 / 掌上公交查回来的；
+     * 没查到就不在里面，地图退回主题色。
+     */
+    val metroColors: Map<Int, Int> = emptyMap()
 )
 
 /** 这个平台有没有地图实现：Android 有（高德 SDK）；iOS 第 38 步之前没有（Q15、Q18） */

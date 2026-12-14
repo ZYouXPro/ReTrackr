@@ -378,6 +378,13 @@ data class NearbyStop(
     val isSubway: Boolean = false,
     val lines: List<NearbyStopLineStatus> = emptyList(),
     val subwayLineNames: List<String> = emptyList(),
+    /**
+     * 这一站经过的地铁线（含**线路标志色**）。
+     *
+     * [subwayLineNames] 只有名字，颜色在上游 `metros[]` 里，以前解析出来就扔了。
+     * 路线规划页要给地图上的地铁段染上线路色，只能从这里拿。
+     */
+    val metroTransfers: List<MetroTransfer> = emptyList(),
     val source: DataSourceType = DataSourceType.CHELAILE,
     /**
      * 同名站台数：这个站名下一共有几个站台。

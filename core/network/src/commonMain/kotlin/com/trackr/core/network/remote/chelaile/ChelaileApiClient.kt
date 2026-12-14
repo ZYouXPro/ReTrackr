@@ -580,7 +580,8 @@ class ChelaileApiClient(
                     physicalStId = st.optString("physicalStId").ifBlank { singleStopIdFallback },
                     namesakeStId = st.optString("namesakeStId").ifBlank { namesakeStId?.takeIf { it.isNotBlank() } },
                     lines = lineStatuses,
-                    subwayLineNames = metroNames.map { it.shortName }
+                    subwayLineNames = metroNames.map { it.shortName },
+                    metroTransfers = metroNames
                 )
             )
         }
