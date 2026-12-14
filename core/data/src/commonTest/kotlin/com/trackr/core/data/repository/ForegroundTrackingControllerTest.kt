@@ -301,14 +301,22 @@ class ForegroundTrackingControllerTest {
         // 别的候车站的数据不能用
         f.clock.advanceBy(6.seconds)
         f.realtime.lineDetailUpdateFlow.emit(
-            LineDetailUpdate(DataSourceType.CHELAILE, "L1", 3, lineWithStops("L1", DataSourceType.CHELAILE, busOrder = 2))
+            LineDetailUpdate(TransitCity("sh", "上海"), DataSourceType.CHELAILE, "L1", 3, lineWithStops("L1", DataSourceType.CHELAILE, busOrder = 2))
+        )
+        runCurrent()
+        assertEquals(4, f.repo.sessions.value.single().state.stopsRemaining)
+
+        // 另一城市恰好用了相同的线路 ID 和站序：不能复用同一份数据（旧收藏缺城市时尤其容易撞）
+        f.realtime.lineDetailUpdateFlow.emit(
+            LineDetailUpdate(TransitCity("bj", "北京"), DataSourceType.CHELAILE, "L1", 5,
+                lineWithStops("L1", DataSourceType.CHELAILE, busOrder = 4))
         )
         runCurrent()
         assertEquals(4, f.repo.sessions.value.single().state.stopsRemaining)
 
         // 同一条线、同一个候车站：马上刷新，不再请求
         f.realtime.lineDetailUpdateFlow.emit(
-            LineDetailUpdate(DataSourceType.CHELAILE, "L1", 5, lineWithStops("L1", DataSourceType.CHELAILE, busOrder = 4))
+            LineDetailUpdate(TransitCity("sh", "上海"), DataSourceType.CHELAILE, "L1", 5, lineWithStops("L1", DataSourceType.CHELAILE, busOrder = 4))
         )
         runCurrent()
         assertEquals(1, f.repo.sessions.value.single().state.stopsRemaining)
@@ -322,7 +330,7 @@ class ForegroundTrackingControllerTest {
         f.controller.start(target); runCurrent()
         f.clock.advanceBy(1.seconds)
         f.realtime.lineDetailUpdateFlow.emit(
-            LineDetailUpdate(DataSourceType.CHELAILE, "L1", 5, lineWithStops("L1", DataSourceType.CHELAILE, busOrder = 4))
+            LineDetailUpdate(TransitCity("sh", "上海"), DataSourceType.CHELAILE, "L1", 5, lineWithStops("L1", DataSourceType.CHELAILE, busOrder = 4))
         )
         runCurrent()
         assertEquals(4, f.repo.sessions.value.single().state.stopsRemaining)

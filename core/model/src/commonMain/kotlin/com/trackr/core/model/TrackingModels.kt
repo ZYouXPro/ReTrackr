@@ -44,7 +44,12 @@ sealed interface TrackingTarget {
         val nextTarget: TrackingTarget? = null,
         /** [nextTarget] 的展示名（通知、首页卡写给人看） */
         val nextTargetName: String = "",
-        override val autoStopAtMillis: Long? = null
+        override val autoStopAtMillis: Long? = null,
+        /**
+         * 城市名：旧收藏 / 旧提醒可能只存了区划码，靠它和 [mygolbsCityCode] 一起还原城市。
+         * 以前追踪时只用 [cityId] 拼城市，缺城市名会拼出一个半成品城市对象去请求。
+         */
+        val cityName: String = ""
     ) : TrackingTarget
 
     /**
@@ -183,7 +188,9 @@ data class TrackingLegParams(
     val targetOrder: Int = 1,
     val source: DataSourceType = DataSourceType.CHELAILE,
     val mygolbsCityCode: String = "",
-    val direction: Int = 0
+    val direction: Int = 0,
+    /** 城市名：旧收藏 / 旧会话只存了区划码时靠它还原城市（[resolveLineCity]） */
+    val cityName: String = ""
 )
 
 /**

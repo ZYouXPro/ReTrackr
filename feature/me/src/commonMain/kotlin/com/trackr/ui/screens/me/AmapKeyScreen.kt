@@ -55,8 +55,6 @@ import com.trackr.feature.me.resources.me_amap_bind_title
 import com.trackr.feature.me.resources.me_amap_copy_both
 import com.trackr.feature.me.resources.me_amap_ios_intro
 import com.trackr.feature.me.resources.me_amap_intro_1
-import com.trackr.feature.me.resources.me_amap_intro_2
-import com.trackr.feature.me.resources.me_amap_intro_3
 import com.trackr.feature.me.resources.me_amap_open_console
 import com.trackr.feature.me.resources.me_amap_package
 import com.trackr.feature.me.resources.me_amap_save
@@ -139,9 +137,7 @@ fun AmapKeyScreen(
         ) {
             item(key = "intro") {
                 Text(
-                    text = if (state.showAndroidSlot) stringResource(MeRes.string.me_amap_intro_1) +
-                        stringResource(MeRes.string.me_amap_intro_2) +
-                        stringResource(MeRes.string.me_amap_intro_3)
+                    text = if (state.showAndroidSlot) stringResource(MeRes.string.me_amap_intro_1)
                     else stringResource(MeRes.string.me_amap_ios_intro),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

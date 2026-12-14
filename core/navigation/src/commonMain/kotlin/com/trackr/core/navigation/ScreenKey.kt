@@ -19,6 +19,10 @@ sealed interface ScreenKey : NavKey {
     @Serializable
     data object RoutePlan : ScreenKey
 
+    /** 顶层页签「定时」：管理、开关、新建定时提醒 */
+    @Serializable
+    data object Reminders : ScreenKey
+
     @Serializable
     data object FavoritesGroup : ScreenKey
 
@@ -39,7 +43,10 @@ sealed interface ScreenKey : NavKey {
          */
         val boardStopName: String = "",
         /** 下车站名：和 [boardStopName] 一起判方向（上车站要在下车站前面） */
-        val alightStopName: String = ""
+        val alightStopName: String = "",
+        /** 入口带来的城市名 / 掌上公交城市码：旧收藏可能只有区划码，靠它们还原城市 */
+        val cityName: String = "",
+        val mygolbsCityCode: String = ""
     ) : ScreenKey
 
     @Serializable

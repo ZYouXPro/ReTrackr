@@ -65,7 +65,6 @@ import com.trackr.feature.me.resources.me_reminder_after
 import com.trackr.feature.me.resources.me_reminder_auto_end
 import com.trackr.feature.me.resources.me_reminder_auto_end_desc
 import com.trackr.feature.me.resources.me_reminder_auto_start
-import com.trackr.feature.me.resources.me_reminder_auto_start_desc
 import com.trackr.feature.me.resources.me_reminder_board_at
 import com.trackr.feature.me.resources.me_reminder_change_time
 import com.trackr.feature.me.resources.me_reminder_delete
@@ -77,7 +76,6 @@ import com.trackr.feature.me.resources.me_reminder_end_time_same_hint
 import com.trackr.feature.me.resources.me_reminder_go_settings
 import com.trackr.feature.me.resources.me_reminder_gone
 import com.trackr.feature.me.resources.me_reminder_gone_hint
-import com.trackr.feature.me.resources.me_reminder_hint
 import com.trackr.feature.me.resources.me_reminder_line
 import com.trackr.feature.me.resources.me_reminder_loading
 import com.trackr.feature.me.resources.me_reminder_no_alarm_permission
@@ -86,7 +84,6 @@ import com.trackr.feature.me.resources.me_reminder_route
 import com.trackr.feature.me.resources.me_reminder_set_end_time
 import com.trackr.feature.me.resources.me_reminder_set_time
 import com.trackr.feature.me.resources.me_reminder_this
-import com.trackr.feature.me.resources.me_reminder_time_hint
 import com.trackr.feature.me.resources.me_reminder_towards
 import com.trackr.feature.me.resources.me_reminder_watch_at
 import org.jetbrains.compose.resources.stringResource
@@ -214,11 +211,6 @@ fun ReminderEditScreen(
                                 text = stringResource(MeRes.string.me_reminder_auto_start),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = stringResource(MeRes.string.me_reminder_auto_start_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Spacer(modifier = Modifier.width(12.dp))
@@ -376,14 +368,6 @@ fun ReminderEditScreen(
                 }
             }
 
-            item(key = "hint") {
-                Text(
-                    text = stringResource(MeRes.string.me_reminder_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
-            }
         }
     }
 
@@ -489,8 +473,9 @@ private fun TimeCard(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
+                // 「先改时间」已经由右侧箭头和「改时间」的无障碍描述表达，这里只留重复标签本身
                 Text(
-                    text = stringResource(MeRes.string.me_reminder_time_hint, shortRepeatText(reminder.daysOfWeek)),
+                    text = shortRepeatText(reminder.daysOfWeek),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

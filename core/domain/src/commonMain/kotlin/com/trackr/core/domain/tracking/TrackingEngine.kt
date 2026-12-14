@@ -142,7 +142,8 @@ object TrackingEngine {
                     targetOrder = target.targetOrder,
                     source = target.source,
                     mygolbsCityCode = target.mygolbsCityCode,
-                    direction = target.direction
+                    direction = target.direction,
+                    cityName = target.cityName
                 ),
                 state = TrackingSessionState(
                     isActive = true,
@@ -220,7 +221,8 @@ object TrackingEngine {
                 targetOrder = targetOrder,
                 source = line.source,
                 mygolbsCityCode = line.mygolbsCityCode.orEmpty(),
-                direction = line.direction
+                direction = line.direction,
+                cityName = line.cityName
             ),
             state = TrackingSessionState(
                 isActive = true,

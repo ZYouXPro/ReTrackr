@@ -1,6 +1,6 @@
 package com.trackr.feature.bus.home
 
-import com.trackr.core.model.DataSourceType
+import com.trackr.core.navigation.ScreenKey
 import com.trackr.core.model.EngineMode
 import com.trackr.core.model.FavoriteGroup
 import com.trackr.core.model.FavoriteItem
@@ -151,15 +151,13 @@ data class UserMessage(
     val elderText: String? = null
 )
 
-/** 打开线路页要的参数（和 `ScreenKey.LineDetail` 一一对应） */
-data class LineTarget(
-    val cityId: String,
-    val lineId: String,
-    val targetOrder: Int,
-    val stopId: String,
-    val source: DataSourceType,
-    val lineName: String
-)
+/**
+ * 打开线路页要的参数。
+ *
+ * 直接用 [ScreenKey.LineDetail]：字段本来就一一对应，分成两份只会让「城市名 / 掌上公交城市码」
+ * 这类新字段漏掉一处（旧收藏追踪时城市参数为空就是这么来的）。
+ */
+typealias LineTarget = ScreenKey.LineDetail
 
 /**
  * 首页「本城线路」里的一行（掌上出行县级城市直接列全部线路）。

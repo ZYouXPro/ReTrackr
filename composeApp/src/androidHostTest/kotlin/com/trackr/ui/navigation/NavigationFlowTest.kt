@@ -68,17 +68,19 @@ class NavigationFlowTest {
         return state
     }
 
-    /** 第 17 步起底栏只有 3 个页签（首页、路线规划、更多），「收藏」不再是页签；没 Key 时只剩首页、更多 */
+    /** 底栏 4 个页签（首页、路线、定时、设置），「收藏」不再是页签；没 Key 时剩首页、定时、设置 */
     private fun assertRouteTabShown(shown: Boolean) {
         val node = composeTestRule.onNodeWithTag("tab_${ScreenKey.RoutePlan}")
         if (shown) node.assertExists() else node.assertDoesNotExist()
         composeTestRule.onNodeWithTag("tab_${ScreenKey.Home}").assertExists()
+        // 定时是独立页签，和高德 Key 无关，任何时候都在
+        composeTestRule.onNodeWithTag("tab_${ScreenKey.Reminders}").assertExists()
         composeTestRule.onNodeWithTag("tab_${ScreenKey.More}").assertExists()
         composeTestRule.onNodeWithTag("tab_${ScreenKey.FavoritesGroup}").assertDoesNotExist()
         val expected = if (shown) {
-            listOf(ScreenKey.Home, ScreenKey.RoutePlan, ScreenKey.More)
+            listOf(ScreenKey.Home, ScreenKey.RoutePlan, ScreenKey.Reminders, ScreenKey.More)
         } else {
-            listOf(ScreenKey.Home, ScreenKey.More)
+            listOf(ScreenKey.Home, ScreenKey.Reminders, ScreenKey.More)
         }
         composeTestRule.runOnIdle { assertEquals(expected, visibleTabs) }
     }

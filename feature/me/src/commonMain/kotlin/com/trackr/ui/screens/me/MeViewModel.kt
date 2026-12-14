@@ -9,12 +9,10 @@ import com.trackr.core.domain.platform.LocationSource
 import com.trackr.core.domain.math.NearbyLocationPolicy
 import com.trackr.core.domain.error.UserFacingError
 import com.trackr.core.model.EngineMode
-import com.trackr.core.model.ScheduledReminder
 import com.trackr.core.model.TransitCodeProvider
 import com.trackr.core.model.RailMode
 import com.trackr.core.model.ThemeMode
 import com.trackr.core.model.UiMode
-import com.trackr.data.repository.IScheduledReminderRepository
 import com.trackr.ui.platform.LiveUpdateAccess
 import com.trackr.ui.platform.LiveUpdateStatus
 import com.trackr.ui.platform.NotificationHealth
@@ -30,7 +28,6 @@ import kotlinx.coroutines.launch
  * 「设置」页状态（v3 分组：出行、通知、地图、关于）。
  *
  * @param alertThresholdStops 到站前提醒：车离上车站还有几站时提醒（1–3）
- * @param remindersSubtitle 「定时提醒」那一行的副标题（最早一条开着的提醒）；没有提醒为 null
  * @param liveUpdate 实时活动通知支持没支持、开没开；平台没有这项（iOS）或实时通知关着时为 null，不显示那一行
  * @param notificationHealth 通知可靠性体检；全正常或平台没有这项（iOS）时为 null，不显示那一行
  * @param amapKeyStatus 「高德 Key」那一行的状态文字
@@ -55,8 +52,6 @@ data class MeUiState(
     val canExportBoardingTrace: Boolean = false,
     val voiceAlerts: Boolean = false,
     val alertThresholdStops: Int = 2,
-    val reminders: List<ScheduledReminder> = emptyList(),
-    val remindersSubtitle: String? = null,
     val isLiveNotificationEnabled: Boolean = true,
     val showOnLockScreen: Boolean = true,
     val liveUpdate: LiveUpdateStatus? = null,
@@ -84,7 +79,6 @@ sealed interface MeEvent {
     data object ExportBoardingTrace : MeEvent
     data class SetVoiceAlerts(val enabled: Boolean) : MeEvent
     data class SetAlertThresholdStops(val stops: Int) : MeEvent
-    data class ToggleReminder(val id: String, val enabled: Boolean) : MeEvent
     data class SetLiveNotificationEnabled(val enabled: Boolean) : MeEvent
     data class SetShowOnLockScreen(val enabled: Boolean) : MeEvent
     data object OpenLiveUpdateSettings : MeEvent
@@ -96,7 +90,6 @@ sealed interface MeEvent {
     data class SetThemeMode(val mode: ThemeMode) : MeEvent
     data class MessageShown(val id: Long) : MeEvent
 
-    data class OpenReminder(val id: String) : MeEvent
     data object OpenAmapKey : MeEvent
     data object OpenAbout : MeEvent
     data object OpenThemeSettings : MeEvent
@@ -110,7 +103,6 @@ val ALERT_THRESHOLD_CHOICES: List<Int> = listOf(1, 2, 3)
 
 class MeViewModel(
     private val settings: SettingsRepository,
-    private val reminderRepository: IScheduledReminderRepository,
     private val amapKeys: AmapKeyRepository,
     private val notices: MeNotices,
     private val liveUpdateAccess: LiveUpdateAccess? = null,
@@ -155,12 +147,11 @@ class MeViewModel(
 
     val uiState: StateFlow<MeUiState> = combine(
         settingsPart,
-        reminderRepository.reminders,
         platformStatus,
         mapKeyStatus,
         notices.messages
-    ) { part, reminders, platform, keyStatus, messages ->
-        buildState(part, reminders, platform, keyStatus, messages)
+    ) { part, platform, keyStatus, messages ->
+        buildState(part, platform, keyStatus, messages)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
@@ -180,7 +171,6 @@ class MeViewModel(
                 autoRefreshLocation = settings.autoRefreshLocation.value,
                 nearbyLocationPolicy = settings.nearbyLocationPolicy.value
             ),
-            reminderRepository.reminders.value,
             PlatformStatus(liveUpdateStatus.value, notificationHealthStatus.value, backgroundLocationGranted.value),
             amapKeyStatusText(amapKeys.hasMapKey.value, amapKeys.canShowMap.value),
             notices.messages.value
@@ -208,14 +198,6 @@ class MeViewModel(
                 if (boardingTrace?.share() != true) notices.post(NO_BOARDING_TRACE_MESSAGE)
             }
             is MeEvent.SetVoiceAlerts -> settings.setVoiceAlerts(event.enabled)
-            is MeEvent.ToggleReminder -> viewModelScope.launch {
-                try {
-                    reminderRepository.toggleReminder(event.id, event.enabled)
-                } catch (error: Exception) {
-                    if (error is kotlinx.coroutines.CancellationException) throw error
-                    notices.post(UserFacingError.message(error, action = "更新提醒"))
-                }
-            }
             is MeEvent.SetLiveNotificationEnabled -> settings.setLiveNotificationEnabled(event.enabled)
             is MeEvent.SetShowOnLockScreen -> settings.setShowOnLockScreen(event.enabled)
             MeEvent.OpenLiveUpdateSettings -> liveUpdateAccess?.openSettings()
@@ -226,7 +208,6 @@ class MeViewModel(
             is MeEvent.SetThemeMode -> settings.setThemeMode(event.mode)
             is MeEvent.MessageShown -> notices.consume(event.id)
             // 导航与系统权限申请由 Route 处理
-            is MeEvent.OpenReminder,
             MeEvent.OpenAmapKey,
             MeEvent.OpenAbout,
             MeEvent.OpenThemeSettings,
@@ -243,7 +224,6 @@ class MeViewModel(
 
     private fun buildState(
         part: SettingsPart,
-        reminders: List<ScheduledReminder>,
         platform: PlatformStatus,
         keyStatus: String,
         messages: List<UserMessage>
@@ -258,8 +238,6 @@ class MeViewModel(
         canExportBoardingTrace = boardingTrace != null,
         voiceAlerts = part.voiceAlerts,
         alertThresholdStops = part.alertThresholdStops,
-        reminders = reminders,
-        remindersSubtitle = remindersRowSubtitle(reminders),
         isLiveNotificationEnabled = part.liveNotification,
         showOnLockScreen = part.showOnLockScreen,
         elderMode = part.elderMode,

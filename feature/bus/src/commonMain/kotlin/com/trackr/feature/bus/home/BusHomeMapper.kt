@@ -63,6 +63,9 @@ internal object BusHomeMapper {
 
         val open = LineTarget(
             cityId = state.cityId.ifBlank { session.leg.cityId },
+            // 旧收藏 / 旧会话的城市信息就存在 leg 上，带过去线路页才能还原城市
+            cityName = session.leg.cityName,
+            mygolbsCityCode = session.leg.mygolbsCityCode,
             lineId = state.lineId.ifBlank { session.leg.lineId },
             targetOrder = state.targetOrder,
             stopId = state.targetStopId,
@@ -174,6 +177,8 @@ internal object BusHomeMapper {
             detail = detail,
             open = LineTarget(
                 cityId = watch.cityId,
+                cityName = watch.cityName,
+                mygolbsCityCode = watch.mygolbsCityCode,
                 lineId = line.line.lineId,
                 targetOrder = line.line.stopOrder,
                 stopId = line.line.stopIdOnLine.ifBlank { watch.stopId },
@@ -400,6 +405,8 @@ internal object BusHomeMapper {
 
     fun lineTargetOf(fav: FavoriteStationLine, lineName: String = fav.displayLineName): LineTarget = LineTarget(
         cityId = fav.cityId,
+        cityName = fav.cityName,
+        mygolbsCityCode = fav.mygolbsCityCode,
         lineId = fav.lineId,
         targetOrder = fav.targetOrder,
         stopId = fav.targetStopId,

@@ -96,7 +96,6 @@ import com.trackr.core.navigation.ScreenKey
 import com.trackr.core.navigation.TrackrNavigator
 import com.trackr.feature.route.toLineDetailKey
 import com.trackr.feature.route.resources.Res as RouteRes
-import com.trackr.feature.route.resources.route_detail_add_line_hint
 import com.trackr.feature.route.resources.route_detail_add_line_title
 import com.trackr.feature.route.resources.route_detail_board_at
 import com.trackr.feature.route.resources.route_detail_change_alight_stop
@@ -106,9 +105,6 @@ import com.trackr.feature.route.resources.route_detail_delete
 import com.trackr.feature.route.resources.route_detail_delete_body
 import com.trackr.feature.route.resources.route_detail_delete_title
 import com.trackr.feature.route.resources.route_detail_gone
-import com.trackr.feature.route.resources.route_detail_hint_riding
-import com.trackr.feature.route.resources.route_detail_hint_waiting
-import com.trackr.feature.route.resources.route_detail_hint_watch_waiting
 import com.trackr.feature.route.resources.route_detail_leg_tracking
 import com.trackr.feature.route.resources.route_detail_line_detail
 import com.trackr.feature.route.resources.route_detail_line_name
@@ -135,6 +131,7 @@ import com.trackr.feature.route.resources.route_detail_watch_ride
 import com.trackr.feature.route.resources.route_minutes
 import com.trackr.feature.route.resources.route_selected
 import com.trackr.feature.route.resources.route_unselected
+import com.trackr.ui.components.ReminderDialogTarget
 import com.trackr.ui.components.ScheduledReminderDialog
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -362,18 +359,6 @@ fun RouteDetailScreen(
                 }
             }
 
-            item(key = "hint", contentType = "route_hint") {
-                Text(
-                    text = when {
-                        session != null -> stringResource(RouteRes.string.route_detail_hint_riding)
-                        isWatchRoute -> stringResource(RouteRes.string.route_detail_hint_watch_waiting)
-                        else -> stringResource(RouteRes.string.route_detail_hint_waiting)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
-                )
-            }
         }
     }
 
@@ -463,16 +448,24 @@ fun RouteDetailScreen(
 
     if (showReminder && group != null) {
         val firstLeg = group.legs.firstOrNull()
-        val subtitle = buildString {
-            append(group.name)
-            val stopName = firstLeg?.fromStopName.orEmpty()
-            if (stopName.isNotBlank() && !group.name.contains(stopName)) {
-                append(" · ")
-                append(stopName)
-            }
+        // 一起等写线名，换乘路线写去往哪：路线名里已经含了就不再重复
+        val direction = if (isWatchRoute) {
+            firstLeg?.candidateLines.orEmpty().joinToString("、") { it.lineName }
+                .takeIf { it.isNotBlank() && !group.name.contains(it) }
+                .orEmpty()
+        } else {
+            group.destinationStopName
+                .takeIf { it.isNotBlank() && !group.name.contains(it) }
+                ?.let { "去往 $it" }
+                .orEmpty()
         }
         ScheduledReminderDialog(
-            subtitle = subtitle,
+            target = ReminderDialogTarget(
+                badge = group.name,
+                direction = direction,
+                stopName = firstLeg?.fromStopName.orEmpty(),
+                stopAction = "候车"
+            ),
             supportsAutoStart = supportsAutoStartReminders,
             onDismissRequest = { showReminder = false },
             onConfirm = { hour, minute, daysOfWeek, autoStartTracking, endHour, endMinute ->
@@ -887,12 +880,6 @@ private fun AddLineDialog(
         title = { Text(stringResource(RouteRes.string.route_detail_add_line_title, legIndex + 1)) },
         text = {
             Column {
-                Text(
-                    text = stringResource(RouteRes.string.route_detail_add_line_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },

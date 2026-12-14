@@ -97,46 +97,31 @@ import com.trackr.feature.me.resources.me_about_app
 import com.trackr.feature.me.resources.me_about_title
 import com.trackr.feature.me.resources.me_amap_title
 import com.trackr.feature.me.resources.me_arrival_alert
-import com.trackr.feature.me.resources.me_arrival_alert_desc
 import com.trackr.feature.me.resources.me_auto_stop_after_boarding
-import com.trackr.feature.me.resources.me_auto_stop_after_boarding_desc
 import com.trackr.feature.me.resources.me_auto_refresh_location
 import com.trackr.feature.me.resources.me_auto_refresh_location_desc
 import com.trackr.feature.me.resources.me_location_accuracy
 import com.trackr.feature.me.resources.me_location_accuracy_desc
 import com.trackr.feature.me.resources.me_background_location
 import com.trackr.feature.me.resources.me_background_location_desc_off
-import com.trackr.feature.me.resources.me_background_location_desc_on
 import com.trackr.feature.me.resources.me_export_boarding_trace
 import com.trackr.feature.me.resources.me_export_boarding_trace_desc
 import com.trackr.feature.me.resources.me_voice_alerts
-import com.trackr.feature.me.resources.me_voice_alerts_desc
 import com.trackr.feature.me.resources.me_data_source
 import com.trackr.feature.me.resources.me_data_source_desc
 import com.trackr.feature.me.resources.me_elder_mode
-import com.trackr.feature.me.resources.me_elder_mode_desc
 import com.trackr.feature.me.resources.me_group_display
 import com.trackr.feature.me.resources.me_rail_mode
-import com.trackr.feature.me.resources.me_rail_mode_desc
 import com.trackr.feature.me.resources.me_group_map
 import com.trackr.feature.me.resources.me_group_notify
 import com.trackr.feature.me.resources.me_group_travel
 import com.trackr.feature.me.resources.me_live_notify
-import com.trackr.feature.me.resources.me_live_notify_desc
 import com.trackr.feature.me.resources.me_lockscreen
-import com.trackr.feature.me.resources.me_lockscreen_full
-import com.trackr.feature.me.resources.me_lockscreen_hidden
 import com.trackr.feature.me.resources.me_notify_broken
 import com.trackr.feature.me.resources.me_notify_broken_channel
 import com.trackr.feature.me.resources.me_notify_broken_live
 import com.trackr.feature.me.resources.me_notify_broken_permission
 import com.trackr.feature.me.resources.me_notify_fix
-import com.trackr.feature.me.resources.me_reminders
-import com.trackr.feature.me.resources.me_reminders_count
-import com.trackr.feature.me.resources.me_reminders_empty
-import com.trackr.feature.me.resources.me_reminders_empty_hint
-import com.trackr.feature.me.resources.me_reminders_none
-import com.trackr.feature.me.resources.me_live_update_desc
 import com.trackr.feature.me.resources.me_live_update_name
 import com.trackr.feature.me.resources.me_status_chip_off
 import com.trackr.feature.me.resources.me_status_chip_on
@@ -144,7 +129,6 @@ import com.trackr.feature.me.resources.me_status_chip_settings
 import com.trackr.feature.me.resources.me_status_chip_unsupported
 import com.trackr.feature.me.resources.me_title
 import com.trackr.feature.me.resources.me_transit_code_button
-import com.trackr.feature.me.resources.me_transit_code_button_desc
 import com.trackr.feature.me.resources.me_version
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -159,7 +143,6 @@ fun MeScreen(
     onEvent: (MeEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var showRemindersSheet by rememberSaveable { mutableStateOf(false) }
     // 状态栏胶囊「去开启」的说明弹窗：只有用户自己点进来时才出现，开始追踪时不弹（issue #29）
     var showLiveUpdateGuide by rememberSaveable { mutableStateOf(false) }
 
@@ -212,7 +195,6 @@ fun MeScreen(
                     item {
                         SwitchRow(
                             title = stringResource(MeRes.string.me_elder_mode),
-                            subtitle = stringResource(MeRes.string.me_elder_mode_desc),
                             checked = state.elderMode,
                             onCheckedChange = { onEvent(MeEvent.SetElderMode(it)) }
                         )
@@ -220,7 +202,6 @@ fun MeScreen(
                     item {
                         DropdownSettingRow(
                             title = stringResource(MeRes.string.me_rail_mode),
-                            subtitle = stringResource(MeRes.string.me_rail_mode_desc),
                             value = railModeLabel(state.railMode),
                             options = RailMode.entries,
                             selected = state.railMode,
@@ -275,7 +256,6 @@ fun MeScreen(
                     item {
                         SwitchRow(
                             title = stringResource(MeRes.string.me_transit_code_button),
-                            subtitle = stringResource(MeRes.string.me_transit_code_button_desc),
                             checked = state.showTransitCodeButton,
                             onCheckedChange = { onEvent(MeEvent.SetShowTransitCodeButton(it)) }
                         )
@@ -293,7 +273,6 @@ fun MeScreen(
                     item {
                         DropdownSettingRow(
                             title = stringResource(MeRes.string.me_arrival_alert),
-                            subtitle = stringResource(MeRes.string.me_arrival_alert_desc),
                             value = alertThresholdLabel(state.alertThresholdStops),
                             options = ALERT_THRESHOLD_CHOICES,
                             selected = state.alertThresholdStops,
@@ -304,7 +283,6 @@ fun MeScreen(
                     item {
                         SwitchRow(
                             title = stringResource(MeRes.string.me_auto_stop_after_boarding),
-                            subtitle = stringResource(MeRes.string.me_auto_stop_after_boarding_desc),
                             checked = state.autoStopAfterBoarding,
                             onCheckedChange = { onEvent(MeEvent.SetAutoStopAfterBoarding(it)) }
                         )
@@ -313,10 +291,10 @@ fun MeScreen(
                         state.backgroundLocationGranted?.let { granted ->
                             SettingRow(
                                 title = stringResource(MeRes.string.me_background_location),
-                                subtitle = stringResource(
-                                    if (granted) MeRes.string.me_background_location_desc_on
-                                    else MeRes.string.me_background_location_desc_off
-                                ),
+                                // 授权了就不用再解释（开关本身就是状态）；没授权才说清「为什么要这个权限」
+                                subtitle = if (granted) null else {
+                                    stringResource(MeRes.string.me_background_location_desc_off)
+                                },
                                 value = stringResource(
                                     if (granted) MeRes.string.me_status_chip_on else MeRes.string.me_notify_fix
                                 ),
@@ -335,17 +313,8 @@ fun MeScreen(
                     item {
                         SwitchRow(
                             title = stringResource(MeRes.string.me_voice_alerts),
-                            subtitle = stringResource(MeRes.string.me_voice_alerts_desc),
                             checked = state.voiceAlerts,
                             onCheckedChange = { onEvent(MeEvent.SetVoiceAlerts(it)) }
-                        )
-                    }
-                    item {
-                        SettingRow(
-                            title = stringResource(MeRes.string.me_reminders),
-                            subtitle = state.remindersSubtitle,
-                            value = if (state.reminders.isEmpty()) stringResource(MeRes.string.me_reminders_none) else stringResource(MeRes.string.me_reminders_count, state.reminders.size),
-                            onClick = { showRemindersSheet = true }
                         )
                     }
                 }
@@ -356,7 +325,6 @@ fun MeScreen(
                     item {
                         SwitchRow(
                             title = stringResource(MeRes.string.me_live_notify),
-                            subtitle = stringResource(MeRes.string.me_live_notify_desc),
                             checked = state.isLiveNotificationEnabled,
                             onCheckedChange = { onEvent(MeEvent.SetLiveNotificationEnabled(it)) }
                         )
@@ -364,11 +332,6 @@ fun MeScreen(
                     item {
                         SwitchRow(
                             title = stringResource(MeRes.string.me_lockscreen),
-                            subtitle = if (state.showOnLockScreen) {
-                                stringResource(MeRes.string.me_lockscreen_full)
-                            } else {
-                                stringResource(MeRes.string.me_lockscreen_hidden)
-                            },
                             checked = state.showOnLockScreen,
                             onCheckedChange = { onEvent(MeEvent.SetShowOnLockScreen(it)) }
                         )
@@ -395,9 +358,7 @@ fun MeScreen(
                         state.liveUpdate?.let { liveUpdate ->
                             SettingRow(
                                 title = stringResource(MeRes.string.me_live_update_name),
-                                subtitle = if (liveUpdate.supported) {
-                                    stringResource(MeRes.string.me_live_update_desc)
-                                } else {
+                                subtitle = if (liveUpdate.supported) null else {
                                     stringResource(MeRes.string.me_status_chip_unsupported)
                                 },
                                 value = when {
@@ -463,17 +424,6 @@ fun MeScreen(
         )
     }
 
-    if (showRemindersSheet) {
-        RemindersSheet(
-            reminders = state.reminders,
-            onDismiss = { showRemindersSheet = false },
-            onToggle = { id, enabled -> onEvent(MeEvent.ToggleReminder(id, enabled)) },
-            onOpen = { id ->
-                showRemindersSheet = false
-                onEvent(MeEvent.OpenReminder(id))
-            }
-        )
-    }
 }
 
 private fun transitCodeLabel(provider: TransitCodeProvider): String = when (provider) {
@@ -751,7 +701,8 @@ private fun <T> DropdownSettingRow(
 @Composable
 private fun SwitchRow(
     title: String,
-    subtitle: String?,
+    /** 只在「这一行不解释就看不懂」时给：开关本身已经是状态，别再复述一遍 */
+    subtitle: String? = null,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
@@ -773,158 +724,5 @@ private fun SwitchRow(
         RowTexts(title = title, subtitle = subtitle, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(12.dp))
         TrackrSwitch(checked = checked, onCheckedChange = null)
-    }
-}
-
-/** 定时提醒列表：开关在这里，改和删在编辑页 */
-@Composable
-private fun RemindersSheet(
-    reminders: List<ScheduledReminder>,
-    onDismiss: () -> Unit,
-    onToggle: (id: String, enabled: Boolean) -> Unit,
-    onOpen: (id: String) -> Unit
-) {
-    // 跳过半展开：锚点只有收起 / 完全展开
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-    )
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(MeRes.string.me_reminders),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                text = stringResource(MeRes.string.me_reminders_count, reminders.size),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        if (reminders.isEmpty()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    imageVector = vectorResource(Res.drawable.ic_clock),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(40.dp)
-                )
-                Text(
-                    text = stringResource(MeRes.string.me_reminders_empty),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(top = 12.dp)
-                )
-                Text(
-                    text = stringResource(MeRes.string.me_reminders_empty_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)
-            ) {
-                items(
-                    items = reminders,
-                    key = { it.id },
-                    contentType = { "reminder" }
-                ) { reminder ->
-                    ReminderItem(
-                        reminder = reminder,
-                        onToggle = { onToggle(reminder.id, it) },
-                        onClick = { onOpen(reminder.id) }
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** 一条提醒：时间、重复标签、线路、上车站；关着的变淡 */
-@Composable
-private fun ReminderItem(
-    reminder: ScheduledReminder,
-    onToggle: (Boolean) -> Unit,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("reminder_${reminder.id}")
-            .clickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .alpha(if (reminder.enabled) 1f else 0.5f)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = reminder.formatTime(),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.width(8.dp))
-                Surface(
-                    shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Text(
-                        text = shortRepeatText(reminder.daysOfWeek),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
-                }
-            }
-            Text(
-                text = if (reminder.isRouteReminder) {
-                    if (reminder.endStopName.isNotBlank() && !reminder.lineName.contains(reminder.endStopName)) {
-                        "${reminder.lineName} · ${reminder.endStopName}"
-                    } else {
-                        reminder.lineName
-                    }
-                } else {
-                    "${reminder.lineName} → ${reminder.endStopName}"
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(top = 2.dp)
-            )
-            Text(
-                text = buildString {
-                    if (reminder.targetStopName.isNotBlank()) {
-                        append(if (reminder.isRouteReminder) "${reminder.targetStopName} 候车" else "${reminder.targetStopName} 上车")
-                    }
-                    if (reminder.autoStartLiveTracking) {
-                        if (isNotEmpty()) append(" · ")
-                        append("到点自动追踪")
-                        if (reminder.hasEndTime) {
-                            append(" · ${reminder.formatEndTime()} 结束")
-                        }
-                    }
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        TrackrSwitch(checked = reminder.enabled, onCheckedChange = onToggle)
     }
 }

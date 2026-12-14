@@ -332,6 +332,8 @@ class LineDetailViewModelTest {
             listOf<TrackingTarget>(
                 TrackingTarget.SingleLine(
                     cityId = "034",
+                    // 城市名一起带上：旧收藏只有区划码时也要能还原出完整城市
+                    cityName = "上海",
                     lineId = "line_001",
                     lineName = "49路",
                     lineNo = "49",

@@ -8,6 +8,7 @@ import com.trackr.ui.screens.me.AmapKeyViewModel
 import com.trackr.ui.screens.me.MeNotices
 import com.trackr.ui.screens.me.MeViewModel
 import com.trackr.ui.screens.me.ReminderEditViewModel
+import com.trackr.ui.screens.me.RemindersViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
@@ -21,9 +22,17 @@ val meModule = module {
     // 编辑页保存 / 删除后的提示交给「设置」页显示
     single { MeNotices() }
     viewModel {
+        RemindersViewModel(
+            reminderRepository = get(),
+            favoritesRepository = get(),
+            settings = get(),
+            alarms = get(),
+            notices = get()
+        )
+    }
+    viewModel {
         MeViewModel(
             settings = get(),
-            reminderRepository = get(),
             amapKeys = get(),
             notices = get(),
             liveUpdateAccess = getOrNull(),

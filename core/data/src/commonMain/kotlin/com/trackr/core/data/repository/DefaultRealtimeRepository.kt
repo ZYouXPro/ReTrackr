@@ -18,6 +18,7 @@ import com.trackr.core.model.NearbyStopLineStatus
 import com.trackr.core.model.ProvinceCityCatalog
 import com.trackr.core.model.StandardCityCatalog
 import com.trackr.core.model.TransitCity
+import com.trackr.core.model.resolveLineCity
 import com.trackr.core.model.TransitSearchResult
 import com.trackr.core.network.provider.model.LineDetailRequest
 import com.trackr.core.network.provider.model.StopDetailRequest
@@ -83,8 +84,7 @@ class DefaultRealtimeRepository(
      */
     private data class LineDetailKey(
         val source: DataSourceType,
-        val cityId: String,
-        val mygolbsCityCode: String,
+        val cityKey: String,
         val lineId: String,
         val targetOrder: Int?,
         val stationId: String?
@@ -304,8 +304,7 @@ class DefaultRealtimeRepository(
         )
         val key = LineDetailKey(
             source = source,
-            cityId = city.cityId,
-            mygolbsCityCode = city.mygolbsCityCode.orEmpty(),
+            cityKey = city.lineCityKey,
             lineId = lineId,
             targetOrder = targetOrder,
             stationId = stationId
@@ -321,7 +320,7 @@ class DefaultRealtimeRepository(
                     recordBuses(busKey, detail)
                     // 每份真正从上游拿到的数据都广播出去：追踪服务等车时直接用页面刚拿到的那份刷新通知，
                     // 通知和页面就是同一份数据，也不多打一次请求（issue #41）
-                    _lineDetailUpdates.tryEmit(LineDetailUpdate(source, lineId, targetOrder, detail))
+                    _lineDetailUpdates.tryEmit(LineDetailUpdate(city, source, lineId, targetOrder, detail))
                 }
             }.mergedWithLatestBuses(busKey)
         }
@@ -429,10 +428,12 @@ class DefaultRealtimeRepository(
             val stationTasks = stations.map { station -> async { station.id to fetchFavoriteStation(station) } }
             val tasks = favs.map { fav ->
                 async {
-                    val city = TransitCity(
+                    // 旧收藏只存了区划码 / 甚至城市名，统一从入口信息还原，别把异地收藏改成本地
+                    val city = resolveLineCity(
+                        selected = settings.selectedCity.value,
                         cityId = fav.cityId,
                         cityName = fav.cityName,
-                        mygolbsCityCode = fav.mygolbsCityCode.takeIf { it.isNotBlank() }
+                        mygolbsCityCode = fav.mygolbsCityCode
                     )
                     suspend fun fetch(order: Int) = runCatching {
                         getLineDetail(
