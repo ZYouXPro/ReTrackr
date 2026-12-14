@@ -148,7 +148,7 @@ class TrackrAppNavigationTest {
     private var consumedLinks = 0
 
     private fun openSearch() {
-        composeTestRule.onNodeWithText("搜线路、车站").performClick()
+        composeTestRule.onNodeWithText("搜索上海线路或车站").performClick()
         composeTestRule.waitForIdle()
     }
 
@@ -213,7 +213,7 @@ class TrackrAppNavigationTest {
     @Test
     fun openSearch_stopsHomePolling_andBackWithinInterval_doesNotRefreshImmediately() {
         launch()
-        composeTestRule.onNodeWithText("搜线路、车站").performClick()
+        composeTestRule.onNodeWithText("搜索上海线路或车站").performClick()
         composeTestRule.waitForIdle()
         assertFalse("进搜索页（首页栈上的子页）后首页停轮询", homeViewModel.isPollingActive)
 
@@ -324,7 +324,7 @@ class TrackrAppNavigationTest {
     @Test
     fun warmStart_onHomeSubPage_resetsHomeStack_soBackSkipsTheOldSubPage() {
         launch()
-        composeTestRule.onNodeWithText("搜线路、车站").performClick()
+        composeTestRule.onNodeWithText("搜索上海线路或车站").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("编辑").assertDoesNotExist() // 在搜索页
 
@@ -453,7 +453,7 @@ class TrackrAppNavigationTest {
         openSearch()
 
         searchField().assert(hasText("49").not())
-        composeTestRule.onNodeWithText("搜索 上海 公交线路、车站").assertExists()
+        composeTestRule.onNodeWithText("搜索上海线路或车站").assertExists()
     }
 
     private companion object {

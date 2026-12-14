@@ -948,6 +948,7 @@ class ScreenshotGeneratorTest {
     private fun meScreenshotState(): MeUiState {
         val vm = MeViewModel(
             settings = FakeTransitRepository(initialCity = shanghai),
+            reminderRepository = FakeScheduledReminderRepository(),
             amapKeys = FakeAmapKeyRepository(),
             notices = MeNotices(),
             liveUpdateAccess = object : LiveUpdateAccess {

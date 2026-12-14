@@ -156,7 +156,10 @@ fun ElderBusHomeScreen(
             verticalArrangement = Arrangement.spacedBy(dimens.spaceM)
         ) {
             item(key = "search", contentType = "search") {
-                ElderSearchEntry(onClick = { onEvent(BusHomeEvent.OpenSearch) })
+                ElderSearchEntry(
+                    cityName = state.currentCity.cityName,
+                    onClick = { onEvent(BusHomeEvent.OpenSearch) }
+                )
             }
 
             // 同时追多项时一项一张卡，各自点进自己的线路页
@@ -272,7 +275,7 @@ private fun ElderHomeTopBar(cityName: String, onCityClick: () -> Unit, onSetting
 }
 
 @Composable
-private fun ElderSearchEntry(onClick: () -> Unit) {
+private fun ElderSearchEntry(cityName: String, onClick: () -> Unit) {
     val dimens = TrackrTheme.dimens
     Surface(
         onClick = onClick,
@@ -296,7 +299,7 @@ private fun ElderSearchEntry(onClick: () -> Unit) {
             )
             Spacer(modifier = Modifier.width(dimens.spaceM))
             Text(
-                text = stringResource(BusRes.string.bus_elder_search_hint),
+                text = stringResource(BusRes.string.bus_elder_search_hint, cityName),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f)

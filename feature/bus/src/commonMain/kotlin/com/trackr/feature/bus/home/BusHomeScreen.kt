@@ -190,7 +190,10 @@ fun BusHomeScreen(
                 }
 
                 item(key = "search", contentType = "search") {
-                    SearchEntry(onClick = { onEvent(BusHomeEvent.OpenSearch) })
+                    SearchEntry(
+                        cityName = state.currentCity.cityName,
+                        onClick = { onEvent(BusHomeEvent.OpenSearch) }
+                    )
                 }
 
                 state.locationIssue?.let { issue ->
@@ -291,7 +294,7 @@ private fun BusHomeTopBar(
  * 不用真输入框（点开才是搜索页），只做「看起来可以输入」的容器。
  */
 @Composable
-private fun SearchEntry(onClick: () -> Unit) {
+private fun SearchEntry(cityName: String, onClick: () -> Unit) {
     val dimens = TrackrTheme.dimens
     Surface(
         onClick = onClick,
@@ -317,7 +320,8 @@ private fun SearchEntry(onClick: () -> Unit) {
             )
             Spacer(modifier = Modifier.width(dimens.spaceM))
             Text(
-                text = stringResource(BusRes.string.bus_home_search_hint),
+                // 提示里带上当前选中的城市，一眼知道搜的是哪的线
+                text = stringResource(BusRes.string.bus_home_search_hint, cityName),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
