@@ -97,31 +97,41 @@ import com.trackr.feature.me.resources.me_about_app
 import com.trackr.feature.me.resources.me_about_title
 import com.trackr.feature.me.resources.me_amap_title
 import com.trackr.feature.me.resources.me_arrival_alert
+import com.trackr.feature.me.resources.me_arrival_alert_desc
 import com.trackr.feature.me.resources.me_auto_stop_after_boarding
+import com.trackr.feature.me.resources.me_auto_stop_after_boarding_desc
 import com.trackr.feature.me.resources.me_auto_refresh_location
 import com.trackr.feature.me.resources.me_auto_refresh_location_desc
 import com.trackr.feature.me.resources.me_location_accuracy
 import com.trackr.feature.me.resources.me_location_accuracy_desc
 import com.trackr.feature.me.resources.me_background_location
 import com.trackr.feature.me.resources.me_background_location_desc_off
+import com.trackr.feature.me.resources.me_background_location_desc_on
 import com.trackr.feature.me.resources.me_export_boarding_trace
 import com.trackr.feature.me.resources.me_export_boarding_trace_desc
 import com.trackr.feature.me.resources.me_voice_alerts
+import com.trackr.feature.me.resources.me_voice_alerts_desc
 import com.trackr.feature.me.resources.me_data_source
 import com.trackr.feature.me.resources.me_data_source_desc
 import com.trackr.feature.me.resources.me_elder_mode
+import com.trackr.feature.me.resources.me_elder_mode_desc
 import com.trackr.feature.me.resources.me_group_display
 import com.trackr.feature.me.resources.me_rail_mode
+import com.trackr.feature.me.resources.me_rail_mode_desc
 import com.trackr.feature.me.resources.me_group_map
 import com.trackr.feature.me.resources.me_group_notify
 import com.trackr.feature.me.resources.me_group_travel
 import com.trackr.feature.me.resources.me_live_notify
+import com.trackr.feature.me.resources.me_live_notify_desc
 import com.trackr.feature.me.resources.me_lockscreen
+import com.trackr.feature.me.resources.me_lockscreen_full
+import com.trackr.feature.me.resources.me_lockscreen_hidden
 import com.trackr.feature.me.resources.me_notify_broken
 import com.trackr.feature.me.resources.me_notify_broken_channel
 import com.trackr.feature.me.resources.me_notify_broken_live
 import com.trackr.feature.me.resources.me_notify_broken_permission
 import com.trackr.feature.me.resources.me_notify_fix
+import com.trackr.feature.me.resources.me_live_update_desc
 import com.trackr.feature.me.resources.me_live_update_name
 import com.trackr.feature.me.resources.me_status_chip_off
 import com.trackr.feature.me.resources.me_status_chip_on
@@ -129,6 +139,7 @@ import com.trackr.feature.me.resources.me_status_chip_settings
 import com.trackr.feature.me.resources.me_status_chip_unsupported
 import com.trackr.feature.me.resources.me_title
 import com.trackr.feature.me.resources.me_transit_code_button
+import com.trackr.feature.me.resources.me_transit_code_button_desc
 import com.trackr.feature.me.resources.me_version
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -195,6 +206,7 @@ fun MeScreen(
                     item {
                         SwitchRow(
                             title = stringResource(MeRes.string.me_elder_mode),
+                            subtitle = stringResource(MeRes.string.me_elder_mode_desc),
                             checked = state.elderMode,
                             onCheckedChange = { onEvent(MeEvent.SetElderMode(it)) }
                         )
@@ -202,6 +214,7 @@ fun MeScreen(
                     item {
                         DropdownSettingRow(
                             title = stringResource(MeRes.string.me_rail_mode),
+                            subtitle = stringResource(MeRes.string.me_rail_mode_desc),
                             value = railModeLabel(state.railMode),
                             options = RailMode.entries,
                             selected = state.railMode,
@@ -256,6 +269,7 @@ fun MeScreen(
                     item {
                         SwitchRow(
                             title = stringResource(MeRes.string.me_transit_code_button),
+                            subtitle = stringResource(MeRes.string.me_transit_code_button_desc),
                             checked = state.showTransitCodeButton,
                             onCheckedChange = { onEvent(MeEvent.SetShowTransitCodeButton(it)) }
                         )
@@ -273,6 +287,7 @@ fun MeScreen(
                     item {
                         DropdownSettingRow(
                             title = stringResource(MeRes.string.me_arrival_alert),
+                            subtitle = stringResource(MeRes.string.me_arrival_alert_desc),
                             value = alertThresholdLabel(state.alertThresholdStops),
                             options = ALERT_THRESHOLD_CHOICES,
                             selected = state.alertThresholdStops,
@@ -283,6 +298,7 @@ fun MeScreen(
                     item {
                         SwitchRow(
                             title = stringResource(MeRes.string.me_auto_stop_after_boarding),
+                            subtitle = stringResource(MeRes.string.me_auto_stop_after_boarding_desc),
                             checked = state.autoStopAfterBoarding,
                             onCheckedChange = { onEvent(MeEvent.SetAutoStopAfterBoarding(it)) }
                         )
@@ -291,10 +307,10 @@ fun MeScreen(
                         state.backgroundLocationGranted?.let { granted ->
                             SettingRow(
                                 title = stringResource(MeRes.string.me_background_location),
-                                // 授权了就不用再解释（开关本身就是状态）；没授权才说清「为什么要这个权限」
-                                subtitle = if (granted) null else {
-                                    stringResource(MeRes.string.me_background_location_desc_off)
-                                },
+                                subtitle = stringResource(
+                                    if (granted) MeRes.string.me_background_location_desc_on
+                                    else MeRes.string.me_background_location_desc_off
+                                ),
                                 value = stringResource(
                                     if (granted) MeRes.string.me_status_chip_on else MeRes.string.me_notify_fix
                                 ),
@@ -313,6 +329,7 @@ fun MeScreen(
                     item {
                         SwitchRow(
                             title = stringResource(MeRes.string.me_voice_alerts),
+                            subtitle = stringResource(MeRes.string.me_voice_alerts_desc),
                             checked = state.voiceAlerts,
                             onCheckedChange = { onEvent(MeEvent.SetVoiceAlerts(it)) }
                         )
@@ -325,6 +342,7 @@ fun MeScreen(
                     item {
                         SwitchRow(
                             title = stringResource(MeRes.string.me_live_notify),
+                            subtitle = stringResource(MeRes.string.me_live_notify_desc),
                             checked = state.isLiveNotificationEnabled,
                             onCheckedChange = { onEvent(MeEvent.SetLiveNotificationEnabled(it)) }
                         )
@@ -332,6 +350,11 @@ fun MeScreen(
                     item {
                         SwitchRow(
                             title = stringResource(MeRes.string.me_lockscreen),
+                            subtitle = if (state.showOnLockScreen) {
+                                stringResource(MeRes.string.me_lockscreen_full)
+                            } else {
+                                stringResource(MeRes.string.me_lockscreen_hidden)
+                            },
                             checked = state.showOnLockScreen,
                             onCheckedChange = { onEvent(MeEvent.SetShowOnLockScreen(it)) }
                         )
@@ -358,7 +381,9 @@ fun MeScreen(
                         state.liveUpdate?.let { liveUpdate ->
                             SettingRow(
                                 title = stringResource(MeRes.string.me_live_update_name),
-                                subtitle = if (liveUpdate.supported) null else {
+                                subtitle = if (liveUpdate.supported) {
+                                    stringResource(MeRes.string.me_live_update_desc)
+                                } else {
                                     stringResource(MeRes.string.me_status_chip_unsupported)
                                 },
                                 value = when {
@@ -701,8 +726,7 @@ private fun <T> DropdownSettingRow(
 @Composable
 private fun SwitchRow(
     title: String,
-    /** 只在「这一行不解释就看不懂」时给：开关本身已经是状态，别再复述一遍 */
-    subtitle: String? = null,
+    subtitle: String?,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
@@ -726,3 +750,5 @@ private fun SwitchRow(
         TrackrSwitch(checked = checked, onCheckedChange = null)
     }
 }
+
+

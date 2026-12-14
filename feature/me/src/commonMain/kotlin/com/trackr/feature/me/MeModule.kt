@@ -33,6 +33,7 @@ val meModule = module {
     viewModel {
         MeViewModel(
             settings = get(),
+            reminderRepository = get(),
             amapKeys = get(),
             notices = get(),
             liveUpdateAccess = getOrNull(),

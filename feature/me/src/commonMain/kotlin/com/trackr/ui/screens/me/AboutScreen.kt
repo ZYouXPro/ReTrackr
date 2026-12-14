@@ -63,10 +63,12 @@ import com.trackr.feature.me.resources.me_about_got_it
 import com.trackr.feature.me.resources.me_about_latest
 import com.trackr.feature.me.resources.me_about_latest_body
 import com.trackr.feature.me.resources.me_about_live_body_1
+import com.trackr.feature.me.resources.me_about_live_body_2
 import com.trackr.feature.me.resources.me_about_live_title
 import com.trackr.feature.me.resources.me_about_new_version
 import com.trackr.feature.me.resources.me_about_new_version_name
 import com.trackr.feature.me.resources.me_about_publish_time
+import com.trackr.feature.me.resources.me_about_tap_to_check
 import com.trackr.feature.me.resources.me_about_title
 import com.trackr.feature.me.resources.me_about_up_to_date
 import com.trackr.feature.me.resources.me_about_version
@@ -197,7 +199,8 @@ fun AboutScreen(
                     item {
                         TextBlock(
                             title = stringResource(MeRes.string.me_about_live_title),
-                            body = stringResource(MeRes.string.me_about_live_body_1)
+                            body = stringResource(MeRes.string.me_about_live_body_1) +
+                                stringResource(MeRes.string.me_about_live_body_2)
                         )
                     }
                 }
@@ -248,10 +251,9 @@ private fun UpdateRow(state: AboutUiState, onClick: () -> Unit) {
             value = stringResource(MeRes.string.me_about_check_failed_retry)
             valueColor = MaterialTheme.colorScheme.error
         }
-        // 没事时不写「点击检测」：这一行本身就是可点的设置行，值位留给真正有话说的时候
         AboutUpdateUiState.Idle -> {
-            value = null
-            valueColor = null
+            value = stringResource(MeRes.string.me_about_tap_to_check)
+            valueColor = MaterialTheme.colorScheme.primary
         }
     }
     SettingRow(

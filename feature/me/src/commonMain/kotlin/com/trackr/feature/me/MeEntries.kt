@@ -94,6 +94,7 @@ private fun MeRoute(viewModel: MeViewModel, navigator: TrackrNavigator) {
         state = if (bgLocationRequester == null) state.copy(backgroundLocationGranted = null) else state,
         onEvent = { event ->
             when (event) {
+                is MeEvent.OpenReminder -> whenResumed { navigator.open(ScreenKey.ReminderEdit(event.id)) }
                 MeEvent.OpenAmapKey -> whenResumed { navigator.open(ScreenKey.AmapKey) }
                 MeEvent.OpenAbout -> whenResumed { navigator.open(ScreenKey.About) }
                 MeEvent.OpenThemeSettings -> whenResumed { navigator.open(ScreenKey.ThemeSettings) }

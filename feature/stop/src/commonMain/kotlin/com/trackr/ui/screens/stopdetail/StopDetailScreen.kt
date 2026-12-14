@@ -92,8 +92,10 @@ import com.trackr.feature.stop.resources.stop_loading
 import com.trackr.feature.stop.resources.stop_navigate_to_station
 import com.trackr.feature.stop.resources.stop_no_lines
 import com.trackr.feature.stop.resources.stop_pick_lines
+import com.trackr.feature.stop.resources.stop_select_hint
 import com.trackr.feature.stop.resources.stop_selected_count
 import com.trackr.feature.stop.resources.stop_watch_count
+import com.trackr.feature.stop.resources.stop_watch_hint
 import com.trackr.feature.stop.resources.stop_watch_these
 import com.trackr.ui.components.map.MapChooserSheet
 import com.trackr.ui.components.sort.LineSortToggle
@@ -451,9 +453,13 @@ private fun LazyListScope.lineItems(state: StopDetailUiState, onEvent: (StopDeta
             }
         }
     }
-    // 「勾上的线会一起追踪」这类说明已删：勾选状态本身在每条线前面就看得见，
-    // 再多一句话只是把列表推下去。换乘提示是信息，保留。
-    if (!state.selecting) {
+    if (state.selecting) {
+        item(key = "select_hint", contentType = "hint") {
+            Box(Modifier.padding(bottom = BlockGap)) {
+                Hint(stringResource(StopRes.string.stop_select_hint))
+            }
+        }
+    } else {
         state.transferText?.let { text ->
             item(key = "transfer", contentType = "hint") {
                 Box(Modifier.padding(bottom = BlockGap)) { Hint(text) }
