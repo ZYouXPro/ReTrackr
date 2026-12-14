@@ -12,7 +12,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.runtime.CompositionLocalProvider
 import com.trackr.core.designsystem.theme.TrackrTheme
+import com.trackr.ui.bottombar.LocalBottomBarRevealer
 import com.trackr.core.model.AmapTransitSchemeResult
 import com.trackr.core.model.CandidateLine
 import com.trackr.core.model.TransitGroup
@@ -203,5 +205,34 @@ class RouteSheetDragTest {
         // 点摘要 = 拉到最高，摘要重新淡出
         rule.onNodeWithTag("bottom_route_sheet_collapsed").assertDoesNotExist()
         rule.onNodeWithText("开始追踪").assertIsDisplayed()
+    }
+
+    /**
+     * 回归：正文滚动会把应用底栏藏起来（根布局的 nestedScroll 只管滚动），
+     * 这时候**拖面板必须把底栏叫回来**——不然只能靠再滚回去才能看到底栏。
+     *
+     * 这里直接验证「拖面板会调用 revealer」这一环；底栏自己的显隐在 composeApp 的导航测试里。
+     */
+    @Test
+    fun draggingSheet_asksToRevealBottomBar() {
+        var revealed = 0
+        val state = RoutePlanUiState(
+            originText = "软件园",
+            destText = "中山路",
+            schemeTabs = listOf(SchemeTabUi("最快 · 少换乘", longScheme)),
+            canShowMap = false
+        )
+        rule.setContent {
+            TrackrTheme(darkTheme = false) {
+                CompositionLocalProvider(LocalBottomBarRevealer provides { revealed++ }) {
+                    RoutePlanScreen(state = state, onEvent = {}, modifier = Modifier.fillMaxSize())
+                }
+            }
+        }
+        rule.waitForIdle()
+
+        dragHandleBy(120f)
+
+        assertTrue("拖面板之后没有请求显示底栏，底栏会一直藏着", revealed > 0)
     }
 }

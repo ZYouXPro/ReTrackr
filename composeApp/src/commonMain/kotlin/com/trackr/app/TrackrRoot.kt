@@ -61,6 +61,7 @@ import com.trackr.feature.stop.stopEntries
 import com.trackr.ui.navigation.LocalAppViewModelStoreOwner
 import com.trackr.ui.navigation.rememberVisibleTabs
 import com.trackr.ui.bottombar.LocalBottomBarCollapseOffset
+import com.trackr.ui.bottombar.LocalBottomBarRevealer
 import com.trackr.ui.bottombar.LocalBottomBarHeight
 import com.trackr.app.navigation.AppTabBar
 import com.trackr.feature.bus.home.BusHomeViewModel
@@ -200,6 +201,12 @@ private fun TrackrNavApp(
     // 控制滑动时底部导航栏平滑收起与展开
     var isNavigationBarVisible by rememberSaveable { mutableStateOf(true) }
 
+    // 不靠滚动、但同样意味着「不再浏览长内容」的交互（拖底部面板、收起面板）用它把底栏叫回来。
+    // 不回滚到顶部：面板一变，用户的注意力就从长内容上移开了。
+    val revealBottomBar: () -> Unit = {
+        if (isTopLevel) isNavigationBarVisible = true
+    }
+
     // 切换 Tab 或从子页面返回根页面时，确保导航栏重置为显示状态
     LaunchedEffect(isTopLevel, navigationState.topLevel) {
         if (isTopLevel) {
@@ -285,6 +292,7 @@ private fun TrackrNavApp(
     CompositionLocalProvider(
         LocalBottomBarCollapseOffset provides bottomBarCollapseOffset,
         LocalBottomBarHeight provides tabBarContentHeight,
+        LocalBottomBarRevealer provides revealBottomBar,
     ) {
         Scaffold(
             modifier = Modifier.nestedScroll(nestedScrollConnection),

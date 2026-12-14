@@ -41,6 +41,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import com.trackr.ui.bottombar.LocalBottomBarHeight
+import com.trackr.ui.bottombar.LocalBottomBarRevealer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -201,7 +202,11 @@ private fun BottomSheetCard(
 ) {
     val navBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val density = LocalDensity.current
-    val scope = rememberCoroutineScope()
+    // 拖面板 / 收起面板时把应用底栏叫回来。
+    // 底栏本来只由滚动手势控制：正文区滚动会把它藏起来（根布局的 nestedScroll），
+    // 但**改变面板高度不是滚动**，不主动叫它就一直不回来——用户看到的现象就是
+    // 「划了内容底栏没了，把面板一收它还是不回来」。
+    val revealBottomBar = LocalBottomBarRevealer.current
 
     // 各段的实测高度（都是自然短内容，受约束也量得准）
     var handlePx by remember { mutableIntStateOf(0) }
@@ -237,7 +242,12 @@ private fun BottomSheetCard(
     val dragState = rememberDraggableState { delta ->
         // 手指往下 delta > 0 = 面板变矮。拖多少变多少，松手就地停住，**不做任何吸附**
         if (heightPx > 0) {
-            heightPx = (heightPx - delta).coerceIn(minHeightPx.toFloat(), upperPx.toFloat()).toInt()
+            val next = (heightPx - delta).coerceIn(minHeightPx.toFloat(), upperPx.toFloat()).toInt()
+            if (next != heightPx) {
+                heightPx = next
+                // 一动面板就把底栏叫回来：拖的时候底栏可能正被正文滚动藏起来
+                revealBottomBar()
+            }
         }
     }
     val dragModifier = Modifier.draggable(
@@ -350,7 +360,10 @@ private fun BottomSheetCard(
                             state = state,
                             navBarPadding = navBarPadding,
                             dragModifier = dragModifier,
-                            onClick = { heightPx = upperPx },
+                            onClick = {
+                                heightPx = upperPx
+                                revealBottomBar()
+                            },
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .alpha(summaryAlpha(expandFraction))
