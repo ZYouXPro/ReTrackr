@@ -197,6 +197,34 @@ class RoutePlanScreenTest {
     }
 
     @Test
+    fun pickingTip_dismissesInputAndTipsPanel() {
+        // 选点意味着这一项填好了：输入法要收起、焦点要放掉。
+        // 焦点放掉的可观测结果是提示卡片跟着消失（它只在正在编辑时显示）。
+        val tips = listOf(AmapTipItem(name = "西湖站", district = "西湖区"))
+        setScreen(RoutePlanUiState(destText = "西湖", tipsField = TipsField.Dest, tips = tips))
+        composeTestRule.onNodeWithTag("input_dest").performClick()
+        composeTestRule.onNodeWithTag("route_plan_tips").assertIsDisplayed()
+
+        composeTestRule.onNodeWithText("西湖区").tap()
+
+        assertEquals(RoutePlanEvent.PickTip(TipsField.Dest, tips[0]), lastAction())
+        composeTestRule.onNodeWithTag("route_plan_tips").assertDoesNotExist()
+    }
+
+    @Test
+    fun pickingMyLocation_dismissesInputAndTipsPanel() {
+        setScreen(RoutePlanUiState())
+        composeTestRule.onNodeWithTag("input_dest").performClick()
+        composeTestRule.onNodeWithTag("tip_my_location").assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag("tip_my_location").tap()
+
+        assertEquals(RoutePlanEvent.PickMyLocation(TipsField.Dest), lastAction())
+        composeTestRule.onNodeWithTag("route_plan_tips").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("tip_my_location").assertDoesNotExist()
+    }
+
+    @Test
     fun cannotShowMap_onlyWebKey_noMapAreaNoRecenter() {
         // Q18：只有 Web Key 时有路线页，能搜能算，但不画地图（也就没有回到定位按钮）
         setScreen(RoutePlanUiState(canShowMap = false))

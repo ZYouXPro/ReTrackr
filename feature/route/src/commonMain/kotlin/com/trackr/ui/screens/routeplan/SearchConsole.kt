@@ -42,7 +42,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
@@ -99,6 +103,17 @@ internal fun SearchConsole(
     }
     // 已经弹出「我的位置」时不再叠别的提示；提示只给正在编辑的那个框，避免旧结果串台
     val visibleTips = if (myLocationField == null && tipsField == focusedField) tips else emptyList()
+
+    // 选完点就把输入法收起来：选点意味着「这一项已经填好了」，键盘还杵在那会挡住下面刚出来的方案
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    val dismissInput: () -> Unit = {
+        keyboard?.hide()
+        focusManager.clearFocus()
+        // 两个框的本地焦点状态也要跟着复位，否则提示卡片会以为自己还在编辑而继续挂着
+        originFocused = false
+        destFocused = false
+    }
 
     Column(modifier = modifier) {
         Card(
@@ -177,7 +192,10 @@ internal fun SearchConsole(
                     ) {
                         Box(modifier = Modifier.height(32.dp), contentAlignment = Alignment.Center) {
                             IconButton(
-                                onClick = { onEvent(RoutePlanEvent.SwapOriginDest) },
+                                onClick = {
+                                    dismissInput()
+                                    onEvent(RoutePlanEvent.SwapOriginDest)
+                                },
                                 modifier = Modifier
                                     .size(32.dp)
                                     .clip(CircleShape)
@@ -226,8 +244,14 @@ internal fun SearchConsole(
             TipsCard(
                 myLocationField = myLocationField,
                 tips = visibleTips,
-                onPickMyLocation = { field -> onEvent(RoutePlanEvent.PickMyLocation(field)) },
-                onPick = { tip -> tipsField?.let { onEvent(RoutePlanEvent.PickTip(it, tip)) } }
+                onPickMyLocation = { field ->
+                    dismissInput()
+                    onEvent(RoutePlanEvent.PickMyLocation(field))
+                },
+                onPick = { tip ->
+                    dismissInput()
+                    tipsField?.let { onEvent(RoutePlanEvent.PickTip(it, tip)) }
+                }
             )
         }
     }

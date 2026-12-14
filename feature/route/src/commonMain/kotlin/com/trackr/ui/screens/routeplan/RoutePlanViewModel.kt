@@ -325,6 +325,9 @@ class RoutePlanViewModel(
     /** 键盘「搜索」/ 规划按钮 / 互换后：终点填了才算；起点空着就从「我的位置」出发 */
     private fun submitPlan() {
         if (destText.isBlank()) return
+        // 开始规划就把输入提示收起来：用户点了「规划」= 输入结束了，
+        // 提示卡片继续挂着会挡住下面刚出来的方案（键盘那边由页面收起）
+        input.update { it.copy(dismissOriginTips = true, dismissDestTips = true) }
         val state = input.value
         val origin = if (originText.isBlank()) {
             myLocationTip()
