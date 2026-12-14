@@ -47,7 +47,7 @@ object TrackrTransitions {
         if (isTabSwitch()) tabFade() else popSlide()
     }
 
-    private fun AnimatedContentTransitionScope<Scene<NavKey>>.isTabSwitch(): Boolean =
+    internal fun AnimatedContentTransitionScope<Scene<NavKey>>.isTabSwitch(): Boolean =
         isTabSwitchBetween(topKeyOf(initialState), topKeyOf(targetState))
 
     /**
@@ -59,9 +59,22 @@ object TrackrTransitions {
     internal fun isTabSwitchBetween(from: ScreenKey?, to: ScreenKey?): Boolean =
         from != null && to != null && from != to && from in TopLevel.tabs && to in TopLevel.tabs
 
-    /** 这一侧当前露在最上面的那个 Key；取不到（或不是 ScreenKey）就是 null */
-    private fun topKeyOf(scene: Scene<NavKey>): ScreenKey? =
-        (scene.entries.lastOrNull()?.contentKey as? NavKey) as? ScreenKey
+    /**
+     * 这一侧当前露在最上面的那个 Key；认不出来就是 null。
+     *
+     * 注意 `contentKey` **不是** NavKey，而是字符串 `"$key:${key::class}"`
+     * （实测：`"Home:class com.trackr.core.navigation.ScreenKey$Home"`）。
+     * 所以只能用开头的 Key 名去比对 [TopLevel.tabs] 里的对象；
+     * 早先写的 `contentKey as? NavKey` 永远拿到 null，页签判断根本没生效过。
+     *
+     * 子页的 Key 都有参数（`LineDetail:...` / `ReminderEdit:...`），名字也不在 tabs 里，
+     * 对不上就返回 null，那一路按栈内跳转走滑动，是想要的保守行为。
+     */
+    private fun topKeyOf(scene: Scene<NavKey>): ScreenKey? {
+        val contentKey = scene.entries.lastOrNull()?.contentKey as? String ?: return null
+        val name = contentKey.substringBefore(':')
+        return TopLevel.tabs.firstOrNull { it.toString() == name }
+    }
 
     /** 页签切换：淡入淡出，叠一点点放大 / 缩小，避免纯淡入看着发闷 */
     private fun tabFade(): ContentTransform =
