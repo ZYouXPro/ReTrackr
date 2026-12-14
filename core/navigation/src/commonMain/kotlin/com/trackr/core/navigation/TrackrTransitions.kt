@@ -5,6 +5,8 @@ import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -12,29 +14,67 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
 
 /**
- * 页面转场，和第 16 步之前 `MainActivity` 里用户实际看到的一样：进栈、出栈、预测返回都是横向滑动 + 淡入淡出（300ms）。
+ * 页面转场。分两种，因为这两件事在用户的感觉里不是一回事：
  *
- * 旧代码里有一段「两个页签根页之间切换用 220ms 淡入淡出」的判断，但它用 `initialState.key is ScreenKey.Home`，
- * 而 Scene.key 是字符串 `"$key:${key::class}"`，判断永远为假，所以页签切换一直是滑动。第 16 步按「无用户可见变化」
- * 删掉这段死代码；以后要改成淡入淡出另开一步。
+ * - **页签之间切换**（底栏点另一个页签）：淡入淡出。它们不是「进去 / 出来」的关系，
+ *   而是并排的几块地方，谁也没有从哪边推过来。用横向滑动会让人以为自己在翻页，
+ *   而且四个页签的顺序和滑动方向对不上（从「定时」点「设置」和点「首页」方向该相反才对，
+ *   可页签不是线性的）。所以这里不加方向感，只做淡入淡出 + 极轻微的缩放。
+ * - **页签内进栈 / 出栈**（点进线路详情、返回）：仍然横向滑动。这是真的「往里走 / 退出来」，
+ *   方向有含义，滑动是恰当的表达。
+ *
+ * 判断依据是每一侧 `Scene.entries` 的**最后一条**的 key（`contentKey`）：
+ * 那是这一侧当前露在最上面的页面。两个 key 都在 [TopLevel.tabs] 里，就是页签之间在切。
+ * （`startUnderneath = true` 时首页那条栈底下还压着起始页，所以取最后一条而不是第一条。）
+ *
+ * 注：之前这里试图用 `Scene.key` 判断，但它是字符串 `"$key:${key::class}"`，
+ * `initialState.key is ScreenKey.Home` 永远为假，那段判断从来没生效过——页签切换一直是滑动。
  */
 object TrackrTransitions {
+
     private const val SLIDE_MILLIS = 300
+    private const val FADE_MILLIS = 220
 
     val push: AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform = {
+        if (isTabSwitch()) tabFade() else pushSlide()
+    }
+
+    val pop: AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform = {
+        if (isTabSwitch()) tabFade() else popSlide()
+    }
+
+    val predictivePop: AnimatedContentTransitionScope<Scene<NavKey>>.(Int) -> ContentTransform = { _ ->
+        if (isTabSwitch()) tabFade() else popSlide()
+    }
+
+    private fun AnimatedContentTransitionScope<Scene<NavKey>>.isTabSwitch(): Boolean =
+        isTabSwitchBetween(topKeyOf(initialState), topKeyOf(targetState))
+
+    /**
+     * 从 [from] 到 [to] 是不是「页签之间切换」。
+     *
+     * 两边都得是顶层页签才算，且不能是同一个（同 Key 不会触发转场，写全是为了让纯函数好测）。
+     * 只要有一边是子页（线路详情、路线详情、编辑页…），就按栈内跳转走滑动。
+     */
+    internal fun isTabSwitchBetween(from: ScreenKey?, to: ScreenKey?): Boolean =
+        from != null && to != null && from != to && from in TopLevel.tabs && to in TopLevel.tabs
+
+    /** 这一侧当前露在最上面的那个 Key；取不到（或不是 ScreenKey）就是 null */
+    private fun topKeyOf(scene: Scene<NavKey>): ScreenKey? =
+        (scene.entries.lastOrNull()?.contentKey as? NavKey) as? ScreenKey
+
+    /** 页签切换：淡入淡出，叠一点点放大 / 缩小，避免纯淡入看着发闷 */
+    private fun tabFade(): ContentTransform =
+        (fadeIn(animationSpec = tween(FADE_MILLIS)) +
+            scaleIn(initialScale = 0.98f, animationSpec = tween(FADE_MILLIS))) togetherWith
+            (fadeOut(animationSpec = tween(FADE_MILLIS)) +
+                scaleOut(targetScale = 0.98f, animationSpec = tween(FADE_MILLIS)))
+
+    private fun pushSlide(): ContentTransform =
         (slideInHorizontally(initialOffsetX = { it }, animationSpec = tween(SLIDE_MILLIS)) +
             fadeIn(animationSpec = tween(SLIDE_MILLIS))) togetherWith
             (slideOutHorizontally(targetOffsetX = { -it / 3 }, animationSpec = tween(SLIDE_MILLIS)) +
                 fadeOut(animationSpec = tween(SLIDE_MILLIS)))
-    }
-
-    val pop: AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform = {
-        popSlide()
-    }
-
-    val predictivePop: AnimatedContentTransitionScope<Scene<NavKey>>.(Int) -> ContentTransform = { _ ->
-        popSlide()
-    }
 
     private fun popSlide(): ContentTransform =
         (slideInHorizontally(initialOffsetX = { -it / 3 }, animationSpec = tween(SLIDE_MILLIS)) +

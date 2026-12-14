@@ -133,6 +133,9 @@ fun RemindersScreen(
                 modifier = Modifier.padding(bottom = LocalBottomBarHeight.current)
             ) { onEvent(RemindersEvent.MessageShown(it)) }
         },
+        // 页面底色也用 background（和顶栏一致、和设置页一致）。
+        // 不写的话 Scaffold 用主题默认值，跟顶栏差一档就会在标题上方露一条色带。
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             LargeTopAppBar(
                 title = {
@@ -172,9 +175,11 @@ fun RemindersScreen(
                     }
                 },
                 scrollBehavior = scrollBehavior,
+                // 和设置页一样用 background：Scaffold 的底色也是 background，
+                // 顶栏写 surface 就会在页面上方露出一块颜色不同的横条（展开时最明显）
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background
                 )
             )
         },
