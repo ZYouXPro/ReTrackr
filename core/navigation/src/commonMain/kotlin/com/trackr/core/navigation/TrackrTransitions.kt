@@ -2,62 +2,79 @@ package com.trackr.core.navigation
 
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.ui.unit.IntOffset
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
 
 /**
- * 页面转场。分两种，因为这两件事在用户的感觉里不是一回事：
+ * 页面转场。两种滑动，都是整页横滑：
  *
- * - **页签之间切换**（底栏点另一个页签）：淡入淡出。它们不是「进去 / 出来」的关系，
- *   而是并排的几块地方，谁也没有从哪边推过来。用横向滑动会让人以为自己在翻页，
- *   而且四个页签的顺序和滑动方向对不上（从「定时」点「设置」和点「首页」方向该相反才对，
- *   可页签不是线性的）。所以这里不加方向感，只做淡入淡出 + 极轻微的缩放。
- * - **页签内进栈 / 出栈**（点进线路详情、返回）：仍然横向滑动。这是真的「往里走 / 退出来」，
- *   方向有含义，滑动是恰当的表达。
+ * - **页签之间切换**（点底栏）：像翻页一样整屏滑动，**方向跟着底栏页签的左右顺序**——
+ *   点右边那个页签，新页从右边推进来、旧页向左推出；点左边那个就反过来。
+ *   两页各走满一屏，是「换了一页」，不是「又叠了一页」。
+ * - **页签内进栈 / 出栈**（点进线路详情、返回）：也横滑，方向按进出栈，符合「往里走 / 退出来」。
+ *
+ * 页签方向靠 [tabSlideDirection] 算：拿两边在 [TopLevel.tabs] 里的下标比大小。
+ * 注意即使「路线」因为没高德 Key 被隐藏，它在 tabs 里的位置也没变，
+ * 剩下几块的相对顺序不受影响，所以方向上不会错。
  *
  * 判断依据是每一侧 `Scene.entries` 的**最后一条**的 key（`contentKey`）：
  * 那是这一侧当前露在最上面的页面。两个 key 都在 [TopLevel.tabs] 里，就是页签之间在切。
  * （`startUnderneath = true` 时首页那条栈底下还压着起始页，所以取最后一条而不是第一条。）
- *
- * 注：之前这里试图用 `Scene.key` 判断，但它是字符串 `"$key:${key::class}"`，
- * `initialState.key is ScreenKey.Home` 永远为假，那段判断从来没生效过——页签切换一直是滑动。
  */
 object TrackrTransitions {
 
-    private const val SLIDE_MILLIS = 300
-    private const val FADE_MILLIS = 220
+    private const val SLIDE_MILLIS = 320
+    private val slideEasing = FastOutSlowInEasing
 
     val push: AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform = {
-        if (isTabSwitch()) tabFade() else pushSlide()
+        val from = topKeyOf(initialState)
+        val to = topKeyOf(targetState)
+        if (isTabSwitchBetween(from, to)) tabSlide(from!!, to!!) else pushSlide()
     }
 
     val pop: AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform = {
-        if (isTabSwitch()) tabFade() else popSlide()
+        val from = topKeyOf(initialState)
+        val to = topKeyOf(targetState)
+        if (isTabSwitchBetween(from, to)) tabSlide(from!!, to!!) else popSlide()
     }
 
     val predictivePop: AnimatedContentTransitionScope<Scene<NavKey>>.(Int) -> ContentTransform = { _ ->
-        if (isTabSwitch()) tabFade() else popSlide()
+        val from = topKeyOf(initialState)
+        val to = topKeyOf(targetState)
+        if (isTabSwitchBetween(from, to)) tabSlide(from!!, to!!) else popSlide()
     }
-
-    internal fun AnimatedContentTransitionScope<Scene<NavKey>>.isTabSwitch(): Boolean =
-        isTabSwitchBetween(topKeyOf(initialState), topKeyOf(targetState))
 
     /**
      * 从 [from] 到 [to] 是不是「页签之间切换」。
      *
      * 两边都得是顶层页签才算，且不能是同一个（同 Key 不会触发转场，写全是为了让纯函数好测）。
-     * 只要有一边是子页（线路详情、路线详情、编辑页…），就按栈内跳转走滑动。
+     * 只要有一边是子页（线路详情、路线详情、编辑页…），就按栈内跳转处理。
      */
     internal fun isTabSwitchBetween(from: ScreenKey?, to: ScreenKey?): Boolean =
         from != null && to != null && from != to && from in TopLevel.tabs && to in TopLevel.tabs
+
+    /**
+     * 页签切换的滑动方向：**+1 = 新页从右边进来**（点的是靠右的页签），
+     * **-1 = 新页从左边进来**（点的是靠左的页签），0 = 不是页签切换 / 取不到。
+     */
+    internal fun tabSlideDirection(from: ScreenKey?, to: ScreenKey?): Int {
+        if (!isTabSwitchBetween(from, to)) return 0
+        val fromIndex = TopLevel.tabs.indexOf(from)
+        val toIndex = TopLevel.tabs.indexOf(to)
+        return when {
+            toIndex > fromIndex -> 1
+            toIndex < fromIndex -> -1
+            else -> 0
+        }
+    }
 
     /**
      * 这一侧当前露在最上面的那个 Key；认不出来就是 null。
@@ -76,22 +93,33 @@ object TrackrTransitions {
         return TopLevel.tabs.firstOrNull { it.toString() == name }
     }
 
-    /** 页签切换：淡入淡出，叠一点点放大 / 缩小，避免纯淡入看着发闷 */
-    private fun tabFade(): ContentTransform =
-        (fadeIn(animationSpec = tween(FADE_MILLIS)) +
-            scaleIn(initialScale = 0.98f, animationSpec = tween(FADE_MILLIS))) togetherWith
-            (fadeOut(animationSpec = tween(FADE_MILLIS)) +
-                scaleOut(targetScale = 0.98f, animationSpec = tween(FADE_MILLIS)))
+    /**
+     * 页签切换：整页横滑换页。
+     *
+     * 两页都走满一屏、同一个时长同一条曲线，所以两页是「贴在一起平移」的，
+     * 中间不会露出背景，也不会一快一慢错开。不加淡入淡出：翻页时两页都该是不透明的。
+     */
+    private fun tabSlide(from: ScreenKey, to: ScreenKey): ContentTransform {
+        val spec = tween<IntOffset>(SLIDE_MILLIS, easing = slideEasing)
+        // 往右翻：新页从右侧进来（+width），旧页向左侧退出（-width）；往左翻反过来
+        val sign = if (tabSlideDirection(from, to) >= 0) 1 else -1
+        return slideInHorizontally(animationSpec = spec) { fullWidth -> sign * fullWidth } togetherWith
+            slideOutHorizontally(animationSpec = spec) { fullWidth -> -sign * fullWidth }
+    }
 
-    private fun pushSlide(): ContentTransform =
-        (slideInHorizontally(initialOffsetX = { it }, animationSpec = tween(SLIDE_MILLIS)) +
-            fadeIn(animationSpec = tween(SLIDE_MILLIS))) togetherWith
-            (slideOutHorizontally(targetOffsetX = { -it / 3 }, animationSpec = tween(SLIDE_MILLIS)) +
-                fadeOut(animationSpec = tween(SLIDE_MILLIS)))
+    private fun pushSlide(): ContentTransform {
+        val spec = tween<IntOffset>(SLIDE_MILLIS, easing = slideEasing)
+        return (slideInHorizontally(animationSpec = spec) { it } +
+            fadeIn(animationSpec = tween(SLIDE_MILLIS, easing = slideEasing))) togetherWith
+            (slideOutHorizontally(animationSpec = spec) { -it / 3 } +
+                fadeOut(animationSpec = tween(SLIDE_MILLIS, easing = slideEasing)))
+    }
 
-    private fun popSlide(): ContentTransform =
-        (slideInHorizontally(initialOffsetX = { -it / 3 }, animationSpec = tween(SLIDE_MILLIS)) +
-            fadeIn(animationSpec = tween(SLIDE_MILLIS))) togetherWith
-            (slideOutHorizontally(targetOffsetX = { it }, animationSpec = tween(SLIDE_MILLIS)) +
-                fadeOut(animationSpec = tween(SLIDE_MILLIS)))
+    private fun popSlide(): ContentTransform {
+        val spec = tween<IntOffset>(SLIDE_MILLIS, easing = slideEasing)
+        return (slideInHorizontally(animationSpec = spec) { -it / 3 } +
+            fadeIn(animationSpec = tween(SLIDE_MILLIS, easing = slideEasing))) togetherWith
+            (slideOutHorizontally(animationSpec = spec) { it } +
+                fadeOut(animationSpec = tween(SLIDE_MILLIS, easing = slideEasing)))
+    }
 }

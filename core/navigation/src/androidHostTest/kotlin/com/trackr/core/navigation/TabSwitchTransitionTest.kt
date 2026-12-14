@@ -7,7 +7,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -15,10 +17,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * 真实 NavDisplay 下切页签，转场必须走淡入淡出（[TrackrTransitions.isTabSwitch] 要能认出页签）。
+ * 真 NavDisplay 下切页签，必须认出是哪两个页签、并且方向跟着底栏顺序走。
  *
- * 这条是回归测试：`contentKey` 是字符串 `"$key:${key::class}"` 而不是 NavKey，
- * 早先用 `as? NavKey` 判断，永远认不出页签，页签切换一直在横向滑动。
+ * 这是回归测试：`contentKey` 是字符串 `"$key:${key::class}"` 而不是 NavKey，
+ * 早先用 `as? NavKey` 判断，永远认不出页签（那段判断等于没写）。
  */
 @RunWith(RobolectricTestRunner::class)
 class TabSwitchTransitionTest {
@@ -26,7 +28,13 @@ class TabSwitchTransitionTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    private val tabSwitches = mutableListOf<String>()
+    /** 记录每次转场：(from, to, 滑动方向) */
+    private val transitions = mutableListOf<Triple<ScreenKey?, ScreenKey?, Int>>()
+
+    private fun topKeyOf(scene: Scene<NavKey>): ScreenKey? {
+        val contentKey = scene.entries.lastOrNull()?.contentKey as? String ?: return null
+        return TopLevel.tabs.firstOrNull { it.toString() == contentKey.substringBefore(':') }
+    }
 
     @Composable
     private fun Host(onReady: (Navigator) -> Unit) {
@@ -37,38 +45,47 @@ class TabSwitchTransitionTest {
             entries = state.toDecoratedEntries(startUnderneath = true) { key -> NavEntry(key) { Text("page") } },
             onBack = { nav.back() },
             transitionSpec = {
-                if (TrackrTransitions.run { isTabSwitch() }) {
-                    tabSwitches += "${initialState.entries.lastOrNull()?.contentKey} -> " +
-                        "${targetState.entries.lastOrNull()?.contentKey}"
-                }
+                val from = topKeyOf(initialState)
+                val to = topKeyOf(targetState)
+                transitions += Triple(from, to, TrackrTransitions.tabSlideDirection(from, to))
                 TrackrTransitions.push.invoke(this)
             },
         )
     }
 
     @Test
-    fun switchingTabs_isDetectedAsTabSwitch() {
+    fun switchingTabs_slidesTowardsTheClickedTab() {
         var nav: Navigator? = null
         composeTestRule.setContent { Host { nav = it } }
         composeTestRule.waitForIdle()
 
+        // 首页 → 定时（在右边）→ 设置（再往右）→ 首页（回到最左）
         composeTestRule.runOnUiThread { nav?.selectTab(ScreenKey.Reminders) }
         composeTestRule.waitForIdle()
         composeTestRule.runOnUiThread { nav?.selectTab(ScreenKey.More) }
         composeTestRule.waitForIdle()
         composeTestRule.runOnUiThread { nav?.selectTab(ScreenKey.Home) }
         composeTestRule.waitForIdle()
+        // 再往左翻回去，验证反向是 -1（切过去再切回来看着要对称）
+        composeTestRule.runOnUiThread { nav?.selectTab(ScreenKey.Reminders) }
+        composeTestRule.waitForIdle()
 
-        println("TAB SWITCHES: $tabSwitches")
-        assertTrue(
-            "底栏切页签必须被识别成页签切换（否则会走横向滑动），实际识别到：$tabSwitches",
-            tabSwitches.isNotEmpty()
-        )
+        // 首次组合也会走一次转场（from == to），那不是切换，剔掉
+        val real = transitions.filter { (from, to, _) -> from != to }
+        println("TRANSITIONS: $real")
+        assertTrue("页签切换必须被识别出来：$real", real.isNotEmpty())
+
+        real.forEach { (from, to, direction) ->
+            assertTrue("$from → $to 应该是页签切换", from in TopLevel.tabs && to in TopLevel.tabs)
+            val expected = if (TopLevel.tabs.indexOf(to!!) > TopLevel.tabs.indexOf(from!!)) 1 else -1
+            assertEquals("$from → $to 的滑动方向", expected, direction)
+        }
     }
-    /** 进子页不是页签切换（要走横向滑动）；从页签点进线路详情就是这样 */
+
+    /** 进子页不是页签切换（走进出栈滑动），不该被算成页签方向 */
     @Test
-    fun enteringChildPage_isNotTabSwitch() {
-        val switches = mutableListOf<String>()
+    fun enteringChildPage_isNotTabSlide() {
+        val directions = mutableListOf<Int>()
         var nav: Navigator? = null
         composeTestRule.setContent {
             val state = rememberNavigationState()
@@ -78,10 +95,10 @@ class TabSwitchTransitionTest {
                 entries = state.toDecoratedEntries(startUnderneath = true) { key -> NavEntry(key) { Text("p") } },
                 onBack = { navRef.back() },
                 transitionSpec = {
-                    if (TrackrTransitions.run { isTabSwitch() }) {
-                        switches += "${'$'}{initialState.entries.lastOrNull()?.contentKey} -> " +
-                            "${'$'}{targetState.entries.lastOrNull()?.contentKey}"
-                    }
+                    directions += TrackrTransitions.tabSlideDirection(
+                        topKeyOf(initialState),
+                        topKeyOf(targetState)
+                    )
                     TrackrTransitions.push.invoke(this)
                 },
             )
@@ -93,7 +110,7 @@ class TabSwitchTransitionTest {
         }
         composeTestRule.waitForIdle()
 
-        println("CHILD SWITCHES: $switches")
-        assertTrue("进线路详情不该被当成页签切换：$switches", switches.isEmpty())
+        println("CHILD DIRECTIONS: $directions")
+        assertTrue("进线路详情不该被当成页签切换：$directions", directions.all { it == 0 })
     }
 }
