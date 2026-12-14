@@ -30,7 +30,15 @@ data class AboutUiState(
     val versionName: String = "",
     val canCheckUpdates: Boolean = false,
     val showLiveUpdateNote: Boolean = false,
-    val update: AboutUpdateUiState = AboutUpdateUiState.Idle
+    val update: AboutUpdateUiState = AboutUpdateUiState.Idle,
+    /**
+     * 结果弹窗是不是开着。
+     *
+     * 和 [update] 分开：弹窗关掉之后 [update] 要留住（那一行右边还得显示「有新版本」），
+     * 只是不再弹。早先的做法是关窗就把 [update] 重置成 Idle，结果检测完一关窗，
+     * 右边的状态文案也跟着没了，看着像没检测过。
+     */
+    val updateDialogVisible: Boolean = false
 )
 
 sealed interface AboutEvent {
@@ -84,23 +92,26 @@ class AboutViewModel(
             )
 
             setUpdate(
-                when (result) {
+                update = when (result) {
                     is UpdateCheckResult.HasUpdate ->
                         AboutUpdateUiState.HasUpdate(result.updateInfo)
                     is UpdateCheckResult.UpToDate ->
                         AboutUpdateUiState.UpToDate(result.currentVersionName)
                     is UpdateCheckResult.Error ->
                         AboutUpdateUiState.Error(result.message)
-                }
+                },
+                // 有结果就弹一次；关掉之后状态留在行上
+                showDialog = true
             )
         }
     }
 
+    /** 只关窗，保留检测结果：那一行右边要继续显示「有新版本 / 已是最新」 */
     fun dismissUpdateDialog() {
-        setUpdate(AboutUpdateUiState.Idle)
+        _uiState.update { it.copy(updateDialogVisible = false) }
     }
 
-    private fun setUpdate(update: AboutUpdateUiState) {
-        _uiState.update { it.copy(update = update) }
+    private fun setUpdate(update: AboutUpdateUiState, showDialog: Boolean = false) {
+        _uiState.update { it.copy(update = update, updateDialogVisible = showDialog) }
     }
 }

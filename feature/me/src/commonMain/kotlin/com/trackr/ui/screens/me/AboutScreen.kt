@@ -223,6 +223,8 @@ fun AboutScreen(
 
     UpdateDialogs(
         update = state.update,
+        // 关掉之后 state.update 还在（行上要继续显示结果），只有这个标记决定弹不弹
+        visible = state.updateDialogVisible,
         onRetry = { onEvent(AboutEvent.CheckForUpdates) },
         onDismiss = { onEvent(AboutEvent.DismissUpdateDialog) }
     )
@@ -263,20 +265,31 @@ private fun UpdateRow(state: AboutUiState, onClick: () -> Unit) {
         dropdown = true,
         value = value,
         valueColor = valueColor,
+        // 检查中也走值胶囊（只是把文字换成转圈），不再整块换掉右侧内容：
+        // 换掉的话胶囊会突然消失、变成一行飘着的字，检查完又变回来，跳一下
         trailing = if (checking) {
             {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(MeRes.string.me_about_checking),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                Surface(
+                    shape = TrackrShape.pill,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(14.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(MeRes.string.me_about_checking),
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
         } else {
@@ -375,9 +388,11 @@ private fun TextBlock(title: String, body: String) {
 @Composable
 private fun UpdateDialogs(
     update: AboutUpdateUiState,
+    visible: Boolean,
     onRetry: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    if (!visible) return
     when (update) {
         is AboutUpdateUiState.HasUpdate -> AlertDialog(
             onDismissRequest = onDismiss,
