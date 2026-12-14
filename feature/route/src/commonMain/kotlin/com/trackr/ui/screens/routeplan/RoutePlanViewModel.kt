@@ -39,8 +39,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import com.trackr.ui.screens.routeplan.map.metroColorQueriesOf
-import com.trackr.ui.screens.routeplan.map.matchMetroColor
 
 /**
  * 路线规划 ViewModel（第 17 步从 `FavoritesGroupViewModel` 拆出）：
@@ -166,59 +164,6 @@ class RoutePlanViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, TabsPart())
 
-    /**
-     * 选中方案里「第几程 → 地铁线路标志色」。
-     *
-     * 高德公交接口不返回线路色，所以算完路线后另外按地铁段的上车站名去数据源查一次
-     * （车来了 / 掌上公交的站点详情带 `metros[].color`）。查不到就空着，地图退回主题色。
-     * 只对**地铁段**染色，公交段仍走主题色。
-     */
-    private val _metroColors = MutableStateFlow<Map<Int, Int>>(emptyMap())
-
-    init {
-        // 选中方案一变（或换了标签）就去补地铁色。协程里串行查，站名相同的只查一次
-        viewModelScope.launch {
-            combine(tabsPart, selectedTab) { tabs, index -> tabs.schemes.getOrNull(index) }
-                .distinctUntilChanged()
-                .collectLatest { scheme ->
-                    if (scheme == null) {
-                        _metroColors.value = emptyMap()
-                        return@collectLatest
-                    }
-                    _metroColors.value = loadMetroColors(scheme, currentCity.value)
-                }
-        }
-    }
-
-    /**
-     * 查一个方案里各地铁段的线路色。
-     *
-     * 按**上车站名**去查这一站的详情，再从返回的地铁线里挑出这一程用的那条。
-     * 任何一个站查失败都只是少一段颜色，不影响方案本身——所以整体 runCatching，不抛。
-     */
-    private suspend fun loadMetroColors(
-        scheme: AmapTransitSchemeResult,
-        city: TransitCity
-    ): Map<Int, Int> {
-        val queries = metroColorQueriesOf(scheme)
-        if (queries.isEmpty()) return emptyMap()
-        // 同一个上车站可能被多程用到，只查一次
-        val byStop = queries.groupBy { it.stopName }
-        val colors = mutableMapOf<Int, Int>()
-        for ((stopName, legs) in byStop) {
-            val stops = runCatching {
-                realtime.getStopDetail(city = city, stopName = stopName).getOrNull()
-            }.getOrNull().orEmpty()
-            // 同名站台可能有多个，把它们的 metroTransfers 合起来一起找
-            val transfers = stops.flatMap { it.metroTransfers }
-            if (transfers.isEmpty()) continue
-            legs.forEach { query ->
-                matchMetroColor(transfers, query.lineName)?.let { colors[query.legIndex] = it }
-            }
-        }
-        return colors
-    }
-
     private val _userMessages = MutableStateFlow<List<RoutePlanMessage>>(emptyList())
 
     /** 一次性提示：页面显示第一条，显示完发 [RoutePlanEvent.MessageShown] */
@@ -271,9 +216,8 @@ class RoutePlanViewModel(
         tipsPart,
         planPart,
         mapPart,
-        favoriteGroups,
-        _metroColors
-    ) { (inputState, tipsField, tips), plan, mapState, groups, metroColors ->
+        favoriteGroups
+    ) { (inputState, tipsField, tips), plan, mapState, groups ->
         RoutePlanUiState(
             tipsField = tipsField,
             tips = tips,
@@ -287,8 +231,7 @@ class RoutePlanViewModel(
                 selectedIndex = plan.selectedTab,
                 myLocation = mapState.userLocationWgs?.let { (lat, lng) -> wgs84ToGcj02Point(lat, lng) },
                 cityCenter = cityCenterGcj02(mapState.city.cityName),
-                androidKey = mapState.androidKey,
-                metroColors = metroColors
+                androidKey = mapState.androidKey
             ),
             favoriteGroups = groups,
             showSaveDialog = plan.showSaveDialog

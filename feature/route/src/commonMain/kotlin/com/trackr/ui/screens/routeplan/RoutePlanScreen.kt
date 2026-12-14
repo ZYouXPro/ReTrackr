@@ -230,18 +230,25 @@ private fun BottomSheetCard(
         .coerceAtLeast(minHeightPx)
     val ready = handlePx > 0 && headerPx > 0 && summaryPx > 0 && contentPx > 0 && maxHeightPx > 0
 
-    // 第一次量出来（或之前就顶在最上面）时，默认全展开
-    LaunchedEffect(ready, upperPx, minHeightPx) {
+    // 「想把面板顶到最高」的请求：新结果到达 / 用户点摘要时置位。
+    // 不能直接写 heightPx = upperPx —— 新方案到的那一帧，正文还没量出新高度，
+    // upperPx 还是旧方案的（常常更小）。所以先记下这个意图，等高度量准了再执行。
+    var expandRequest by remember { mutableStateOf(0) }
+
+    // 第一次量出来时默认全展开；之后只在「有展开请求」时顶到最高，
+    // 用户手动停在别的高度就不打扰。
+    LaunchedEffect(ready, upperPx, minHeightPx, expandRequest) {
         if (!ready) return@LaunchedEffect
         heightPx = when {
             heightPx == 0 -> upperPx
+            expandRequest > 0 -> upperPx
             heightPx >= upperPx - 2 -> upperPx
             else -> heightPx.coerceIn(minHeightPx, upperPx)
         }
     }
 
     // 搜索出结果（换了新的方案列表）时，面板重新完全展开：
-    // 用户刚点了搜索，注意力就在结果上，这时候面板还缩在下面等于没有结果。
+    // 用户刚点了搜索，注意力就在结果上，这时候面板还缩在下面等于没结果。
     // 用「方案列表的实例」判断新结果——同一个列表重排（轮询刷新）不该把面板弹回去。
     val resultTabs = state.schemeTabs
     var lastTabs by remember { mutableStateOf<List<SchemeTabUi>?>(null) }
@@ -252,9 +259,8 @@ private fun BottomSheetCard(
         }
         if (resultTabs !== lastTabs) {
             lastTabs = resultTabs
-            // 等一帧让新方案的正文量完高度，再把面板顶到最高
-            withFrameNanos { }
-            if (ready) heightPx = upperPx
+            // 置位后由上面那个 LaunchedEffect 在高度量准时执行，不在这里抢时序
+            expandRequest++
             revealBottomBar()
         }
     }
@@ -381,7 +387,7 @@ private fun BottomSheetCard(
                             navBarPadding = navBarPadding,
                             dragModifier = dragModifier,
                             onClick = {
-                                heightPx = upperPx
+                                expandRequest++
                                 revealBottomBar()
                             },
                             modifier = Modifier
