@@ -91,7 +91,7 @@ class SearchScreenTest {
         composeTestRule.onNodeWithText("常用搜索推荐").assertDoesNotExist()
         composeTestRule.onNodeWithText("快速公交").assertDoesNotExist()
         composeTestRule.onNodeWithText("双引擎", substring = true).assertDoesNotExist()
-        composeTestRule.onNodeWithText("搜索 上海 公交线路或车站").assertExists()
+        composeTestRule.onNodeWithText("上海 公交线路或车站").assertExists()
     }
 
     @Test

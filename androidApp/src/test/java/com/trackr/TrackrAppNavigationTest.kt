@@ -453,7 +453,7 @@ class TrackrAppNavigationTest {
         openSearch()
 
         searchField().assert(hasText("49").not())
-        composeTestRule.onNodeWithText("搜索 上海 公交线路或车站").assertExists()
+        composeTestRule.onNodeWithText("上海 公交线路或车站").assertExists()
     }
 
     private companion object {
