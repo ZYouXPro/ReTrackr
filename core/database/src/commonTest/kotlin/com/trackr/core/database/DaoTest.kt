@@ -20,7 +20,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** 各 DAO 在内存库上的读写（Android 主机测试 + iOS 模拟器） */
+/** 各 DAO 在内存库上的读写（Android 主机测试） */
 class DaoTest : PlatformDatabaseTest() {
 
     private lateinit var db: TrackrDatabase

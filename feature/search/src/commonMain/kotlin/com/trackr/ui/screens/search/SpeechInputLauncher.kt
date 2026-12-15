@@ -8,7 +8,6 @@ import com.trackr.core.domain.platform.SpeechInput
  *
  * Android：系统语音输入 `RecognizerIntent`，不要录音权限（录音的是系统的识别界面）。
  * 这台手机没有语音识别服务时返回 null：页面不显示话筒。
- * iOS：还没做（第 36 步 `SFSpeechRecognizer`），返回 null。
  */
 @Composable
 expect fun rememberSpeechInput(): SpeechInput?

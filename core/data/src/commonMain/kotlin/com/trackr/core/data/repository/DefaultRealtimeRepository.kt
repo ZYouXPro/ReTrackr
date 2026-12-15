@@ -42,7 +42,7 @@ import kotlinx.coroutines.withContext
 import kotlin.concurrent.Volatile
 
 /**
- * 系统自带的逆地理（Android：`android.location.Geocoder`；iOS 暂无）。
+ * 系统自带的逆地理（Android：`android.location.Geocoder`）。
  * 数据源的逆地理拿不到城市时才用它兜底。
  */
 fun interface PlatformGeocoder {

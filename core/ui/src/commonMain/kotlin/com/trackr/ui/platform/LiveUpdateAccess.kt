@@ -4,7 +4,7 @@ package com.trackr.ui.platform
  * 「我的」页「实时活动通知」那一行要的系统状态（第 25 步；原来叫「状态栏胶囊」）。
  *
  * Android 实现在 `:androidApp` 的 PlatformBridgeModule，转调原来的厂商适配对象（实时活动、小米焦点通知、OPPO 流体云），
- * 判断和跳转分支和第 17 步的「更多」页一样；iOS 不绑定（没有这一行）。
+ * 判断和跳转分支和第 17 步的「更多」页一样。
  */
 interface LiveUpdateAccess {
 

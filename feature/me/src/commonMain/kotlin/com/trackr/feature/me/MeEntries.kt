@@ -35,7 +35,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /**
- * 「设置」页签的导航 entry（第 25 步：页面都在 commonMain，Android 和 iOS 同一份）：
+ * 「设置」页签的导航 entry（第 25 步：页面都在 commonMain）：
  * 我的（根页）、定时提醒编辑、高德 Key、关于。
  */
 fun EntryProviderScope<NavKey>.meEntries(navigator: TrackrNavigator) {

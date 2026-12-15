@@ -13,7 +13,7 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.core.parameter.parametersOf
 import org.koin.dsl.module
 
-/** 线路详情页的导航入口（`:composeApp` 组装）。第 20 步页面重写进 commonMain，Android / iOS 共用 */
+/** 线路详情页的导航入口（`:composeApp` 组装）。第 20 步页面重写进 commonMain */
 fun EntryProviderScope<NavKey>.lineEntries(navigator: TrackrNavigator) {
     entry<ScreenKey.LineDetail> { key ->
         val detailViewModel: LineDetailViewModel = koinViewModel(

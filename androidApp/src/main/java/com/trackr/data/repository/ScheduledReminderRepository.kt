@@ -8,7 +8,7 @@ import com.trackr.data.local.SharedPrefsReminderStore
 import com.trackr.util.ReminderAlarmScheduler
 import kotlinx.coroutines.*
 
-/** Android keeps its legacy storage constructor; persistence is shared with iOS. */
+/** Android keeps its legacy storage constructor; persistence is handled by the shared default implementation. */
 class ScheduledReminderRepository(
     store: ReminderStore,
     alarms: ReminderAlarms,

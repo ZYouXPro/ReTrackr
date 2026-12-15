@@ -5,7 +5,7 @@ package com.trackr.core.domain.platform
  * 要用的平台能力都经这里的接口注入，实现留在 `:androidApp` 或对应 feature 的 androidMain。
  */
 
-/** 把高德 Android Key 注入 SDK（Android：`AmapSdkManager.applyApiKey`；iOS 第 38 步） */
+/** 把高德 Android Key 注入 SDK（`AmapSdkManager.applyApiKey`） */
 fun interface AmapSdkKeyApplier {
     fun apply(customKey: String?)
 }

@@ -27,7 +27,7 @@ data class RouteMapState(
     val metroColors: Map<Int, Int> = emptyMap()
 )
 
-/** 这个平台有没有地图实现：Android 有（高德 SDK）；iOS 第 38 步之前没有（Q15、Q18） */
+/** 这个平台有没有地图实现（Q15、Q18） */
 expect val isRouteMapSupported: Boolean
 
 /** 测试和平台实现共用的「不画地图」底色区的 testTag */
@@ -36,7 +36,7 @@ const val ROUTE_PLAN_NO_MAP_TAG = "route_plan_no_map"
 /**
  * 规划页的全屏地图（含回到定位按钮、底图加载失败浮层）。
  * Android：高德 3D 地图（`AndroidView`，实例由 Activity 级 `AmapMapSession` 托管，随 Activity 暂停 / 恢复）；
- * 地图建不出来时只画底色区。iOS：第 38 步接高德 iOS SDK，之前只画底色区。
+ * 地图建不出来时只画底色区。
  *
  * @param bottomInset 底部方案面板的实时高度；回到定位按钮贴着它的上沿，跟着面板一起上下移动
  */

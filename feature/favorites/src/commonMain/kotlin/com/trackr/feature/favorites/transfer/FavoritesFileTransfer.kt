@@ -8,7 +8,7 @@ import kotlin.time.Instant
 
 /**
  * 收藏的导入 / 导出要落在「系统的文件选择器」上，而那是各平台自己的东西
- * （Android：SAF `ACTION_CREATE_DOCUMENT` / `ACTION_OPEN_DOCUMENT`；iOS：`UIDocumentPickerViewController`），
+ * （Android：SAF `ACTION_CREATE_DOCUMENT` / `ACTION_OPEN_DOCUMENT`），
  * 并且 Android 拿结果必须挂在 Activity 上，所以这里按页面 `remember` 一个平台实现，和搜索页的语音输入同一套做法。
  *
  * 页面只负责「拿到 / 给出文本」：编码解码和合并都在 [FavoritesArchiveCodec] / [FavoritesArchiveMerger]。

@@ -203,19 +203,19 @@ val (wgsLat, wgsLng) = inboundLatLng(item.optDouble("lat"), item.optDouble("lon"
 
 `TransitProviderCoordinator.getNearbyStops()` 会在返回前按本地 `distanceMeters` 重排一次——上游是按它收到的网格坐标排的，网格边界上相邻站点可能被排反。
 
-### 4.3 KMP 跨平台（Android + iOS）
+### 4.3 KMP 模块约定（Android）
 - `:core:network` 和 `:core:data` 均为 KMP 模块，`commonMain` **禁止引入 `java.*` 和 `android.*`**。
 - 优先继承 `BaseTransitApiClient`，复用以下基础设施：
-  - `createTrackrHttpClient()`：统一 Ktor 客户端（Android OkHttp / iOS Darwin，总超时 20 秒，不打 URL 日志）。
+  - `createTrackrHttpClient()`：统一 Ktor 客户端（OkHttp，总超时 20 秒，不打 URL 日志）。
   - `executeHttpCall()` / `executeJson()`：自动通过 `NetworkErrors.sanitize()` 剔除异常中的 query 参数，防止泄露 token/key。
   - `com.trackr.core.network.json.JSONObject` / `JSONArray`：跨平台只读 JSON 解析器。
   - `SingleFlightCache`：并发合并与短 TTL 缓存（需注入 `MonotonicClock` 以便单测控制时间）。
   - `ServiceHours` / `TimetableRules`：首末班状态判断与时刻表通用规则。
-- 若上游需要平台特定能力（如原生加解密 `ChelaileCipher`、原始 TCP Socket `LenzSocket`），在 `commonMain` 声明 `expect`，并同时提供 `androidMain` 与 `iosMain` 的 `actual` 实现。
+- 若上游需要平台特定能力（如原生加解密 `ChelaileCipher`、原始 TCP Socket `LenzSocket`），在 `commonMain` 声明 `expect`，并在 `androidMain` 提供 `actual` 实现。
 
 ### 4.4 网络安全与明文 HTTP 白名单
 - 工程默认禁止明文 HTTP（`androidApp/src/main/res/xml/network_security_config.xml` 中 `cleartextTrafficPermitted="false"`）。
-- 上游接口应优先使用 HTTPS；若确实只有明文 HTTP，需在 `network_security_config.xml` 仅针对对应域名或 IP 放开白名单，并在 iOS 侧同步检查 ATS（`NSAppTransportSecurity`）配置。
+- 上游接口应优先使用 HTTPS；若确实只有明文 HTTP，需在 `network_security_config.xml` 仅针对对应域名或 IP 放开白名单。
 
 ---
 
@@ -235,7 +235,7 @@ val (wgsLat, wgsLng) = inboundLatLng(item.optDouble("lat"), item.optDouble("lon"
   - 定义协议前缀常量、ID 构造与解析函数、判定函数 `isXxxId(id)`。
 - [ ] `core/network/src/commonMain/kotlin/com/trackr/core/network/remote/<name>/XxxApiClient.kt`
   - 继承 `BaseTransitApiClient`，封装 HTTP/Socket 请求、坐标系转换、JSON 解析和模型映射。
-  - 若需要平台 `expect`/`actual`，在 `androidMain` 与 `iosMain` 同时实现。
+  - 若需要平台 `expect`/`actual`，在 `androidMain` 提供实现。
 - [ ] `core/network/src/commonMain/kotlin/com/trackr/core/network/provider/<name>/XxxTransitProvider.kt`
   - 继承 `BaseTransitProvider`，实现 `sourceType`、`ownsId`、`loadSupportedCities` 及各查询方法，覆写必要的能力声明。
 - [ ] `core/network/src/commonMain/kotlin/com/trackr/core/network/provider/chelaile/ChelaileTransitProvider.kt`
@@ -271,14 +271,11 @@ val (wgsLat, wgsLng) = inboundLatLng(item.optDouble("lat"), item.optDouble("lon"
 - [ ] `feature/me/src/commonMain/kotlin/com/trackr/ui/screens/me/MeScreen.kt`
   - 「设置 → 数据来源」直接使用 `EngineMode.entries`，一般无需改页面，但需同步更新 `MeViewModelTest` 中对 `EngineMode.entries` 的断言。
 
-### Step 6：DI 装配与平台配置（Android + iOS）
+### Step 6：DI 装配与平台配置（Android）
 - [ ] Android：`androidApp/src/main/java/com/trackr/di/AppModule.kt`
   - 注册 `single { XxxApiClient(get()) }`、`single { XxxTransitProvider(get()) }`，并注入到 `TransitProviderCoordinator`。
-- [ ] iOS：`composeApp/src/iosMain/kotlin/com/trackr/app/di/IosAppRuntime.kt`
-  - 在 `TransitProviderCoordinator(...)` 构造处同步装配 `XxxTransitProvider(XxxApiClient(http))`。
 - [ ] 网络安全（如上游存在明文 HTTP）：
   - `androidApp/src/main/res/xml/network_security_config.xml` 添加最小范围域名/IP 白名单。
-  - iOS 对应 `Info.plist` 配置 ATS 例外（如需要）。
 
 ---
 
@@ -305,9 +302,4 @@ val (wgsLat, wgsLng) = inboundLatLng(item.optDouble("lat"), item.optDouble("lon"
 
 # 2. 全量单元测试（含 DI 校验与 Feature 单测）
 ./gradlew test
-
-# 3. iOS 侧 KMP 编译与链接检查（防止 commonMain 误用 JVM/Android API 或漏改 IosAppRuntime）
-./gradlew :core:network:compileKotlinIosSimulatorArm64 \
-          :core:data:compileKotlinIosSimulatorArm64 \
-          :composeApp:compileKotlinIosSimulatorArm64
 ```

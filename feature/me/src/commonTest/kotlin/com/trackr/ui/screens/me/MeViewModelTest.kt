@@ -80,7 +80,7 @@ class MeViewModelTest {
 
     @Test
     fun exportBoardingTrace_rowOnlyWhenPlatformHasLog_andTellsUserWhenEmpty() = runTest(main.dispatcher) {
-        // 平台没有判定记录（iOS）：不显示那一行
+        // 平台没有判定记录：不显示那一行
         assertFalse(createViewModel().uiState.value.canExportBoardingTrace)
 
         val trace = FakeBoardingTraceLog(shareResult = false)
@@ -371,10 +371,10 @@ class MeViewModelTest {
         testScheduler.advanceUntilIdle()
         assertNull(viewModel.uiState.value.liveUpdate)
 
-        // iOS：没有这项
-        val ios = createViewModel(liveUpdateAccess = null)
+        // 没有实时活动通知能力时
+        val withoutLiveUpdate = createViewModel(liveUpdateAccess = null)
         testScheduler.advanceUntilIdle()
-        assertNull(ios.uiState.value.liveUpdate)
+        assertNull(withoutLiveUpdate.uiState.value.liveUpdate)
     }
 
     @Test

@@ -268,11 +268,11 @@ val useCustomLayout = Build.VERSION.SDK_INT < 36 && liveNotificationEnabledProvi
 | `core/data/…/local/NewStores.kt`、`LocalStores.kt`、`androidApp/…/local/SharedPrefsStores.kt` | 同一个键，三处（和 `showTransitCodeButton` 同构） |
 | `core/testing` | `FakeSettingsRepository` 补字段 |
 | `feature/me` `MeViewModel` / `MeScreen` | `MeUiState` 加两项：`showTrackingChip`、`trackingChipStatus`（`Unsupported` / `NotGranted` / `On` / `Off`），新增 `MeEvent.SetShowTrackingChip`、`MeEvent.OpenOverlayPermission` |
-| `core/ui` | 新增 `TrackingChipAccess` 接口（`status()` / `openPermissionSettings()`），照 `LiveUpdateAccess` 的形态，iOS 不绑（`null` → 那一行不显示） |
+| `core/ui` | 新增 `TrackingChipAccess` 接口（`status()` / `openPermissionSettings()`），照 `LiveUpdateAccess` 的形态，未绑定时为 `null`（那一行不显示） |
 | `feature/me/…/composeResources/values/strings.xml` | `me_tracking_chip`、`me_tracking_chip_desc`、`me_tracking_chip_grant`、`me_tracking_chip_on`、`me_tracking_chip_off` |
 | `androidApp/…/AndroidManifest.xml` | `<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />` |
 
-`SettingsRepository` 改接口要连带 iOS 侧实现，注意别只改 Android。
+`SettingsRepository` 改接口要连带所有实现一起改，注意别只改一处。
 
 ## 10. 代码落点
 
@@ -291,7 +291,7 @@ androidApp/src/main/
     └── tracking/AppForegroundState.kt       新（ProcessLifecycleOwner 计数）
 ```
 
-`TrackingChipPrefs` 位置信息**不进 `SettingsRepository`**：这是纯 Android 的窗口状态，iOS 没有对应概念，塞进 KMP 接口只会让另一侧多一个没用的字段。
+`TrackingChipPrefs` 位置信息**不进 `SettingsRepository`**：这是纯 Android 的窗口状态，塞进 KMP 接口只会让共享接口多一个没用的字段。
 
 ## 11. 测试
 

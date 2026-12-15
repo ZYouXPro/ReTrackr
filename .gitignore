@@ -57,9 +57,3 @@ captures/
 ehthumbs.db
 Thumbs.db
 
-# Xcode local state and build products
-xcuserdata/
-*.xcuserstate
-iosApp/DerivedData/
-iosApp/Configuration/Local.xcconfig
-iosApp/Pods/

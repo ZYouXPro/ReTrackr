@@ -103,7 +103,6 @@ object SettingsKeys {
 
 /** `trackr_amap_keys` 的键，和旧 SharedPreferences `trackr_amap_keys` 同名 */
 object AmapKeyKeys {
-    val IOS = stringPreferencesKey("custom_amap_ios_key")
     val ANDROID = stringPreferencesKey("custom_amap_android_key")
     val WEB = stringPreferencesKey("custom_amap_web_key")
     val PRIVACY_CONSENT = booleanPreferencesKey("privacy_consent")
@@ -112,7 +111,7 @@ object AmapKeyKeys {
     val LEGACY_IMPORT_GEN = intPreferencesKey("legacy_import_gen")
 }
 
-/** 各平台的系统文件系统（Android / iOS 都是 FileSystem.SYSTEM） */
+/** 系统文件系统 */
 expect fun systemFileSystem(): FileSystem
 
 /**

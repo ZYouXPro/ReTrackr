@@ -1,4 +1,4 @@
-// 导航：KMP + Compose Multiplatform（Android + iosArm64 + iosSimulatorArm64），CMP 版 Navigation 3。
+// 导航：KMP + Compose Multiplatform（仅 Android），CMP 版 Navigation 3。
 // ScreenKey、NavigationState（每个页签一条返回栈）、Navigator（纯逻辑，commonTest 直接测）、
 // TrackrTransitions、TopLevel，以及注册 ScreenKey 多态序列化的 SavedStateConfiguration（重构计划 §3.2、§3.3、§3.8）；
 // 第 18 步加 DeepLinkParser / DeepLinkUris（§3.6）、BottomSheetSceneStrategy（§3.7），entry 共用一个 ResultEventBus（§3.5）。

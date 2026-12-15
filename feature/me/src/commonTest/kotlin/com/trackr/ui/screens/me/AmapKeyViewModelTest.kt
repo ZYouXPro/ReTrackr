@@ -48,16 +48,6 @@ class AmapKeyViewModelTest {
     }
 
     @Test
-    fun iosHasNoAndroidSlotOrSha1() {
-        val state = createViewModel(
-            defaults = AmapKeyDefaults(hasAndroidMapSdk = false),
-            signing = FakeAppSigningInfo(appId = "com.trackr.ios", sha1 = null)
-        ).uiState.value
-        assertFalse(state.showAndroidSlot)
-        assertNull(state.sha1)
-    }
-
-    @Test
     fun onlyWebKeyChanged_writesOnlyWebSlot() {
         val viewModel = createViewModel()
 

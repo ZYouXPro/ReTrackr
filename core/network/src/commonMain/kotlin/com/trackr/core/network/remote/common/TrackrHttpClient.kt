@@ -18,7 +18,7 @@ object NetworkTimeouts {
     const val DOWNLOAD_READ_MS = 60_000L
 }
 
-/** 平台的 HTTP 客户端：Android 用 OkHttp 引擎（连接 / 读 / 写超时设在 OkHttp 上），iOS 用 Darwin 引擎 */
+/** 平台的 HTTP 客户端：Android 用 OkHttp 引擎（连接 / 读 / 写超时设在 OkHttp 上） */
 internal expect fun platformHttpClient(configure: HttpClientConfig<*>.() -> Unit): HttpClient
 
 /**

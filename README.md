@@ -46,9 +46,9 @@
 
 ## 📖 项目简介
 
-乐追（ReTrackr）是一款实时公交到站追踪应用，以 Android 为主，iOS 版复用同一套页面（目前只出未签名包，见 [iOS 启动工程](docs/ios.md)）。它把「下一班还有几分钟」放在第一屏，围绕公交、线路、站点和换乘路线组织信息，没有开屏广告，也没有信息流。
+乐追（ReTrackr）是一款实时公交到站追踪应用，是一款 Android 应用。它把「下一班还有几分钟」放在第一屏，围绕公交、线路、站点和换乘路线组织信息，没有开屏广告，也没有信息流。
 
-应用基于 **Material Design 3 Expressive** 设计，采用 **MAD 分层架构 + Kotlin Multiplatform**：业务页面、状态和 UI 在 `commonMain`，Android / iOS 的平台能力经接口注入。数据来自「来乐数据」与「恭交数据」两个实时数据源，按城市自动选择可用通道。
+应用基于 **Material Design 3 Expressive** 设计，采用 **MAD 分层架构 + Kotlin Multiplatform**：业务页面、状态和 UI 在 `commonMain`，平台能力经接口注入。数据来自「来乐数据」与「恭交数据」两个实时数据源，按城市自动选择可用通道。
 
 ---
 
@@ -88,7 +88,7 @@
 
 ```text
 :androidApp          Android 壳：Activity、追踪服务、通知、桌面微件、定位、地图服务 Key 存储
-:composeApp          根 Composable：主题、3 个页签、长辈版单栈、NavDisplay、Koin 模块装配；iosMain 是 iOS 宿主入口和平台能力
+:composeApp          根 Composable：主题、3 个页签、长辈版单栈、NavDisplay、Koin 模块装配
 :core:designsystem   设计系统：颜色、字体、图标、通用文案
 :core:model          领域模型（纯 Kotlin）
 :core:domain         领域逻辑：到站规则、追踪状态机、坐标换算
@@ -106,7 +106,6 @@
 :feature:route       路线规划、路线详情、地图
 :feature:favorites   收藏编辑与分组排序
 :feature:me          我的、定时提醒、地图服务 Key、主题设置、关于
-iosApp/              Xcode 宿主（UIKit 薄壳）和 TrackrWidgets 扩展
 ```
 
 约定：
@@ -126,10 +125,10 @@ iosApp/              Xcode 宿主（UIKit 薄壳）和 TrackrWidgets 扩展
 | UI | Jetpack Compose、Compose Multiplatform 1.12、Material 3 Expressive |
 | 导航 | AndroidX Navigation 3（类型安全页面键、每个页签独立返回栈） |
 | 依赖注入 | Koin 4.2 |
-| 网络 | Ktor 3.6（Android 用 OkHttp 引擎，iOS 用 Darwin）、Kotlinx Serialization |
+| 网络 | Ktor 3.6（OkHttp 引擎）、Kotlinx Serialization |
 | 本地存储 | Room 2.8（SQLite）、DataStore Preferences |
 | 桌面微件 | Glance 1.2、WorkManager |
-| 地图与算路 | Android：地图 SDK（3dmap + location + search）；iOS：Web 算路，真机另接 3D Map SDK |
+| 地图与算路 | 高德地图 SDK（3dmap + location + search），Web 算路兜底 |
 | 构建 | Gradle 9.8、AGP 9.5、Version Catalogs、约定插件 |
 | 性能 | Baseline Profile、Macrobenchmark、Compose 稳定性配置 |
 | 测试 | JUnit 4、Robolectric、Turbine、Ktor MockEngine、Jacoco |
@@ -177,8 +176,6 @@ iosApp/              Xcode 宿主（UIKit 薄壳）和 TrackrWidgets 扩展
 
 传到 GitHub Release 时按 `trackr-<版本>-arm64-v8a.apk` / `trackr-<版本>-armeabi-v7a.apk` 命名，应用会按设备架构下载对应包。
 
-iOS 包（未签名，需自行重签）用 Xcode 打包，命令和限制见 [iOS 启动工程](docs/ios.md#打包-ipa)，发布资产命名 `trackr-<版本>-unsigned.ipa`。
-
 ### 重新生成 README 截图
 
 ```bash
@@ -191,7 +188,7 @@ iOS 包（未签名，需自行重签）用 Xcode 打包，命令和限制见 [i
 
 ## 🔑 高德 SDK 用法
 
-路线规划页的地图和公交算路依赖高德。这一节说明**项目里怎么用**，以及**自己构建时怎么配 Key**。以下都是 Android 的做法；iOS 另有独立的 iOS Key 槽和配置方式，见 [iOS 启动工程](docs/ios.md#本机-key-与签名)。
+路线规划页的地图和公交算路依赖高德。这一节说明**项目里怎么用**，以及**自己构建时怎么配 Key**。下面说明 Android 的配置方式。
 
 ### 用到了哪些能力
 
@@ -311,12 +308,6 @@ AMAP_WEB_KEY=你的 Web 服务 Key
 - **算路提示额度不足**：Web 服务 Key 的个人开发者配额较低（约 3 QPS），把应用内配置换成自己的 Key。
 - **自己编译后地图不出图**：debug 签名和发布签名不同，需要把当前构建的 SHA-1 也加进同一个 Key，或单独注册。
 - **16 KB 页设备上地图加载失败**：确认依赖是 `11.2.100` 及以上。
-
----
-
-## iOS 开发
-
-已提供复用现有 CMP 页面的 Xcode 宿主，打开 `iosApp/Trackr.xcodeproj` 的 Trackr scheme 即可构建。模拟器运行、存储说明和当前能力范围见 [iOS 启动工程](docs/ios.md)。
 
 ---
 

@@ -23,7 +23,7 @@ sealed interface AboutUpdateUiState {
 }
 
 /**
- * @param canCheckUpdates 有没有应用内「检查更新」：只有 Android 有（§2.9，iOS 走 App Store）
+ * @param canCheckUpdates 有没有应用内「检查更新」（§2.9）
  * @param showLiveUpdateNote 显示「实时通知支持哪些系统」那段说明（只对 Android 有意义，跟 [canCheckUpdates] 同一个平台条件）
  */
 data class AboutUiState(
@@ -53,7 +53,7 @@ sealed interface AboutEvent {
 const val PROJECT_URL: String = "https://github.com/5151561/Trackr"
 
 /**
- * @param updateChecker 应用内更新检查；平台没有（iOS）时为 null，页面不显示「检查更新」
+ * @param updateChecker 应用内更新检查；为 null 时页面不显示「检查更新」
  * @param versionProvider 当前安装包的版本号（code to name）；Koin 里由 `AppVersionInfo` 给出
  *   （Android：androidApp 的 `androidAppVersion(context)`，即原 `getDefaultAppVersion`）
  */

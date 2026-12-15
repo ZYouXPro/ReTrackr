@@ -1,6 +1,6 @@
-// 业务通用组件：KMP + Compose Multiplatform（Android + iosArm64 + iosSimulatorArm64）。
+// 业务通用组件：KMP + Compose Multiplatform（仅 Android）。
 // 被两个以上 feature 用的东西放这里（重构计划 §2.2）：组件和轮询协调器等纯逻辑都在 commonMain；
-// androidMain / iosMain 只放平台实现（剪贴板），androidMain 另有 LiveUpdateSettings 接口。
+// androidMain 只放平台实现（剪贴板）和 LiveUpdateSettings 接口。
 plugins {
     alias(libs.plugins.trackr.kmp.library)
     alias(libs.plugins.trackr.kmp.compose)

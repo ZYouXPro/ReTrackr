@@ -80,7 +80,6 @@ import com.trackr.feature.me.resources.reminders_empty_title
 import com.trackr.feature.me.resources.reminders_exact_alarm_body
 import com.trackr.feature.me.resources.reminders_exact_alarm_title
 import com.trackr.feature.me.resources.reminders_fab_add
-import com.trackr.feature.me.resources.reminders_ios_notify_hint
 import com.trackr.feature.me.resources.reminders_next_label
 import com.trackr.feature.me.resources.reminders_next_today
 import com.trackr.feature.me.resources.reminders_next_tomorrow
@@ -263,16 +262,6 @@ fun RemindersScreen(
                     )
                 }
 
-                if (!state.supportsAutoStart) {
-                    item(key = "ios_hint", contentType = "hint") {
-                        Text(
-                            text = stringResource(MeRes.string.reminders_ios_notify_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
-                        )
-                    }
-                }
             }
         }
     }

@@ -13,7 +13,6 @@ import kotlinx.coroutines.ensureActive
  * SDK 成功但结果为空时直接返回空结果，不再用 Web 重复请求。
  *
  * 第 17 步从 `FavoritesGroupViewModel` 的内部类原样搬来；Key 每次现读 [amapKeys]（「我的 → 高德 Key」改了马上生效）。
- * iOS 用 `:core:data` 里只走 Web 的 `WebAmapRouteGateway`。
  */
 class AndroidAmapRouteGateway(
     private val amapSdkService: AmapSdkTransitService?,

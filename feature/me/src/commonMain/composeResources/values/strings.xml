@@ -43,7 +43,6 @@
     <string name="me_amap_android_key">高德 Android Key（地图）</string>
     <string name="me_amap_android_key_hint">粘贴 32 位 Android 平台 Key</string>
     <string name="me_amap_web_key_optional">高德 Web 服务 Key（可选）</string>
-    <string name="me_amap_web_key">高德 Web 服务 Key</string>
     <string name="me_amap_web_key_hint">用于云端公交算路，不绑定包名</string>
     <string name="me_title">设置</string>
     <string name="me_group_display">显示</string>
@@ -131,7 +130,6 @@
     <string name="me_live_guide_fallback">未开启也能正常追踪，只是进度只在通知栏里。</string>
     <string name="me_live_guide_go">前往开启</string>
     <string name="me_live_guide_later">暂不开启</string>
-    <string name="me_amap_ios_intro">用自己的高德账号申请 Key。「iOS 平台 Key」用于地图，需绑定下方 Bundle ID；「Web 服务 Key」用于搜地点和公交规划，两者不能混填。只有 Web Key 时也能规划路线。</string>
     <string name="me_reminder_board_tag">第 %1$s 站上车</string>
     <string name="me_reminder_watch_tag">候车</string>
     <string name="reminders_title">定时</string>
@@ -157,5 +155,4 @@
     <string name="reminders_picker_empty">还没有收藏的线路或路线，可在线路页或路线详情页点时钟图标新建。</string>
     <string name="reminders_exact_alarm_title">需要「闹钟和提醒」权限</string>
     <string name="reminders_exact_alarm_body">未开启时，到点只发通知，无法自动开始追踪。</string>
-    <string name="reminders_ios_notify_hint">到点会发送系统通知，点开通知即可进入追踪。</string>
 </resources>

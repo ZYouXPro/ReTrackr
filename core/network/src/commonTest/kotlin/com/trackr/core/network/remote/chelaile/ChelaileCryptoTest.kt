@@ -8,7 +8,7 @@ import kotlin.test.assertFailsWith
  * 车来了签名与加解密（原 :androidApp TransitUnitTest 里的 6 条，第 8 步拆出来并改成 commonTest）。
  *
  * 密文是用 `openssl enc -aes-256-ecb -K <密钥的 ASCII 十六进制> -nosalt -base64` 预先算好的固定值，
- * 不依赖 javax.crypto 加密，所以 iOS（CommonCrypto）上也能跑同一组断言。
+ * 不依赖 javax.crypto 加密，纯 Kotlin 实现也能跑同一组断言。
  * JVM 上「javax 加密 → common 解密」的往返另见 androidHostTest 的 ChelaileCryptoJvmTest。
  */
 class ChelaileCryptoTest {

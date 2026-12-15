@@ -8,10 +8,10 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlin.io.encoding.Base64
 
-/** MD5 摘要。Android：`MessageDigest`；iOS：CommonCrypto `CC_MD5` */
+/** MD5 摘要（Android：`MessageDigest`） */
 internal expect fun md5(input: ByteArray): ByteArray
 
-/** AES/ECB/PKCS5Padding 解密（密钥长度决定 AES-128/192/256）。Android：`javax.crypto`；iOS：CommonCrypto `CCCrypt` */
+/** AES/ECB/PKCS5Padding 解密（密钥长度决定 AES-128/192/256）。Android：`javax.crypto` */
 internal expect fun aesEcbPkcs5Decrypt(cipherBytes: ByteArray, key: ByteArray): ByteArray
 
 /**

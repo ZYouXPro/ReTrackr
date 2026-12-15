@@ -31,13 +31,13 @@ import kotlinx.coroutines.launch
  *
  * @param alertThresholdStops 到站前提醒：车离上车站还有几站时提醒（1–3）
  * @param remindersSubtitle 「定时提醒」那一行的副标题（最早一条开着的提醒）；没有提醒为 null
- * @param liveUpdate 实时活动通知支持没支持、开没开；平台没有这项（iOS）或实时通知关着时为 null，不显示那一行
- * @param notificationHealth 通知可靠性体检；全正常或平台没有这项（iOS）时为 null，不显示那一行
+ * @param liveUpdate 实时活动通知支持没支持、开没开；实时通知关着时为 null，不显示那一行
+ * @param notificationHealth 通知可靠性体检；全正常时为 null，不显示那一行
  * @param amapKeyStatus 「高德 Key」那一行的状态文字
  * @param versionName 「关于」那一行显示的版本号；读不到为 null
  * @param showTransitCodeButton 「乘车码」按钮显不显示：首页悬浮按钮和线路页、站点页底栏的圆钮都听它（`SettingsRepository.showTransitCodeButton`）
  * @param autoStopAfterBoarding 上车后自动结束追踪（issue #32）：单线路和一起等判出已上车就结束，路线不受影响
- * @param canExportBoardingTrace 有没有「导出上车判定记录」那一行（issue #49）：平台没有判定记录（iOS）时不显示
+ * @param canExportBoardingTrace 有没有「导出上车判定记录」那一行（issue #49）：没有判定记录时不显示
  * @param voiceAlerts 语音播报提醒（issue #52）：追踪提醒同时朗读出来
  * @param elderMode 长辈版开关（`SettingsRepository.uiMode` 是不是 Elder）
  */

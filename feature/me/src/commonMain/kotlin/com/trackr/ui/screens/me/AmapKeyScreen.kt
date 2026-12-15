@@ -53,7 +53,6 @@ import com.trackr.feature.me.resources.me_amap_android_key
 import com.trackr.feature.me.resources.me_amap_android_key_hint
 import com.trackr.feature.me.resources.me_amap_bind_title
 import com.trackr.feature.me.resources.me_amap_copy_both
-import com.trackr.feature.me.resources.me_amap_ios_intro
 import com.trackr.feature.me.resources.me_amap_intro_1
 import com.trackr.feature.me.resources.me_amap_intro_2
 import com.trackr.feature.me.resources.me_amap_intro_3
@@ -63,7 +62,6 @@ import com.trackr.feature.me.resources.me_amap_save
 import com.trackr.feature.me.resources.me_amap_sha1
 import com.trackr.feature.me.resources.me_amap_title
 import com.trackr.feature.me.resources.me_amap_unreadable
-import com.trackr.feature.me.resources.me_amap_web_key
 import com.trackr.feature.me.resources.me_amap_web_key_hint
 import com.trackr.feature.me.resources.me_amap_web_key_optional
 import com.trackr.ui.platform.plainTextClipEntry
@@ -139,10 +137,9 @@ fun AmapKeyScreen(
         ) {
             item(key = "intro") {
                 Text(
-                    text = if (state.showAndroidSlot) stringResource(MeRes.string.me_amap_intro_1) +
+                    text = stringResource(MeRes.string.me_amap_intro_1) +
                         stringResource(MeRes.string.me_amap_intro_2) +
-                        stringResource(MeRes.string.me_amap_intro_3)
-                    else stringResource(MeRes.string.me_amap_ios_intro),
+                        stringResource(MeRes.string.me_amap_intro_3),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -162,9 +159,9 @@ fun AmapKeyScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         IdentityRow(
-                            label = if (state.showAndroidSlot) stringResource(MeRes.string.me_amap_package) else "Bundle ID",
+                            label = stringResource(MeRes.string.me_amap_package),
                             value = state.appId,
-                            onCopy = { copy(state.appId, if (state.showAndroidSlot) "包名" else "Bundle ID") }
+                            onCopy = { copy(state.appId, "包名") }
                         )
                         if (state.showAndroidSlot) {
                             Spacer(modifier = Modifier.height(8.dp))
@@ -237,21 +234,6 @@ fun AmapKeyScreen(
                 }
             }
 
-            if (state.showIosSlot) item(key = "ios_key") {
-                OutlinedTextField(
-                    value = state.iosInput,
-                    onValueChange = { onEvent(AmapKeyEvent.EditIosKey(it)) },
-                    modifier = Modifier.fillMaxWidth().testTag("input_amap_ios_key"),
-                    label = { Text("iOS 地图 Key（可选）") },
-                    isError = !state.iosKeyValid,
-                    supportingText = { Text(state.iosHint, style = MaterialTheme.typography.labelSmall) },
-                    trailingIcon = { if (state.iosInput.isNotEmpty()) TextButton(onClick = { onEvent(AmapKeyEvent.EditIosKey("")) }) {
-                        Text(stringResource(Res.string.action_clear), style = MaterialTheme.typography.labelSmall)
-                    } },
-                    singleLine = true
-                )
-            }
-
             item(key = "web_key") {
                 OutlinedTextField(
                     value = state.webInput,
@@ -259,7 +241,7 @@ fun AmapKeyScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("input_amap_web_key"),
-                    label = { Text(if (state.showAndroidSlot) stringResource(MeRes.string.me_amap_web_key_optional) else stringResource(MeRes.string.me_amap_web_key)) },
+                    label = { Text(stringResource(MeRes.string.me_amap_web_key_optional)) },
                     placeholder = { Text(stringResource(MeRes.string.me_amap_web_key_hint)) },
                     isError = !state.webKeyValid,
                     supportingText = {
@@ -276,7 +258,7 @@ fun AmapKeyScreen(
                 )
             }
 
-            if (state.showIosSlot && state.privacyConsented) item(key = "revoke_privacy") {
+            if (state.privacyConsented) item(key = "revoke_privacy") {
                 TextButton(onClick = { onEvent(AmapKeyEvent.RevokePrivacy) }) { Text("撤回高德隐私授权") }
             }
             item(key = "status") {

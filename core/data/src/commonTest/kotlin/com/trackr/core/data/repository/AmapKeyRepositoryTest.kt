@@ -16,9 +16,7 @@ import kotlin.test.assertTrue
  */
 class AmapKeyRepositoryTest {
 
-    private class MemoryStore(var android: String? = null, var web: String? = null, var ios: String? = null) : AmapKeyStore {
-        override suspend fun loadIosKey() = ios
-        override suspend fun saveIosKey(key: String?) { ios = key }
+    private class MemoryStore(var android: String? = null, var web: String? = null) : AmapKeyStore {
         override suspend fun loadAndroidKey(): String? = android
         override suspend fun loadWebKey(): String? = web
         override suspend fun saveAndroidKey(key: String?) { android = key }
@@ -122,7 +120,7 @@ class AmapKeyRepositoryTest {
 
     @Test
     fun platformWithoutAndroidMapSdk_ignoresAndroidSlot() = runTest {
-        // iOS（第 38 步之前）：只看 Web Key，永远不画地图
+        // 没有高德 Android 地图 SDK 时：只看 Web Key，永远不画地图
         val noSdk = AmapKeyDefaults(androidKey = "build_and", hasAndroidMapSdk = false)
         val r = repo(MemoryStore(android = "user_and"), noSdk, this)
         assertFalse(r.hasMapKey.value)
@@ -140,30 +138,4 @@ class AmapKeyRepositoryTest {
         assertEquals("b", AmapKeyRules.effective("   ", "b"))
         assertEquals("", AmapKeyRules.effective(null, ""))
     }
-    @Test fun iosSlotIsIndependentAndSurvivesReopen() = runTest {
-        val store = MemoryStore(android = "android", web = "web")
-        val defaults = AmapKeyDefaults(hasAndroidMapSdk = false, hasIosMapSdk = true, iosKey = "built_ios")
-        val r = repo(store, defaults, this)
-        assertEquals("built_ios", r.effectiveIosKey.value)
-        assertEquals("", r.effectiveAndroidKey.value)
-        r.setIosKey(" user_ios ")
-        r.flush()
-        assertEquals("android", store.android)
-        assertEquals("web", store.web)
-        assertEquals("user_ios", repo(store, defaults, this).effectiveIosKey.value)
-        r.setIosKey(null)
-        assertEquals("built_ios", r.effectiveIosKey.value)
-        assertEquals("web", r.effectiveWebKey.value)
-        assertTrue(r.canShowMap.value)
-    }
-
-    @Test fun iosSlotNeverEnablesAndroidMapAndSimulatorDoesNotPretendToHaveSdk() {
-        val android = AmapKeyRules.status(null, null, AmapKeyDefaults(), "ios")
-        assertFalse(android.hasMapKey)
-        assertFalse(android.canShowMap)
-        val simulator = AmapKeyRules.status("android", "web", AmapKeyDefaults(hasAndroidMapSdk = false), "ios")
-        assertTrue(simulator.hasMapKey)
-        assertFalse(simulator.canShowMap)
-    }
-
 }

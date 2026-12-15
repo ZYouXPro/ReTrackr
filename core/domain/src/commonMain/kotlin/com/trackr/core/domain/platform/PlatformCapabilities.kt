@@ -13,7 +13,7 @@ import kotlin.time.TimeSource
  * 平台能力接口（重构计划 §2.1、§2.8）。
  *
  * commonMain 里的 ViewModel / 引擎只认这些接口；实现放平台层：
- * Android 在 :androidApp（以后是各模块的 androidMain），iOS 在 iosMain。
+ * Android 在 :androidApp（以后是各模块的 androidMain）。
  * 测试用 :core:testing 里的 Fake。
  *
  * 墙钟直接用标准库的 `kotlin.time.Clock`（它本身就是接口，有 `Clock.System`），这里不再重复定义；
@@ -38,7 +38,7 @@ val ProcessMonotonicClock: MonotonicClock = object : MonotonicClock {
 }
 
 /**
- * 追踪的控制入口（Android：会话写进 `TrackingRepository` 后启动前台服务；iOS：App 在前台时轮询）。
+ * 追踪的控制入口（Android：会话写进 `TrackingRepository` 后启动前台服务）。
  * 追踪状态本身只从 `TrackingRepository.sessions` 读，这里只发命令。
  *
  * 可以同时追多项（第 36 步）：[start] 只加一份，不影响其他项；带 `sessionId` 的命令只作用于那一份，
@@ -84,7 +84,7 @@ interface TrackingController {
 }
 
 /**
- * 朗读（长辈版「读给我听」，重构计划 §8.6）。Android：TextToSpeech；iOS：AVSpeechSynthesizer。
+ * 朗读（长辈版「读给我听」，重构计划 §8.6）。Android：TextToSpeech。
  * 朗读引擎第一次用时才初始化，所以能不能读要等 [speak] 返回才知道。
  */
 interface Announcer {
@@ -99,13 +99,13 @@ interface Announcer {
     fun stop()
 }
 
-/** 没有朗读能力（iOS 还没做、测试里不关心朗读时的默认值）：什么都不读，[speak] 总是 false */
+/** 没有朗读能力（测试里不关心朗读时的默认值）：什么都不读，[speak] 总是 false */
 object NoAnnouncer : Announcer {
     override suspend fun speak(text: String): Boolean = false
     override fun stop() = Unit
 }
 
-/** 打开乘车码。Android：Intent 打开支付宝 / 云闪付；iOS：URL Scheme */
+/** 打开乘车码。Android：Intent 打开支付宝 / 云闪付 */
 interface TransitCodeLauncher {
 
     /** 打开指定渠道的乘车码；打不开（没装、[TransitCodeProvider.ASK_ALWAYS]）返回 false */
@@ -117,7 +117,7 @@ interface TransitCodeLauncher {
 
 /**
  * 跳系统设置页（引导用户自己去开定位 / 补授权，App 自己没有开关权限的能力）。
- * Android：`Settings.ACTION_LOCATION_SOURCE_SETTINGS` / `ACTION_APPLICATION_DETAILS_SETTINGS`；iOS：`UIApplication.openSettingsURLString`。
+ * Android：`Settings.ACTION_LOCATION_SOURCE_SETTINGS` / `ACTION_APPLICATION_DETAILS_SETTINGS`。
  */
 interface SystemSettingsLauncher {
 
@@ -128,7 +128,7 @@ interface SystemSettingsLauncher {
     fun openAppSettings(): Boolean
 }
 
-/** 没有跳转能力（iOS 还没做、测试里不关心跳转时的默认值）：都不打开 */
+/** 没有跳转能力（测试里不关心跳转时的默认值）：都不打开 */
 object NoSystemSettingsLauncher : SystemSettingsLauncher {
     override fun openLocationSettings(): Boolean = false
     override fun openAppSettings(): Boolean = false
@@ -137,18 +137,17 @@ object NoSystemSettingsLauncher : SystemSettingsLauncher {
 /**
  * 跳外部地图 App 导航（站点页「导航到此站」）。
  * Android：Intent 调起高德 / 百度 / 腾讯的路线页，一家都没装时走 [openSystem] 的系统 `geo:`；
- * iOS：没有这三家的调起，[installedApps] 恒为空，[openSystem] 打开 Apple Maps。
  * 坐标入参一律是 WGS-84，链接拼装与坐标转换在 [ExternalMapUris]。
  */
 interface ExternalMapNavigator {
 
-    /** 装了的外部地图（按 [ExternalMapApp] 的声明顺序）；iOS 恒为空 */
+    /** 装了的外部地图（按 [ExternalMapApp] 的声明顺序） */
     fun installedApps(): List<ExternalMapApp>
 
     /** 用 [app] 打开去 ([wgsLat], [wgsLng]) 的导航；没装、被 ROM 拦下时返回 false */
     fun open(app: ExternalMapApp, wgsLat: Double, wgsLng: Double, name: String): Boolean
 
-    /** 不点名：Android 走系统 `geo:`，iOS 打开 Apple Maps；打不开返回 false */
+    /** 不点名：Android 走系统 `geo:`；打不开返回 false */
     fun openSystem(wgsLat: Double, wgsLng: Double, name: String): Boolean
 }
 
@@ -160,7 +159,7 @@ object NoExternalMapNavigator : ExternalMapNavigator {
 }
 
 /**
- * 手机定位（WGS-84）。Android：系统 LocationManager；iOS：CLLocationManager。
+ * 手机定位（WGS-84）。Android：系统 LocationManager。
  * 上车 / 下车判定只认精确定位，模糊定位精度在公里级。
  */
 interface LocationSource {
@@ -198,7 +197,7 @@ interface LocationSource {
     fun currentFixes(): Flow<UserFix>
 }
 
-/** 语音输入（长辈版搜索用）。Android：RecognizerIntent；iOS：SFSpeechRecognizer */
+/** 语音输入（长辈版搜索用）。Android：RecognizerIntent */
 interface SpeechInput {
 
     /** 听一句话，返回识别出的文字；用户取消、没听清或没权限时返回 null */
@@ -206,11 +205,11 @@ interface SpeechInput {
 }
 
 /**
- * 定时提醒的系统闹钟。Android：AlarmManager；iOS：UNCalendarNotificationTrigger。
+ * 定时提醒的系统闹钟。Android：AlarmManager。
  * 提醒数据存在仓库里，这里只管排 / 取消闹钟。
  */
 interface ReminderAlarms {
-    /** iOS requests notification permission on the user's scheduling action. */
+    /** 排提醒时申请通知权限（默认 true）。 */
     suspend fun requestPermission(): Boolean = true
     suspend fun scheduleAndAwait(reminder: ScheduledReminder) = schedule(reminder)
     suspend fun cancelAndAwait(reminderId: String) = cancel(reminderId)
@@ -232,7 +231,7 @@ interface ReminderAlarms {
 
     /**
      * 打开系统的「闹钟和提醒」授权页（第 25 步，提醒编辑页「去设置」）。打不开时返回 false。
-     * 默认不支持：iOS 没有这个权限。
+     * 默认不支持。
      */
     fun openExactAlarmSettings(): Boolean = false
 
@@ -240,7 +239,7 @@ interface ReminderAlarms {
     fun lastScheduledTriggerMillis(reminderId: String): Long?
 }
 
-/** 应用内更新检查（只有 Android 有；iOS 走 App Store） */
+/** 应用内更新检查 */
 interface UpdateChecker {
 
     /**
@@ -257,9 +256,9 @@ interface UpdateChecker {
 /** 「高德 Key」页显示的应用标识，帮用户在高德控制台绑定 Key */
 interface AppSigningInfo {
 
-    /** Android：包名；iOS：Bundle ID */
+    /** Android：包名 */
     val appId: String
 
-    /** Android：当前签名证书的 SHA-1（冒号分隔的大写十六进制）；iOS 没有，为 null */
+    /** Android：当前签名证书的 SHA-1（冒号分隔的大写十六进制）；读不到为 null */
     fun certificateSha1(): String?
 }

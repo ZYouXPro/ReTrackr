@@ -18,7 +18,7 @@ interface BoardingTraceLog {
     suspend fun share(): Boolean
 }
 
-/** 不记录（iOS、测试的默认值） */
+/** 不记录（测试的默认值） */
 object NoBoardingTraceLog : BoardingTraceLog {
     override fun record(line: String) = Unit
     override suspend fun share(): Boolean = false

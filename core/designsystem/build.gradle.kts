@@ -1,4 +1,4 @@
-// 设计系统：KMP + Compose Multiplatform（Android + iosArm64 + iosSimulatorArm64）。
+// 设计系统：KMP + Compose Multiplatform（仅 Android）。
 // 约定插件 trackr.kmp.library（build-logic/convention）统一配置 compileSdk / minSdk、JDK 工具链、
 // Android 主机测试；trackr.kmp.compose 应用 CMP 与 Compose 编译器插件（稳定性配置与 reports）。
 plugins {

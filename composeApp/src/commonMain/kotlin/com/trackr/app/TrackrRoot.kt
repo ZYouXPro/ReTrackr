@@ -91,10 +91,10 @@ fun TrackrRoot(
         Surface(modifier = Modifier.fillMaxSize()) {
             // 原来在 NavDisplay 外取、跨页共享的 ViewModel（首页、搜索、规划 / 收藏）仍挂在这一层
             val appViewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current) {
-                "TrackrRoot 要放在有 ViewModelStoreOwner 的地方（Activity / ComposeUIViewController）"
+                "TrackrRoot 要放在有 ViewModelStoreOwner 的地方（如 Activity）"
             }
             CompositionLocalProvider(LocalAppViewModelStoreOwner provides appViewModelStoreOwner) {
-                // Android：地图会话（切页签不销毁地图）；iOS：直接显示
+                // Android：地图会话（切页签不销毁地图）
                 val amapKeys = koinInject<AmapKeyRepository>()
                 val privacyConsent by amapKeys.privacyConsent.collectAsStateWithLifecycle()
                 // 长辈版没有地图规划，不建地图会话
@@ -117,7 +117,7 @@ fun TrackrRoot(
                         }
                     )
                 }
-                // 申请定位与通知权限（Android：首次打开时弹说明再申请；iOS：直接申请使用期间定位）。
+                // 申请定位与通知权限（Android：首次打开时弹说明再申请）。
                 // 说明对话框和系统权限弹窗都关掉后，系统字体 ≥ 1.3 倍时再提示一次「试试长辈版」，两个对话框不叠在一起
                 PermissionOnboarding {
                     FontScalePrompt(
@@ -254,7 +254,7 @@ private fun TrackrNavApp(
         navBarTranslationY * (navBarHeightPx - systemNavBarInsetPx).coerceAtLeast(0)
     }
 
-    // 仅在非滚动收起型底栏（如 iOS 原生 TabBar）时才订阅 IME 高度，并用 derivedStateOf 折叠为布尔值，
+    // 仅在非滚动收起型底栏时才订阅 IME 高度，并用 derivedStateOf 折叠为布尔值，
     // 避免 Android 软键盘动画期间每帧（60-120fps）触发根级全树重组。
     val showTabBar = if (!isTopLevel) {
         false
@@ -314,7 +314,7 @@ private fun TrackrNavApp(
                         modifier = Modifier.graphicsLayer { translationY = navBarTranslationY * size.height },
                     ) { bar() }
                 } else if (showTabBar) {
-                    // 原生视图不套 Compose 图层位移动画，避免点击区域和 UIKit 位置不同步。
+                    // 原生视图不套 Compose 图层位移动画，避免点击区域和原生视图位置不同步。
                     bar()
                 }
             }
