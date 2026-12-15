@@ -129,9 +129,10 @@ android {
 
     packaging {
         jniLibs {
-            // 16 KB 页设备要求 .so 以未压缩方式、按 16 KB 边界在 zip 内对齐；
-            // false = 不压缩（AGP 8.5.1+ 会对未压缩 .so 做 16 KB zipalign）。
-            useLegacyPackaging = false
+            // 开启 .so 压缩：高德 libAMapSDK_MAP 34.5 MB，gzip 后约 14.6 MB，arm64 安装包从 51 MB 降到约 31 MB。
+            // true = 以 deflate 压缩进 APK，安装时系统解压到应用的 lib 目录（APK 体积小，装机后占用会加上解压大小）。
+            // 压缩只改 zip 里的存储方式，不影响 ELF 的 16 KB 页对齐；check*16kbPageAlignment 仍会校验。
+            useLegacyPackaging = true
         }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
