@@ -34,10 +34,10 @@ expect fun rememberFavoritesFileTransfer(
     onImported: (String?) -> Unit
 ): FavoritesFileTransfer
 
-/** 导出文件名：`Trackr-favorites-20261207-0130.json`（不含路径分隔符，两个平台都能直接用） */
+/** 导出文件名：`ReTrackr-favorites-20261207-0130.json`（不含路径分隔符，两个平台都能直接用） */
 internal fun favoritesExportFileName(nowMillis: Long): String {
     val local = Instant.fromEpochMilliseconds(nowMillis).toLocalDateTime(TimeZone.currentSystemDefault())
     fun Int.two() = toString().padStart(2, '0')
-    return "Trackr-favorites-${local.year}${local.month.number.two()}${local.day.two()}" +
+    return "ReTrackr-favorites-${local.year}${local.month.number.two()}${local.day.two()}" +
         "-${local.hour.two()}${local.minute.two()}.json"
 }
