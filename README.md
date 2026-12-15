@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="androidApp/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png" width="76" height="76" alt="乐追 Logo" />
+<img src="androidApp/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="76" height="76" alt="乐追 Logo" />
 
 # 乐追 · ReTrackr
 
