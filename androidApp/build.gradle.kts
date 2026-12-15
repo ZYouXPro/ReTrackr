@@ -141,8 +141,8 @@ android {
 }
 
 /*
- * 产物命名：ReTrackr-<versionName>-<abi>-<buildType>.apk
- *   例：ReTrackr-0.9.9-arm64-v8a-release.apk
+ * 产物命名：ReTrackr-<versionName>-zyoux-<abi>-<buildType>.apk
+ *   例：ReTrackr-0.9.9-zyoux-arm64-v8a-release.apk
  * ABI 分包时每个包按自己的 ABI 命名；没开分包时用 universal 占位。
  * 名字必须在这里就是对的：发布用的是这个文件名，别再靠事后改名纠正。
  */
@@ -152,7 +152,7 @@ androidComponents {
             val abi = output.filters
                 .firstOrNull { it.filterType == FilterConfiguration.FilterType.ABI }
                 ?.identifier
-            output.outputFileName.set("ReTrackr-$appVersionName-${abi ?: "universal"}-${variant.buildType}.apk")
+            output.outputFileName.set("ReTrackr-$appVersionName-zyoux-${abi ?: "universal"}-${variant.buildType}.apk")
         }
     }
 }
