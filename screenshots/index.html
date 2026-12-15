@@ -3,32 +3,32 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>乐追 · ReTrackr 截图物料库</title>
+  <title>乐追 · ReTrackr</title>
   <style>
     :root {
-      --bg: #F4F6F9;
+      --bg: #FFF5F8;
       --card: #FFFFFF;
-      --text: #1C1B1F;
-      --subtext: #49454F;
-      --primary: #006874;
-      --primary-container: #97F0FF;
-      --on-primary-container: #001F24;
-      --secondary: #4A6267;
-      --border: #CAC4D0;
-      --shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      --text: #2B1B21;
+      --subtext: #6E4B57;
+      --primary: #C2185B;
+      --primary-container: #FFD9E2;
+      --on-primary-container: #3E001D;
+      --secondary: #8C4A63;
+      --border: #F0C6D3;
+      --shadow: 0 4px 20px rgba(194, 24, 91, 0.10);
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #111415;
-        --card: #1A1C1E;
-        --text: #E1E3E4;
-        --subtext: #C4C7C8;
-        --primary: #4FD8EB;
-        --primary-container: #004F58;
-        --on-primary-container: #97F0FF;
-        --secondary: #B1CBD0;
-        --border: #444748;
-        --shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        --bg: #1A1013;
+        --card: #251A1E;
+        --text: #F5E4E9;
+        --subtext: #D6BCC5;
+        --primary: #FF8FAF;
+        --primary-container: #6B1F45;
+        --on-primary-container: #FFD9E2;
+        --secondary: #E8A9BE;
+        --border: #4A2C36;
+        --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
       }
     }
     * { box-sizing: border-box; }
@@ -52,7 +52,7 @@
       font-size: 2.2rem;
       margin: 0 0 8px 0;
       font-weight: 800;
-      background: linear-gradient(135deg, #006874, #4FD8EB);
+      background: linear-gradient(135deg, #C2185B, #FF80AB);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
@@ -148,70 +148,82 @@
       opacity: 0.9;
     }
 
-    /* 推广文案板块 */
-    .copy-section {
+    /* 作者与支持 */
+    .author-section {
+      margin-top: 40px;
+      padding: 24px 28px;
       background: var(--card);
       border-radius: 20px;
-      padding: 28px;
-      box-shadow: var(--shadow);
       border: 1px solid var(--border);
-      margin-top: 32px;
+      box-shadow: var(--shadow);
     }
-    .copy-section h2 {
-      margin-top: 0;
-      font-size: 1.5rem;
-      margin-bottom: 20px;
-    }
-    .tabs {
+    .author-row {
       display: flex;
-      gap: 10px;
-      margin-bottom: 16px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 8px;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
     }
-    .tab-btn {
-      background: none;
+    .gh-avatar {
+      display: block;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex: 0 0 auto;
+      background: var(--primary-container);
+      box-shadow: 0 0 0 3px var(--primary-container);
+    }
+    .gh-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      border-radius: 50%;
+      animation: avatar-spin 12s linear infinite;
+      transform-origin: center;
+    }
+    @keyframes avatar-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .gh-avatar img { animation: none; }
+    }
+    .author-link {
+      display: inline-block;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-decoration: none;
       border: none;
-      padding: 8px 16px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: opacity 0.2s;
+    }
+    .author-link:hover { opacity: 0.85; }
+    .author-note {
+      margin-left: auto;
       font-size: 0.95rem;
       font-weight: 600;
       color: var(--subtext);
-      cursor: pointer;
-      border-radius: 8px;
+      white-space: nowrap;
     }
-    .tab-btn.active {
-      color: var(--primary);
-      background: var(--primary-container);
-    }
-    .copy-box {
-      background: var(--bg);
-      border-radius: 12px;
-      padding: 16px;
-      font-family: inherit;
-      white-space: pre-wrap;
-      font-size: 0.92rem;
-      line-height: 1.6;
-      border: 1px solid var(--border);
-      position: relative;
-    }
-    .copy-action {
-      position: absolute;
-      top: 12px;
-      right: 12px;
-      padding: 6px 12px;
-      font-size: 0.8rem;
-      border-radius: 6px;
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      cursor: pointer;
+    @media (max-width: 640px) {
+      .author-note {
+        margin-left: 0;
+        width: 100%;
+        white-space: normal;
+      }
     }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>乐追 · ReTrackr 截图物料库</h1>
+      <h1>乐追 · ReTrackr</h1>
       <p>Android 实时公交到站追踪 · Material 3 Expressive · Kotlin Multiplatform</p>
       <div class="badge-bar">
         <span class="badge">1256 × 2760 原图</span>
@@ -342,6 +354,7 @@
           <a class="btn-download" href="11_city_screen.jpg" download>下载原图 (JPG)</a>
         </div>
       </div>
+
       <div class="screen-card">
         <div class="screen-preview">
           <img src="12_stop_detail_sheet.jpg" alt="站点详情弹层">
@@ -354,108 +367,19 @@
       </div>
     </div>
 
-    <!-- 推广贴文案草稿 -->
-    <div class="copy-section">
-      <h2>🚀 推广贴文案草稿 (点击一键复制)</h2>
-      <div class="tabs">
-        <button class="tab-btn active" onclick="showTab('coolapk')">酷安 / 社区贴</button>
-        <button class="tab-btn" onclick="showTab('v2ex')">V2EX 开发者分享</button>
-        <button class="tab-btn" onclick="showTab('xiaohongshu')">小红书 / 朋友圈</button>
-        <button class="tab-btn" onclick="showTab('jike')">即刻 / X (Twitter)</button>
+    <!-- 作者与支持 -->
+    <section class="author-section">
+      <div class="author-row">
+        <a class="gh-avatar" href="https://github.com/ZYouXPro" target="_blank" rel="noopener" title="GitHub · ZYouXPro">
+          <img src="https://avatars.githubusercontent.com/u/173596939?v=4" alt="GitHub 头像" loading="lazy">
+        </a>
+        <a class="author-link" href="https://github.com/ZYouXPro/ReTrackr" target="_blank" rel="noopener">乐追ReTrackr</a>
+        <a class="author-link" href="https://www.coolapk.com/u/3420373" target="_blank" rel="noopener">作者酷安</a>
+        <a class="author-link" href="https://afdian.com/a/zyoux" target="_blank" rel="noopener">为我发电⚡</a>
+        <span class="author-note">本APP仅供学习交流使用！谢谢合作！</span>
       </div>
-
-      <!-- 酷安文案 -->
-      <div id="tab-coolapk" class="copy-box">
-<button class="copy-action" onclick="copyContent('tab-coolapk')">复制</button>
-【自制开源】给公交出行做了一款纯粹、优雅的实时到站追踪器 —— Trackr (BusOnRoad)
-
-每次出门等公交，官方 App 广告多、臃肿卡顿？
-我花时间用 Jetpack Compose 和最新的 Material Design 3 Expressive 规范，重新做了一款干净、直观的实时公交追踪应用。
-
-✨ 核心亮点：
-1. 【颜值即正义】完整遵循 Material 3 Expressive 规范，动态取色、悬浮胶囊工具栏、平滑弹簧动效，支持深浅模式。
-2. 【竖向时间轴走向】沿站序从上往下排，候车站、途经车辆和已过站一眼看清。
-3. 【实时车队雷达】一眼看清整条线路上所有在途车辆，车牌号、车速、舒适拥挤度、剩余站数全掌握。
-4. 【常驻追踪】首页追踪卡片和通知栏常驻显示下一班，到站前自动提醒，不用反复掏手机刷新。
-5. 【纯粹无广告】代码开源，无开屏广告、无无意义推送，只做纯粹的交通工具。
-
-欢迎尝鲜体验与提出建议，项目已在 GitHub 开源！
-      </div>
-
-      <!-- V2EX 文案 -->
-      <div id="tab-v2ex" class="copy-box" style="display:none;">
-<button class="copy-action" onclick="copyContent('tab-v2ex')">复制</button>
-[分享] 用 Jetpack Compose + Navigation 3 写了一款 Material 3 Expressive 风格的实时公交追踪器 Trackr
-
-各位 V 友，平时通勤坐公交，市面上主流实时公交 App 的广告和信息流越来越重，经常只是想看下一班车还有几分钟，却被开屏卡顿折磨。
-
-于是我写了 Trackr (BusOnRoad)，目标是做一款极简、高响应、体验现代的通勤利器。
-
-🛠 技术栈细节：
-- UI：Compose Multiplatform，页面写在 commonMain，Material 3 Expressive 规范
-- 导航：AndroidX Navigation 3，类型安全页面键、每个页签独立返回栈
-- 架构：MAD 分层 + 单向数据流，ViewModel 暴露 StateFlow，页面无状态
-- 依赖注入：Koin；网络：Ktor；存储：Room + DataStore
-- 测试：JUnit + Robolectric，全部在 JVM 上跑，不需要真机
-
-开源地址：https://github.com/5151561/Trackr-
-欢迎 PR、Issue 和 Star！
-      </div>
-
-      <!-- 小红书文案 -->
-      <div id="tab-xiaohongshu" class="copy-box" style="display:none;">
-<button class="copy-action" onclick="copyContent('tab-xiaohongshu')">复制</button>
-通勤党狂喜！终于挖到神仙颜值的实时公交 App 了 🚌✨
-
-真的受够了传统公交 App 满屏广告和劣质排版！
-被安利的这个宝藏 App「Trackr」，不仅零广告极简，而且界面完全是原生 Material Design 3 风格，美到像系统自带的一样！
-
-🌟 超戳我的几个细节：
-1. 线路走向是竖向时间轴，从候车站往终点排，像地铁图一样清楚！
-2. 哪辆车到了哪一站、车牌、车速、还有几分钟到，全都写在站名旁边。
-3. 置顶常驻追踪卡片，车快到站时会自动提醒，再也不用在大风里一直傻傻盯着路口张望了！
-4. 夜间模式质感绝了，通勤幸福感直线拉满～
-
-#宝藏App #Android玩机 #手机桌面 #通勤必备 #实用工具 #UI设计
-      </div>
-
-      <!-- 即刻文案 -->
-      <div id="tab-jike" class="copy-box" style="display:none;">
-<button class="copy-action" onclick="copyContent('tab-jike')">复制</button>
-独立开发作品 · 实时公交追踪应用「Trackr」
-
-如果把公交实时查询做成原生系统级体验会怎样？
-用最新的 Compose M3 Expressive 重新思考了公交出行的交互：
-- 首屏追踪卡片，下一班还有几分钟一眼看到
-- 竖向时间轴走向条，候车站和途经车辆同时可见
-- 纯粹透明，无开屏广告
-
-开源发布在 GitHub，欢迎体验交流～
-      </div>
-    </div>
+    </section>
   </div>
 
-  <script>
-    function showTab(tabName) {
-      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-      document.querySelectorAll('.copy-box').forEach(box => box.style.display = 'none');
-      
-      const activeBtn = Array.from(document.querySelectorAll('.tab-btn')).find(b => b.getAttribute('onclick').includes(tabName));
-      if (activeBtn) activeBtn.classList.add('active');
-      
-      const activeBox = document.getElementById('tab-' + tabName);
-      if (activeBox) activeBox.style.display = 'block';
-    }
-
-    function copyContent(id) {
-      const box = document.getElementById(id);
-      const text = box.innerText.replace('复制', '').trim();
-      navigator.clipboard.writeText(text).then(() => {
-        alert('文案已复制到剪贴板！');
-      }).catch(err => {
-        console.error('复制失败: ', err);
-      });
-    }
-  </script>
 </body>
 </html>
