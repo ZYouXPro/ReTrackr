@@ -35,12 +35,13 @@
 
 ## 📸 界面预览
 
-| 公交首页 | 线路详情 | 在途车辆 | 站点详情 |
+| 公交首页 | 线路详情（浅色） | 在途车辆 | 站点详情 |
 | :---: | :---: | :---: | :---: |
-| <img src="screenshots/01_home_screen_light.png" width="220" alt="公交首页" /><br/>公交首页 | <img src="screenshots/02_line_detail_horizontal.png" width="220" alt="线路详情" /><br/>线路详情 | <img src="screenshots/04_fleet_radar_bus_list.png" width="220" alt="在途车辆" /><br/>在途车辆 | <img src="screenshots/05_stop_detail_hub.png" width="220" alt="站点详情" /><br/>站点详情 |
-| <img src="screenshots/06_search_screen.png" width="220" alt="搜索" /><br/>搜索 | <img src="screenshots/09_more_screen_light.png" width="220" alt="我的" /><br/>我的 | <img src="screenshots/08_home_screen_dark.png" width="220" alt="深色首页" /><br/>深色首页 | <img src="screenshots/07_line_detail_dark.png" width="220" alt="深色线路" /><br/>深色线路 |
+| <img src="screenshots/01_home_screen.jpg" width="220" alt="公交首页" /><br/>公交首页 | <img src="screenshots/02_line_detail_horizontal_light.jpg" width="220" alt="线路详情" /><br/>线路详情（浅色） | <img src="screenshots/03_fleet_radar_bus_list.jpg" width="220" alt="在途车辆" /><br/>在途车辆 | <img src="screenshots/04_stop_detail_hub.jpg" width="220" alt="站点详情" /><br/>站点详情 |
+| <img src="screenshots/05_search_screen.jpg" width="220" alt="搜索线路" /><br/>搜索 · 线路 | <img src="screenshots/06_search_screen.jpg" width="220" alt="搜索车站" /><br/>搜索 · 车站 | <img src="screenshots/07_settings_screen.jpg" width="220" alt="设置" /><br/>设置 | <img src="screenshots/08_about_screen.jpg" width="220" alt="关于" /><br/>关于 |
+| <img src="screenshots/09_theme_screen.jpg" width="220" alt="主题与颜色" /><br/>主题与颜色（深色） | <img src="screenshots/10_line_detail_horizontal_dark.jpg" width="220" alt="线路详情（深色）" /><br/>线路详情（深色） | <img src="screenshots/11_city_screen.jpg" width="220" alt="切换城市" /><br/>切换城市（深色） | |
 
-> 全部 11 张截图（含「关于」页和深色版本）见 [截图物料库](screenshots/index.html)。截图由 Robolectric 在 JVM 上按 412 × 915 dp 渲染，不依赖真机。
+> 全部 11 张截图（浅色 8 张 + 深色 3 张）见 [截图物料库](screenshots/index.html)，可逐张查看并下载原图。
 
 ---
 
