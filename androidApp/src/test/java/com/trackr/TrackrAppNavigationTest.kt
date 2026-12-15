@@ -33,6 +33,7 @@ import com.trackr.core.navigation.deeplink.DeepLink
 import com.trackr.core.navigation.deeplink.DeepLinkParser
 import com.trackr.core.navigation.deeplink.DeepLinkUris
 import com.trackr.core.model.FavoriteStationLine
+import com.trackr.core.model.NearbyStop
 import com.trackr.core.testing.FakeFavoritesRepository
 import com.trackr.core.testing.FakeLocationRepository
 import com.trackr.core.testing.FakeRealtimeRepository
@@ -87,6 +88,9 @@ class TrackrAppNavigationTest {
     @Before
     fun setUp() {
         // 已授权：不弹首次定位说明（它是另一个窗口，会挡住点击）
+        // 给 Fake 一个非空的附近站结果：附近站为空时回到首页的 ON_RESUME 会调 refreshNearbyIfEmpty() 再刷一次，
+        // 那是「附近是空的就重新定位」的独立逻辑，不归轮询恢复管，会让这里的请求计数多出一次
+        realtime.nearbyStopsResult = Result.success(listOf(NearbyStop(stopId = "stop-1", name = "人民广场站")))
         shadowOf(ApplicationProvider.getApplicationContext<TrackrApp>()).grantPermissions(
             Manifest.permission.ACCESS_FINE_LOCATION,
             Manifest.permission.ACCESS_COARSE_LOCATION,

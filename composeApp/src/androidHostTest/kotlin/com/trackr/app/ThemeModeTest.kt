@@ -22,7 +22,7 @@ import com.trackr.core.testing.FakeSettingsRepository
 import com.trackr.ui.screens.me.ThemeSettingsViewModel
 import com.trackr.ui.screens.me.ThemeSettingsScreen
 import com.trackr.core.designsystem.theme.generatedThemeColorScheme
-import com.trackr.core.model.ThemeColorStyle
+import com.trackr.core.designsystem.theme.themeSeedColor
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -70,8 +70,11 @@ class ThemeModeTest {
         rule.waitForIdle()
     }
 
-    private fun standardBackground(dark: Boolean): Color =
-        generatedThemeColorScheme(Color(0xFF1F5FD6), ThemeColorStyle.TonalSpot, dark).background
+    // 期望背景色跟着仓库里的默认主题色走（默认是岩灰 ThemeSeed.Gray），不写死某个种子色
+    private fun standardBackground(dark: Boolean): Color {
+        val colors = settings.themeColors.value
+        return generatedThemeColorScheme(themeSeedColor(colors, null), colors.style, dark).background
+    }
 
     private fun assertTheme(dark: Boolean, expectedBackground: Color) {
         assertEquals(dark, isDark)
