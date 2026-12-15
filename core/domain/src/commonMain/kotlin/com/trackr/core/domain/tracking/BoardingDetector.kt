@@ -339,7 +339,7 @@ internal object BoardingDetector {
         val isNewFix = probe != null &&
             (probe.elapsedMillis < 0L || probe.elapsedMillis != session.boardingLastFixElapsedMillis)
         if (isNewFix && input.hasBoardStop) {
-            val fix = probe!!
+            val fix = probe
             // 上车：不因为中间夹着一个不符合的定位就清零，只有精定位显示人回到站上才作废
             if (isBackAtBoardStop(input)) positive = PositiveAnchor()
             if (isRidingAwayWithBus(input, candidate, boardOrder)) {
@@ -369,7 +369,7 @@ internal object BoardingDetector {
             boardingPositiveFixElapsedMillis = positive.elapsedMillis,
             boardingPositiveLat = positive.lat,
             boardingPositiveLng = positive.lng,
-            boardingLastFixElapsedMillis = if (isNewFix) probe!!.elapsedMillis else session.boardingLastFixElapsedMillis
+            boardingLastFixElapsedMillis = if (isNewFix) probe.elapsedMillis else session.boardingLastFixElapsedMillis
         )
         val timedOut = input.nowMillis - session.boardingCandidateSinceMillis >= CANDIDATE_TIMEOUT_MILLIS
         return when {

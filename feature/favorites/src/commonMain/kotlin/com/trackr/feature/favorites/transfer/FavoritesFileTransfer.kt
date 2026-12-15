@@ -2,6 +2,7 @@ package com.trackr.feature.favorites.transfer
 
 import androidx.compose.runtime.Composable
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
@@ -37,6 +38,6 @@ expect fun rememberFavoritesFileTransfer(
 internal fun favoritesExportFileName(nowMillis: Long): String {
     val local = Instant.fromEpochMilliseconds(nowMillis).toLocalDateTime(TimeZone.currentSystemDefault())
     fun Int.two() = toString().padStart(2, '0')
-    return "Trackr-favorites-${local.year}${local.monthNumber.two()}${local.dayOfMonth.two()}" +
+    return "Trackr-favorites-${local.year}${local.month.number.two()}${local.day.two()}" +
         "-${local.hour.two()}${local.minute.two()}.json"
 }

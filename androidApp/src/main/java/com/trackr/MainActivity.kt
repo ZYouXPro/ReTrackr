@@ -18,6 +18,7 @@ import com.trackr.core.domain.platform.TrackingController
 import com.trackr.deeplink.DeepLinkIntents
 import com.trackr.util.TransitCodeHelper
 import org.koin.android.ext.android.get
+import com.trackr.core.domain.platform.ignoreFailure
 
 /**
  * 应用唯一的 Activity：edge-to-edge、把 Intent 交给 [DeepLinkIntents] / `DeepLinkParser`（小组件、快捷方式、通知的
@@ -49,7 +50,7 @@ class MainActivity : ComponentActivity() {
                 onDeepLinkConsumed = { pendingDeepLink = null },
                 onAmapPrivacyAccepted = {
                     val keys = get<AmapKeyRepository>()
-                    runCatching {
+                    ignoreFailure {
                         get<MapSdkInitializer>().initialize(keys.androidKey.value)
                     }
                 }

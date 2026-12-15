@@ -18,6 +18,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import com.trackr.core.domain.platform.ignoreFailure
 
 /** 系统静默秒拒（没弹权限页 / 永久拒绝）的判定阈值：短于这个时长就回落打开应用设置页 */
 private const val SILENT_DENY_WINDOW_MILLIS = 350L
@@ -69,7 +70,7 @@ actual fun rememberBackgroundLocationRequester(onResult: () -> Unit): Background
 }
 
 private fun openAppSettings(context: Context) {
-    runCatching {
+    ignoreFailure {
         context.startActivity(
             Intent(
                 Settings.ACTION_APPLICATION_DETAILS_SETTINGS,

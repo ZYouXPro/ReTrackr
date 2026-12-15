@@ -11,6 +11,9 @@ import org.jetbrains.kotlin.compose.compiler.gradle.ComposeCompilerGradlePluginE
 /** 全工程统一的 SDK / JDK 版本。 */
 internal object TrackrVersions {
     const val COMPILE_SDK = 37
+
+    /** compileSdk 37.1（Compose 1.13.1 等最新 AndroidX 库要求编译 SDK 至少 37.1）。 */
+    const val COMPILE_SDK_MINOR = 1
     const val MIN_SDK = 26
     const val TARGET_SDK = 36
 
@@ -32,7 +35,11 @@ internal fun Project.configureJavaToolchain() {
 
 /** `com.android.application`（`:androidApp`）的通用配置；KMP 库的 Android 目标在 `KmpLibraryConventionPlugin` 里配。 */
 internal fun Project.configureAndroidCommon(android: CommonExtension) {
-    android.compileSdk = TrackrVersions.COMPILE_SDK
+    android.compileSdk {
+        version = release(TrackrVersions.COMPILE_SDK) {
+            minorApiLevel = TrackrVersions.COMPILE_SDK_MINOR
+        }
+    }
     android.defaultConfig.minSdk = TrackrVersions.MIN_SDK
     android.compileOptions.sourceCompatibility = TrackrVersions.JAVA_TARGET
     android.compileOptions.targetCompatibility = TrackrVersions.JAVA_TARGET

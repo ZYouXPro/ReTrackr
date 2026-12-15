@@ -23,10 +23,16 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
 
             extensions.configure<KotlinMultiplatformExtension> {
                 jvmToolchain(TrackrVersions.JDK_TOOLCHAIN)
+                // Room KMP 生成的 expect/actual 类在 Kotlin 2.5 仍标记为 Beta，显式开启以免刷屏告警
+                compilerOptions.freeCompilerArgs.add("-Xexpect-actual-classes")
 
                 (this as ExtensionAware).extensions.configure<KotlinMultiplatformAndroidLibraryTarget>("android") {
                     namespace = defaultNamespace()
-                    compileSdk = TrackrVersions.COMPILE_SDK
+                    compileSdk {
+                        version = release(TrackrVersions.COMPILE_SDK) {
+                            minorApiLevel = TrackrVersions.COMPILE_SDK_MINOR
+                        }
+                    }
                     minSdk = TrackrVersions.MIN_SDK
                     compilerOptions {
                         jvmTarget.set(JvmTarget.fromTarget(TrackrVersions.JAVA_TARGET.toString()))

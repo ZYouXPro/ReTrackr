@@ -9,6 +9,7 @@ import com.amap.api.maps.AMap
 import com.amap.api.maps.TextureMapView
 import com.amap.api.maps.model.MyLocationStyle
 import com.trackr.data.remote.amap.AmapSdkManager
+import com.trackr.core.domain.platform.ignoreFailure
 
 /**
  * 地图实例的「会话」：把 TextureMapView 托管到 Compose 生命周期之外。
@@ -105,7 +106,7 @@ class AmapMapSession(private val activity: Activity) {
     fun destroy() {
         if (isDestroyed) return
         isDestroyed = true
-        runCatching {
+        ignoreFailure {
             if (isResumed) mapView?.onPause()
             mapView?.onDestroy()
         }
@@ -160,7 +161,7 @@ class AmapMapSession(private val activity: Activity) {
             isLoadedState.value = true
             // 蓝点交给 SDK 自己画（GCJ-02），但必须等底图首帧就绪后再开，
             // 否则引擎未创建时定位回调触发的相机动画会让 SDK 内部空指针。
-            runCatching {
+            ignoreFailure {
                 map.myLocationStyle = MyLocationStyle()
                     .myLocationType(MyLocationStyle.LOCATION_TYPE_SHOW)
                     .interval(4000L)
@@ -183,7 +184,7 @@ class AmapMapSession(private val activity: Activity) {
 
     private fun applyMapType() {
         val map = aMapState.value ?: return
-        runCatching {
+        ignoreFailure {
             map.mapType = if (darkMode) AMap.MAP_TYPE_NIGHT else AMap.MAP_TYPE_NORMAL
         }
     }
@@ -191,22 +192,22 @@ class AmapMapSession(private val activity: Activity) {
     private fun resume() {
         if (isDestroyed || !isCreated || isResumed || isHostPaused) return
         isResumed = true
-        runCatching { mapView?.onResume() }
+        ignoreFailure { mapView?.onResume() }
         if (isLoadedState.value) {
-            runCatching { aMapState.value?.isMyLocationEnabled = true }
+            ignoreFailure { aMapState.value?.isMyLocationEnabled = true }
         }
     }
 
     private fun pause() {
         if (!isCreated || !isResumed) return
         isResumed = false
-        runCatching { aMapState.value?.isMyLocationEnabled = false }
-        runCatching { mapView?.onPause() }
+        ignoreFailure { aMapState.value?.isMyLocationEnabled = false }
+        ignoreFailure { mapView?.onPause() }
     }
 
     private fun recreate() {
         val view = mapView ?: return
-        runCatching {
+        ignoreFailure {
             if (isResumed) view.onPause()
             view.onDestroy()
         }

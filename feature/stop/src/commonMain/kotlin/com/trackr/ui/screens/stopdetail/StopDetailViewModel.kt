@@ -260,7 +260,7 @@ class StopDetailViewModel(
      * 挂起执行一次站点详情请求并更新 UI 状态
      */
     private suspend fun fetchStopDetail(isInitial: Boolean) {
-        activeLoads.incrementAndFetch()
+        val ignoredIncrement = activeLoads.incrementAndFetch()
         lastRefreshAtMillis = clockMillis()
         try {
             if (isInitial) {
@@ -354,7 +354,7 @@ class StopDetailViewModel(
             _uiState.update { it.copy(isLoading = false, isRefreshing = false) }
             throw ce
         } finally {
-            activeLoads.decrementAndFetch()
+            val ignoredDecrement = activeLoads.decrementAndFetch()
         }
     }
 

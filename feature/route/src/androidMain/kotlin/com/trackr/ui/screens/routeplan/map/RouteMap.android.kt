@@ -60,7 +60,7 @@ actual fun RouteMap(state: RouteMapState, modifier: Modifier, bottomInset: () ->
     val showMap = canDrawMap && mapRuntimeError == null
 
     Box(modifier = modifier.fillMaxSize()) {
-        if (showMap && session != null) {
+        if (showMap) {
             AmapRealVectorMapView(
                 session = session,
                 schemes = state.schemes,

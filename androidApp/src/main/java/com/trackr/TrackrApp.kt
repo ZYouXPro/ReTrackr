@@ -20,6 +20,7 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
+import com.trackr.core.domain.platform.ignoreFailure
 
 class TrackrApp : Application() {
 
@@ -40,7 +41,7 @@ class TrackrApp : Application() {
             try {
                 val storage = koin.get<StorageBackend>()
                 if (storage.amapKeys.privacyConsent.value == true) {
-                    runCatching { koin.get<MapSdkInitializer>().initialize(storage.amapKeys.androidKey.value) }
+                    ignoreFailure { koin.get<MapSdkInitializer>().initialize(storage.amapKeys.androidKey.value) }
                 }
                 koin.get<AmapSdkKeySync>().start()
                 // 并发预读设置/搜索历史与收藏 7 张表，随后初始化核心仓库直接命中内存缓存

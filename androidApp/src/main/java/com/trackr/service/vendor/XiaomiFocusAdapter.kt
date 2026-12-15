@@ -15,6 +15,7 @@ import com.trackr.core.model.LegPhase
 import com.trackr.core.model.TrackingSessionState
 import com.trackr.service.LiveProgressNotifier
 import org.json.JSONObject
+import com.trackr.core.domain.platform.ignoreFailure
 
 /**
  * 小米（澎湃OS / MIUI）焦点通知、超级岛的端侧协议适配器。
@@ -145,7 +146,7 @@ object XiaomiFocusAdapter {
      */
     fun cancelFocusNotification(context: Context, notificationId: Int) {
         if (!isXiaomiRom()) return
-        runCatching {
+        ignoreFailure {
             val manager = NotificationManagerCompat.from(context)
             val cancellation = NotificationCompat.Builder(context, LiveProgressNotifier.CHANNEL_ID_LIVE_PROGRESS)
                 .setSmallIcon(com.trackr.R.drawable.ic_stat_trackr)

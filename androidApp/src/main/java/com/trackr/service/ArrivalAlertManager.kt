@@ -22,6 +22,7 @@ import com.trackr.core.model.LegPhase
 import com.trackr.core.model.TrackingSessionState
 import com.trackr.service.vendor.LiveUpdatePromotion
 import com.trackr.service.vendor.XiaomiFocusAdapter
+import com.trackr.core.domain.platform.ignoreFailure
 
 /**
  * 负责管理高优先级到站/进站预警通知渠道及震动声音提醒
@@ -96,7 +97,7 @@ class ArrivalAlertNotifier(
             requestCode = NOTIFICATION_ID_EXPIRED,
             timeoutMillis = TIMEOUT_STATUS_MILLIS
         )
-        runCatching { NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_EXPIRED, notification) }
+        ignoreFailure { NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_EXPIRED, notification) }
     }
 
     fun triggerTrackingInterrupted(context: Context, state: TrackingSessionState) {
@@ -109,7 +110,7 @@ class ArrivalAlertNotifier(
             requestCode = NOTIFICATION_ID_INTERRUPTED,
             timeoutMillis = TIMEOUT_STATUS_MILLIS
         )
-        runCatching { NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_INTERRUPTED, notification) }
+        ignoreFailure { NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_INTERRUPTED, notification) }
     }
 
     /**
@@ -130,7 +131,7 @@ class ArrivalAlertNotifier(
             requestCode = NOTIFICATION_ID_BOARDED,
             timeoutMillis = TIMEOUT_STATUS_MILLIS
         )
-        runCatching { NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_BOARDED, notification) }
+        ignoreFailure { NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_BOARDED, notification) }
     }
 
     /** 最长追踪时长写成文案（「3 小时」），常量改了文案自动跟着变 */

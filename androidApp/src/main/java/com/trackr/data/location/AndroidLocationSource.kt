@@ -23,6 +23,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.emptyFlow
+import com.trackr.core.domain.platform.ignoreFailure
 
 /** Android 的单调时钟：`SystemClock.elapsedRealtime()`，和 `Location.elapsedRealtimeNanos` 同一时基 */
 val AndroidMonotonicClock: MonotonicClock = MonotonicClock { SystemClock.elapsedRealtime() }
@@ -130,7 +131,7 @@ class AndroidLocationSource(context: Context) : LocationSource {
             }
             if (listeners.isEmpty()) close()
             awaitClose {
-                listeners.forEach { listener -> runCatching { LocationManagerCompat.removeUpdates(lm, listener) } }
+                listeners.forEach { listener -> ignoreFailure { LocationManagerCompat.removeUpdates(lm, listener) } }
             }
         }
     }

@@ -28,6 +28,7 @@ import com.trackr.util.TransitCodeHelper
 import com.trackr.service.vendor.LiveUpdatePromotion
 import com.trackr.service.vendor.OppoFluidCloudAdapter
 import com.trackr.service.vendor.XiaomiFocusAdapter
+import com.trackr.core.domain.platform.ignoreFailure
 
 /**
  * 负责构建常驻实时公交进度通知，深度适配 Android 16 / Core-KTX 1.19.0 的 NotificationCompat.ProgressStyle 实时活动
@@ -814,7 +815,7 @@ class LiveProgressNotifier(
          * 免得留一条怎么点都没反应的常驻通知。
          */
         fun cancelSessionNotification(context: Context, sessionId: String) {
-            runCatching {
+            ignoreFailure {
                 val notificationId = notificationIdOfSession(sessionId)
                 XiaomiFocusAdapter.cancelFocusNotification(context, notificationId)
                 NotificationManagerCompat.from(context).cancel(notificationId)
@@ -829,7 +830,7 @@ class LiveProgressNotifier(
 
         /** 撤掉一起等里某条线的通知（那条线被去掉 / 结束后） */
         fun cancelWatchLineNotification(context: Context, sessionId: String, lineId: String) {
-            runCatching {
+            ignoreFailure {
                 val notificationId = notificationIdOfSession(watchLineKey(sessionId, lineId))
                 XiaomiFocusAdapter.cancelFocusNotification(context, notificationId)
                 NotificationManagerCompat.from(context).cancel(notificationId)

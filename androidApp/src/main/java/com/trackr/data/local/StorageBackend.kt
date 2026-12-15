@@ -43,6 +43,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
+import com.trackr.core.domain.platform.ignoreFailure
 
 /**
  * 这次启动用的整套本地存储（第 9 步）。按 [StoreSwitch] 选新旧：
@@ -235,7 +236,7 @@ class StorageBackend private constructor(
                 }
             } catch (e: Exception) {
                 dataStoreScope.cancel()
-                runCatching { db?.close() }
+                ignoreFailure { db?.close() }
                 throw e
             }
         }

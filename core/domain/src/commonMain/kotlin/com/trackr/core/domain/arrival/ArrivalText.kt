@@ -260,7 +260,6 @@ object ArrivalText {
             return when (state) {
                 is ArrivalState.Arriving -> state.copy(nextBusMinutes = nextMinutes, nextBusStops = nextStops)
                 is ArrivalState.Imminent -> state.copy(nextBusMinutes = nextMinutes, nextBusStops = nextStops)
-                else -> state
             }
         }
         return when (operatingState) {

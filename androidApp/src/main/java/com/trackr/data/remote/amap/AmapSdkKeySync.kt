@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import com.trackr.core.domain.platform.ignoreFailure
 
 /**
  * 用户改了 Android 槽的 Key 就重新注入高德 SDK（第 11 步）。
@@ -33,7 +34,7 @@ class AmapSdkKeySync(
                 .drop(1)
                 .collect { key ->
                     if (amapKeys.privacyConsent.value == true) {
-                        runCatching { applier.apply(key) }
+                        ignoreFailure { applier.apply(key) }
                     }
                 }
         }

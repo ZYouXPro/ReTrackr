@@ -29,6 +29,7 @@ import com.trackr.feature.me.resources.Res as MeRes
 import com.trackr.feature.me.resources.me_app_name
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import com.trackr.core.domain.platform.ignoreFailure
 
 /** 自适应图标的画布尺寸（108dp）。 */
 private const val ICON_CANVAS_DP = 108
@@ -118,7 +119,7 @@ private fun vibrate(context: Context) {
     }
     if (vibrator == null || !vibrator.hasVibrator()) return
     // 彩蛋的反馈而已，个别机型没给震动权限/被系统策略挡掉时不能崩
-    runCatching {
+    ignoreFailure {
         vibrator.vibrate(VibrationEffect.createOneShot(VIBRATE_MS, VibrationEffect.DEFAULT_AMPLITUDE))
     }
 }

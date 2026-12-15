@@ -692,7 +692,7 @@ class LineDetailViewModel(
     ) {
         // 领一个序号：晚于本次发起的请求一旦已经发过，本次结果就作废（只是不再写状态，不打断请求）
         val requestSeq = loadSequence.incrementAndFetch()
-        activeLoads.incrementAndFetch()
+        val ignoredIncrement = activeLoads.incrementAndFetch()
         lastRefreshAtMillis = clockMillis()
         try {
             if (isInitial) {
@@ -788,7 +788,7 @@ class LineDetailViewModel(
             _uiState.update { it.copy(isLoading = false, isRefreshing = false) }
             throw ce
         } finally {
-            activeLoads.decrementAndFetch()
+            val ignoredDecrement = activeLoads.decrementAndFetch()
         }
     }
 

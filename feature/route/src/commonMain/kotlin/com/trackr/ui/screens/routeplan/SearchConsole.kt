@@ -23,8 +23,12 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -34,10 +38,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -286,28 +293,42 @@ private fun PlaceInputRow(
                 .background(dotColor, CircleShape)
         )
         Spacer(modifier = Modifier.width(10.dp))
+        val currentValue by rememberUpdatedState(value)
+        val currentOnValueChange by rememberUpdatedState(onValueChange)
+        val textState = rememberTextFieldState(initialText = value)
+        // 选点 / 互换 / 清空等外部改动：把外层状态同步进 TextFieldState
+        LaunchedEffect(value) {
+            if (textState.text.toString() != value) {
+                textState.setTextAndPlaceCursorAtEnd(value)
+            }
+        }
+        // 用户输入：通过快照观察写回外层状态（页面状态仍是唯一数据源）
+        LaunchedEffect(textState) {
+            snapshotFlow { textState.text.toString() }.collect { text ->
+                if (text != currentValue) currentOnValueChange(text)
+            }
+        }
         BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
+            state = textState,
             modifier = Modifier
                 .weight(1f)
                 .onFocusChanged { onFocusChanged(it.isFocused) }
                 .testTag(inputTag),
             keyboardOptions = KeyboardOptions(imeAction = imeAction),
-            keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+            onKeyboardAction = KeyboardActionHandler { onSearch() },
             textStyle = TextStyle(
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = if (highlightValue != null && value == highlightValue) {
+                color = if (highlightValue != null && textState.text.toString() == highlightValue) {
                     primary
                 } else {
                     MaterialTheme.colorScheme.onSurface
                 }
             ),
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-            decorationBox = { innerTextField ->
-                if (value.isEmpty()) {
+            decorator = TextFieldDecorator { innerTextField ->
+                if (textState.text.isEmpty()) {
                     Text(
                         text = placeholder,
                         style = MaterialTheme.typography.bodyMedium.copy(

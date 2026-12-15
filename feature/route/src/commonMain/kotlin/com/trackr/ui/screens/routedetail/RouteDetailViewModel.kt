@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.trackr.core.domain.platform.ignoreFailure
 
 /** 路线详情「修改某一程下车站」弹窗状态（issue #63） */
 data class AlightStopPickerState(
@@ -571,7 +572,7 @@ class RouteDetailViewModel(
         val aligned = alignment.alignTransitGroupWithRealtimeSource(group)
         val isSaved = groupRepository.groups.value.any { it.id == group.id }
         if (aligned != group && isSaved) {
-            runCatching { groupRepository.updateGroup(aligned) }
+            ignoreFailure { groupRepository.updateGroup(aligned) }
         }
         return aligned
     }

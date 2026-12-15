@@ -9,6 +9,7 @@ import com.trackr.core.model.TransitCodeProvider
 import com.trackr.core.navigation.deeplink.DeepLink
 import com.trackr.core.navigation.deeplink.DeepLinkParser
 import com.trackr.core.navigation.deeplink.DeepLinkUris
+import com.trackr.core.domain.platform.ignoreFailure
 
 /**
  * Intent 和 `trackr://` 链接之间的转换（重构计划 §3.6）。`MainActivity` 只调这里和 [DeepLinkParser]。
@@ -87,10 +88,10 @@ object DeepLinkIntents {
         if (intent == null) return
         if (intent.data?.scheme.equals(DeepLinkUris.SCHEME, ignoreCase = true)) intent.data = null
         if (intent.action == LEGACY_ACTION_OPEN_TRANSIT_CODE || intent.action == LEGACY_ACTION_OPEN_TRANSIT_CODE_SHORT) {
-            runCatching { intent.removeExtra(LEGACY_EXTRA_PROVIDER) }
+            ignoreFailure { intent.removeExtra(LEGACY_EXTRA_PROVIDER) }
             intent.action = null
         }
         // 和 linkOf 一样：别的 App 塞了坏 Bundle 时 removeExtra 也会读它，读不了就算了
-        runCatching { LEGACY_LINE_EXTRAS.forEach(intent::removeExtra) }
+        ignoreFailure { LEGACY_LINE_EXTRAS.forEach(intent::removeExtra) }
     }
 }

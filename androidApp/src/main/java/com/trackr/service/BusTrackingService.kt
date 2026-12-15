@@ -42,6 +42,7 @@ import kotlinx.coroutines.launch
 import org.koin.android.ext.android.getKoin
 import org.koin.android.ext.android.inject
 import kotlin.time.Clock
+import com.trackr.core.domain.platform.ignoreFailure
 
 /**
  * 实时公交前台追踪服务：轮询每一份追踪会话的实时数据，维持每项一条常驻通知与到站提醒。
@@ -238,7 +239,7 @@ class BusTrackingService : LifecycleService() {
         lifecycleScope.launch(Dispatchers.Main) {
             settings.autoStopAfterBoarding.collect { upgradeLocationTypeIfNeeded(force = true) }
         }
-        runCatching { ProcessLifecycleOwner.get().lifecycle.addObserver(appForegroundObserver) }
+        ignoreFailure { ProcessLifecycleOwner.get().lifecycle.addObserver(appForegroundObserver) }
     }
 
     /**
@@ -344,7 +345,7 @@ class BusTrackingService : LifecycleService() {
         if (!session.interrupted) {
             Log.w(TAG, "Cannot enter foreground, ending session", error)
             // 进不了前台就没人轮询这一次新开的追踪：只结束这一项，别的项还在追，不能一起停
-            runCatching { trackingRepository.stop(session.sessionId) }
+            ignoreFailure { trackingRepository.stop(session.sessionId) }
         } else {
             Log.w(TAG, "Cannot enter foreground while resuming tracking", error)
         }
@@ -986,13 +987,13 @@ class BusTrackingService : LifecycleService() {
     }
 
     override fun onDestroy() {
-        runCatching { ProcessLifecycleOwner.get().lifecycle.removeObserver(appForegroundObserver) }
+        ignoreFailure { ProcessLifecycleOwner.get().lifecycle.removeObserver(appForegroundObserver) }
         workers.values.forEach { it.job?.cancel() }
         workers.clear()
         stopLocation()
         // 服务被销毁（含系统回收）时结束正在追的会话，避免 UI 一直显示“追踪中”
         val active = trackingRepository.sessions.value.filter { !it.interrupted }
-        active.forEach { runCatching { trackingRepository.stop(it.sessionId) } }
+        active.forEach { ignoreFailure { trackingRepository.stop(it.sessionId) } }
         // 会话没了，这些追踪留下的到站提醒也跟着撤（#28）
         active.forEach { ArrivalAlertNotifier.cancelSessionAlerts(this, it.sessionId) }
         foregroundSessionId = null

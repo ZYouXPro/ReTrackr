@@ -109,10 +109,17 @@ fun ColorPickerDialog(rgb: Int, onDismiss: () -> Unit, onColor: (Int) -> Unit) {
                 val hueTrackBrush = remember {
                     Brush.horizontalGradient((0..6).map { Color.hsv(it * 60f, 1f, 1f) })
                 }
-                Slider(
+                val hueSliderState = rememberSliderState(
                     value = hue,
+                    trackRange = 0f..359.99f,
+                )
+                // 色板拖动 / HEX / RGB 输入也会改 hue，这里把外部改动同步回 SliderState。
+                LaunchedEffect(hue) {
+                    if (hueSliderState.value != hue) hueSliderState.value = hue
+                }
+                Slider(
+                    state = hueSliderState,
                     onValueChange = { updateFromHsv(it, saturation, brightness) },
-                    valueRange = 0f..359.99f,
                     modifier = Modifier.fillMaxWidth().testTag("color_picker_hue").semantics { contentDescription = hueLabel },
                     track = {
                         Box(Modifier.fillMaxWidth().height(16.dp).background(
