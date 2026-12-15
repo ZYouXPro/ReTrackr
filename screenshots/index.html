@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>追客 · Trackr 截图物料库</title>
+  <title>乐追 · ReTrackr 截图物料库</title>
   <style>
     :root {
       --bg: #F4F6F9;
@@ -102,7 +102,7 @@
     }
     .screen-preview {
       width: 100%;
-      aspect-ratio: 1081 / 2401;
+      aspect-ratio: 1256 / 2760;
       border-radius: 12px;
       overflow: hidden;
       background: #000;
@@ -211,146 +211,135 @@
 <body>
   <div class="container">
     <header>
-      <h1>追客 · Trackr 截图物料库</h1>
+      <h1>乐追 · ReTrackr 截图物料库</h1>
       <p>Android 实时公交到站追踪 · Material 3 Expressive · Kotlin Multiplatform</p>
       <div class="badge-bar">
-        <span class="badge">1081 × 2401 渲染</span>
+        <span class="badge">1256 × 2760 原图</span>
         <span class="badge">Material 3 Expressive</span>
         <span class="badge">KMP + Compose Multiplatform</span>
-        <span class="badge">深浅两套共 11 张</span>
+        <span class="badge">浅色 8 张 + 深色 3 张</span>
       </div>
     </header>
 
     <div class="screenshots-grid">
-      <!-- 1. 公交首页 -->
       <div class="screen-card">
         <div class="screen-preview">
-          <img src="01_home_screen_light.png" alt="公交首页">
+          <img src="01_home_screen.jpg" alt="公交首页">
         </div>
         <div class="screen-info">
           <h3 class="screen-title">01. 公交首页</h3>
-          <p class="screen-desc">追踪卡片给出下一班倒计时和剩余站数；下方是收藏的上车站与附近站点线路到站。</p>
-          <a class="btn-download" href="01_home_screen_light.png" download>下载原图 (PNG)</a>
+          <p class="screen-desc">追踪卡片给出下一班倒计时和剩余站数；搜索、收藏分组、附近站点和乘车码入口都在首屏。</p>
+          <a class="btn-download" href="01_home_screen.jpg" download>下载原图 (JPG)</a>
         </div>
       </div>
 
-      <!-- 2. 线路详情 -->
       <div class="screen-card">
         <div class="screen-preview">
-          <img src="02_line_detail_horizontal.png" alt="线路详情">
+          <img src="02_line_detail_horizontal_light.jpg" alt="线路详情 · 浅色">
         </div>
         <div class="screen-info">
-          <h3 class="screen-title">02. 线路详情</h3>
-          <p class="screen-desc">竖向时间轴走向条标出候车站和在途车辆；底栏可换向、看时刻表或开始追踪。</p>
-          <a class="btn-download" href="02_line_detail_horizontal.png" download>下载原图 (PNG)</a>
+          <h3 class="screen-title">02. 线路详情 · 浅色</h3>
+          <p class="screen-desc">候车站卡片给出下一班与下一辆信息；走向条按站序排列，标出候车站、在途车辆和地铁换乘线路。</p>
+          <a class="btn-download" href="02_line_detail_horizontal_light.jpg" download>下载原图 (JPG)</a>
         </div>
       </div>
 
-      <!-- 3. 在途车辆 -->
       <div class="screen-card">
         <div class="screen-preview">
-          <img src="04_fleet_radar_bus_list.png" alt="在途车辆">
+          <img src="03_fleet_radar_bus_list.jpg" alt="在途车辆">
         </div>
         <div class="screen-info">
           <h3 class="screen-title">03. 在途车辆</h3>
-          <p class="screen-desc">全线车辆按距候车站排序，显示车牌、实时车速和预计到达时间。</p>
-          <a class="btn-download" href="04_fleet_radar_bus_list.png" download>下载原图 (PNG)</a>
+          <p class="screen-desc">到候车站的全部车辆按站序排列，车牌、时速、剩余站数、预计到达一屏看清。</p>
+          <a class="btn-download" href="03_fleet_radar_bus_list.jpg" download>下载原图 (JPG)</a>
         </div>
       </div>
 
-      <!-- 4. 站点详情 -->
       <div class="screen-card">
         <div class="screen-preview">
-          <img src="05_stop_detail_hub.png" alt="站点详情">
+          <img src="04_stop_detail_hub.jpg" alt="站点详情">
         </div>
         <div class="screen-info">
           <h3 class="screen-title">04. 站点详情</h3>
-          <p class="screen-desc">多物理站台切换、地铁换乘标签、途经线路的综合到站看板。</p>
-          <a class="btn-download" href="05_stop_detail_hub.png" download>下载原图 (PNG)</a>
+          <p class="screen-desc">站点页支持换向与排序；途经线路各自显示下一班、剩余站数和运营时间。</p>
+          <a class="btn-download" href="04_stop_detail_hub.jpg" download>下载原图 (JPG)</a>
         </div>
       </div>
 
-      <!-- 5. 搜索 -->
       <div class="screen-card">
         <div class="screen-preview">
-          <img src="06_search_screen.png" alt="搜索">
+          <img src="05_search_screen.jpg" alt="搜索 · 线路">
         </div>
         <div class="screen-info">
-          <h3 class="screen-title">05. 搜索</h3>
-          <p class="screen-desc">拼音和汉字模糊匹配，线路按方向一行显示「始发 → 终点」，区分主线与区间车。</p>
-          <a class="btn-download" href="06_search_screen.png" download>下载原图 (PNG)</a>
+          <h3 class="screen-title">05. 搜索 · 线路</h3>
+          <p class="screen-desc">输入线路号模糊匹配多条线路，按方向一行列出「始发 → 终点」与运营时间。</p>
+          <a class="btn-download" href="05_search_screen.jpg" download>下载原图 (JPG)</a>
         </div>
       </div>
 
-      <!-- 6. 我的 -->
       <div class="screen-card">
         <div class="screen-preview">
-          <img src="09_more_screen_light.png" alt="我的">
+          <img src="06_search_screen.jpg" alt="搜索 · 车站">
         </div>
         <div class="screen-info">
-          <h3 class="screen-title">06. 我的</h3>
-          <p class="screen-desc">显示、出行、通知、地图、关于五组设置；长辈版和高德 Key 都在这里。</p>
-          <a class="btn-download" href="09_more_screen_light.png" download>下载原图 (PNG)</a>
+          <h3 class="screen-title">06. 搜索 · 车站</h3>
+          <p class="screen-desc">输入关键词匹配站点，站名与 BRT 等区分站台分别列出。</p>
+          <a class="btn-download" href="06_search_screen.jpg" download>下载原图 (JPG)</a>
         </div>
       </div>
 
-      <!-- 7. 深色首页 -->
       <div class="screen-card">
         <div class="screen-preview">
-          <img src="08_home_screen_dark.png" alt="深色首页">
+          <img src="07_settings_screen.jpg" alt="设置">
         </div>
         <div class="screen-info">
-          <h3 class="screen-title">07. 深色首页</h3>
-          <p class="screen-desc">跟随系统的深色主题，暗光下候车不刺眼。</p>
-          <a class="btn-download" href="08_home_screen_dark.png" download>下载原图 (PNG)</a>
+          <h3 class="screen-title">07. 设置</h3>
+          <p class="screen-desc">显示 / 出行分组：长辈版、走向条样式、主题与颜色、默认数据源、自动刷新定位、位置精度与乘车码。</p>
+          <a class="btn-download" href="07_settings_screen.jpg" download>下载原图 (JPG)</a>
         </div>
       </div>
 
-      <!-- 8. 深色线路 -->
       <div class="screen-card">
         <div class="screen-preview">
-          <img src="07_line_detail_dark.png" alt="深色线路">
+          <img src="08_about_screen.jpg" alt="关于">
         </div>
         <div class="screen-info">
-          <h3 class="screen-title">08. 深色线路</h3>
-          <p class="screen-desc">深色模式下的线路详情与走向条。</p>
-          <a class="btn-download" href="07_line_detail_dark.png" download>下载原图 (PNG)</a>
+          <h3 class="screen-title">08. 关于</h3>
+          <p class="screen-desc">应用图标、乐追 / ReTrackr、Version 0.9.9、检查新版本、开源仓库与数据声明。</p>
+          <a class="btn-download" href="08_about_screen.jpg" download>下载原图 (JPG)</a>
         </div>
       </div>
 
-      <!-- 9. 我的 · 深色 -->
       <div class="screen-card">
         <div class="screen-preview">
-          <img src="10_more_screen_dark.png" alt="我的 · 深色">
+          <img src="09_theme_screen.jpg" alt="主题与颜色 · 深色">
         </div>
         <div class="screen-info">
-          <h3 class="screen-title">09. 我的 · 深色</h3>
-          <p class="screen-desc">深色模式下的设置分组。</p>
-          <a class="btn-download" href="10_more_screen_dark.png" download>下载原图 (PNG)</a>
+          <h3 class="screen-title">09. 主题与颜色 · 深色</h3>
+          <p class="screen-desc">效果预览、明暗模式、主题颜色（岩灰 #66717E）、预设 / 自定义色板与配色风格。</p>
+          <a class="btn-download" href="09_theme_screen.jpg" download>下载原图 (JPG)</a>
         </div>
       </div>
 
-      <!-- 10. 关于 -->
       <div class="screen-card">
         <div class="screen-preview">
-          <img src="11_about_screen_light.png" alt="关于">
+          <img src="10_line_detail_horizontal_dark.jpg" alt="线路详情 · 深色">
         </div>
         <div class="screen-info">
-          <h3 class="screen-title">10. 关于</h3>
-          <p class="screen-desc">版本号、检查更新和开源信息。</p>
-          <a class="btn-download" href="11_about_screen_light.png" download>下载原图 (PNG)</a>
+          <h3 class="screen-title">10. 线路详情 · 深色</h3>
+          <p class="screen-desc">深色模式下的线路详情：候车站卡片、竖向走向条、地铁换乘徽章与在途车辆。</p>
+          <a class="btn-download" href="10_line_detail_horizontal_dark.jpg" download>下载原图 (JPG)</a>
         </div>
       </div>
 
-      <!-- 11. 关于 · 深色 -->
       <div class="screen-card">
         <div class="screen-preview">
-          <img src="12_about_screen_dark.png" alt="关于 · 深色">
+          <img src="11_city_screen.jpg" alt="切换城市 · 深色">
         </div>
         <div class="screen-info">
-          <h3 class="screen-title">11. 关于 · 深色</h3>
-          <p class="screen-desc">深色模式下的关于页。</p>
-          <a class="btn-download" href="12_about_screen_dark.png" download>下载原图 (PNG)</a>
+          <h3 class="screen-title">11. 切换城市 · 深色</h3>
+          <p class="screen-desc">按省 / 直辖市分级查找全国 480+ 城市，支持搜索与重新定位，列表标出各城市可用的数据源。</p>
+          <a class="btn-download" href="11_city_screen.jpg" download>下载原图 (JPG)</a>
         </div>
       </div>
     </div>
