@@ -270,8 +270,8 @@ class LiveProgressNotifier(
         val isLiveEnabled = liveNotificationEnabledProvider()
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID_LIVE_PROGRESS)
-            // 小图标是桌面启动图标（R 角超椭圆底板 + 公交）的白色剪影；左侧不放额外大图
-            .setSmallIcon(R.drawable.ic_stat_trackr)
+            // 实时通知（流体云）的 App 图标直接用桌面启动图标原图，不做黑白剪影；左侧不放额外大图
+            .setSmallIcon(R.mipmap.ic_launcher)
             // 给系统一个明确的强调色，别让它自己挑（issue #31：不指定时锁屏卡片会出现浅底浅字，
             // 几乎看不见）。颜色跟随当前主题色，深色主题用深一档的容器色保证前景可读。
             .setColor(accent.accentBg)
@@ -348,7 +348,7 @@ class LiveProgressNotifier(
     /** 锁屏开关关掉时锁屏上看到的版本：不带线路、站名和按钮，但点了要能打开 App（不然锁屏上这条是死链） */
     private fun buildLockScreenPublicVersion(context: Context): Notification =
         NotificationCompat.Builder(context, CHANNEL_ID_LIVE_PROGRESS)
-            .setSmallIcon(R.drawable.ic_stat_trackr)
+            .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(LOCK_SCREEN_PUBLIC_TITLE)
             .setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
