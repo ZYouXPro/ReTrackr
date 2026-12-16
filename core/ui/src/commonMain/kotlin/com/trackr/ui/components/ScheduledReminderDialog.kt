@@ -22,7 +22,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -37,6 +36,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.trackr.core.designsystem.component.HapticSwitch
+import com.trackr.core.designsystem.component.rememberToggleHaptic
 import com.trackr.core.designsystem.resources.Res
 import com.trackr.core.designsystem.resources.action_cancel
 import com.trackr.core.designsystem.resources.action_confirm
@@ -122,6 +123,7 @@ fun ScheduledReminderDialog(
         mutableStateOf(initialReminder?.endMinute ?: initialMinute)
     }
     var showEndTimePicker by remember { mutableStateOf(false) }
+    val toggleHaptic = rememberToggleHaptic()
 
     val dayLabels = listOf(
         1 to "一",
@@ -333,7 +335,11 @@ fun ScheduledReminderDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { autoStartTracking = !autoStartTracking }
+                                .clickable {
+                                    val next = !autoStartTracking
+                                    toggleHaptic(next)
+                                    autoStartTracking = next
+                                }
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
@@ -351,7 +357,7 @@ fun ScheduledReminderDialog(
                                 )
                             }
                             Spacer(modifier = Modifier.width(8.dp))
-                            Switch(
+                            HapticSwitch(
                                 checked = autoStartTracking,
                                 onCheckedChange = { autoStartTracking = it }
                             )
@@ -371,6 +377,7 @@ fun ScheduledReminderDialog(
                                             endHour = (hour + 1) % 24
                                             endMinute = minute
                                         }
+                                        toggleHaptic(next)
                                         endTimeEnabled = next
                                     }
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -390,7 +397,7 @@ fun ScheduledReminderDialog(
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Switch(
+                                HapticSwitch(
                                     checked = endTimeEnabled,
                                     onCheckedChange = { next ->
                                         if (next && !endTimeEnabled) {

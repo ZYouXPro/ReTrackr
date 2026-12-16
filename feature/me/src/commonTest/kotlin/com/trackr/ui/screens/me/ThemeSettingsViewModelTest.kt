@@ -40,7 +40,12 @@ class ThemeSettingsViewModelTest {
         vm.onEvent(ThemeSettingsEvent.SetSource(ThemeColorSource.System))
         vm.onEvent(ThemeSettingsEvent.SetSystemSeed(SystemThemeSeed.Tertiary))
         assertFalse(settings.themeColors.value.followSystem)
-        vm.onEvent(ThemeSettingsEvent.FollowSystem)
+        vm.onEvent(ThemeSettingsEvent.SetFollowSystem(true))
+        assertTrue(settings.themeColors.value.followSystem)
+        // 打开后要能直接关掉（之前只能点下面的取色方案顺带关闭）
+        vm.onEvent(ThemeSettingsEvent.SetFollowSystem(false))
+        assertFalse(settings.themeColors.value.followSystem)
+        vm.onEvent(ThemeSettingsEvent.SetFollowSystem(true))
         assertTrue(settings.themeColors.value.followSystem)
         vm.onEvent(ThemeSettingsEvent.SetSource(ThemeColorSource.Preset))
         assertEquals(ThemeSeed.Rose, settings.themeColors.value.preset)

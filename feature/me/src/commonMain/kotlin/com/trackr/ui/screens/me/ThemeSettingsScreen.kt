@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -44,6 +45,7 @@ import com.trackr.core.designsystem.component.SegmentedCard
 import com.trackr.core.designsystem.component.SegmentedOuterRadius
 import com.trackr.core.designsystem.component.TopBarIconButton
 import com.trackr.core.designsystem.component.TrackrSwitch
+import com.trackr.core.designsystem.component.rememberToggleHaptic
 import com.trackr.core.designsystem.component.parseRgbHex
 import com.trackr.core.designsystem.component.rgbHex
 import com.trackr.core.designsystem.resources.Res as DsRes
@@ -191,11 +193,23 @@ fun ThemeSettingsScreen(
                             }
                         } else {
                             item {
-                                // 开关行：整行可点，和设置页的 SwitchRow 一样
+                                // 开关行：整行可点，和设置页的 SwitchRow 一样；开、关都按新值回报，
+                                // 以前事件固定写 followSystem = true，打开后就关不掉了
+                                val toggleHaptic = rememberToggleHaptic()
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 18.dp, vertical = 12.dp),
+                                        .toggleable(
+                                            value = colors.followSystem,
+                                            enabled = enabled,
+                                            role = Role.Switch,
+                                            onValueChange = { next ->
+                                                toggleHaptic(next)
+                                                onEvent(ThemeSettingsEvent.SetFollowSystem(next))
+                                            },
+                                        )
+                                        .padding(horizontal = 18.dp, vertical = 12.dp)
+                                        .testTag("theme_follow_system"),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
@@ -213,7 +227,7 @@ fun ThemeSettingsScreen(
                                     Spacer(Modifier.width(12.dp))
                                     TrackrSwitch(
                                         checked = colors.followSystem,
-                                        onCheckedChange = { if (enabled) onEvent(ThemeSettingsEvent.FollowSystem) },
+                                        onCheckedChange = null,
                                         enabled = enabled,
                                     )
                                 }

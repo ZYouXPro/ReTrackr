@@ -37,7 +37,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -58,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.trackr.core.designsystem.component.HapticSwitch
 import com.trackr.core.designsystem.resources.Res
 import com.trackr.core.designsystem.resources.ic_chevron_right
 import com.trackr.core.designsystem.resources.ic_clock
@@ -572,7 +572,7 @@ private fun ReminderCard(
             }
 
             Spacer(Modifier.width(12.dp))
-            Switch(
+            HapticSwitch(
                 checked = reminder.enabled,
                 onCheckedChange = onToggle
             )

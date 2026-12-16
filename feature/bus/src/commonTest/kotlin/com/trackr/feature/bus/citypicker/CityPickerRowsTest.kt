@@ -100,4 +100,37 @@ class CityPickerRowsTest {
             rows.drop(1).filterIsInstance<CityPickerRow.County>().map { it.city.cityName }
         )
     }
+
+    @Test
+    fun testQuickCitiesPutXiamenRightAfterShenzhen() {
+        val cities = listOf(
+            chelaile("北京", "直辖市"),
+            chelaile("上海", "直辖市"),
+            chelaile("广州", "广东"),
+            chelaile("深圳", "广东"),
+            chelaile("杭州", "浙江"),
+            chelaile("厦门", "福建")
+        )
+        val quick = buildQuickCities(cities)
+        val names = quick.map { it.cityName }
+        assertEquals(listOf("北京", "上海", "广州", "深圳", "厦门", "杭州"), names)
+    }
+
+    @Test
+    fun testQuickCitiesDoNotDuplicateXiamenAlreadyInHotList() {
+        val xiamen = chelaile("厦门", "福建")
+        val cities = listOf(chelaile("深圳", "广东"), xiamen)
+        val hot = listOf(chelaile("深圳", "广东"), chelaile("广州", "广东"), xiamen)
+        val quick = buildQuickCities(cities, hot)
+        assertEquals(listOf("深圳", "厦门", "广州"), quick.map { it.cityName })
+    }
+
+    @Test
+    fun testQuickCitiesAppendXiamenWhenShenzhenMissing() {
+        val cities = listOf(chelaile("上海", "直辖市"), chelaile("厦门", "福建"))
+        val quick = buildQuickCities(listOf(chelaile("上海", "直辖市")), hotCities = listOf(chelaile("上海", "直辖市")))
+        assertEquals(listOf("上海"), quick.map { it.cityName })
+        val withXiamen = buildQuickCities(cities)
+        assertEquals(listOf("上海", "厦门"), withXiamen.map { it.cityName })
+    }
 }

@@ -78,3 +78,25 @@ fun buildCityPickerRows(cities: List<TransitCity>): List<CityPickerRow> {
 
     return rows
 }
+
+/**
+ * 快捷选城（城市选择器顶部的热门城市 Chip 行）的最终顺序。
+ *
+ * 在热门城市的基础上固定把「厦门」放在「深圳」后面一位（用户常驻厦门，方便一键切城）；
+ * 按 uniqueKey 去重，避免同一个城市出现两个 Chip 导致 LazyRow key 冲突。
+ */
+fun buildQuickCities(cities: List<TransitCity>, hotCities: List<TransitCity>? = null): List<TransitCity> {
+    val base = if (hotCities != null) {
+        hotCities
+    } else {
+        val hot = cities.filter { it.isHot }
+        if (hot.isNotEmpty()) hot.take(8) else cities.take(8)
+    }
+    val distinct = base.distinctBy { it.uniqueKey }
+    val xiamen = cities.firstOrNull { ProvinceCityCatalog.cleanCityName(it.cityName) == "厦门" }
+        ?: return distinct
+    val rest = distinct.filterNot { it.uniqueKey == xiamen.uniqueKey }
+    val shenzhenIndex = rest.indexOfFirst { ProvinceCityCatalog.cleanCityName(it.cityName) == "深圳" }
+    val insertAt = if (shenzhenIndex >= 0) shenzhenIndex + 1 else rest.size
+    return rest.toMutableList().apply { add(insertAt, xiamen) }
+}

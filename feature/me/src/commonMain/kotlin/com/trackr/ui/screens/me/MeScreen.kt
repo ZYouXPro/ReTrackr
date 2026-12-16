@@ -72,6 +72,7 @@ import com.trackr.core.designsystem.component.LocalSegmentedShape
 import com.trackr.core.designsystem.component.SegmentedGroup
 import com.trackr.core.designsystem.component.SegmentedGroupScope
 import com.trackr.core.designsystem.component.TrackrSwitch
+import com.trackr.core.designsystem.component.rememberToggleHaptic
 import com.trackr.core.designsystem.component.clipContentTo
 import com.trackr.core.designsystem.resources.Res
 import com.trackr.core.designsystem.resources.ic_arrow_drop_down
@@ -735,12 +736,21 @@ private fun SwitchRow(
     // 圆角一变成非等角（首尾 16dp、中间 4dp）行内的 toggleable 就收不到点击了。
     // 但 background 自己不裁水波纹，必须补一层「只裁绘制、不裁命中」的裁剪，否则涟漪会从圆角外溢。
     val shape = LocalSegmentedShape.current
+    // 整行可点时由行自己给触感（行里的 TrackrSwitch 不接收点击）
+    val toggleHaptic = rememberToggleHaptic()
     Row(
         modifier = modifier
             .fillMaxWidth()
             .background(TrackrTheme.cardContainer, shape)
             .clipContentTo(shape)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .toggleable(
+                value = checked,
+                role = Role.Switch,
+                onValueChange = { next ->
+                    toggleHaptic(next)
+                    onCheckedChange(next)
+                },
+            )
             .heightIn(min = 56.dp)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically

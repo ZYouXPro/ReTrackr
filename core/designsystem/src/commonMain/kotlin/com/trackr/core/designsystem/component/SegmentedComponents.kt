@@ -161,9 +161,16 @@ fun TrackrSwitch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    // 直接点在滑块上切换时也要有触感；整行可点的调用方传 onCheckedChange = null，由行自己触发
+    val toggleHaptic = rememberToggleHaptic()
     Switch(
         checked = checked,
-        onCheckedChange = onCheckedChange,
+        onCheckedChange = onCheckedChange?.let { change ->
+            { next ->
+                toggleHaptic(next)
+                change(next)
+            }
+        },
         modifier = modifier,
         enabled = enabled,
         thumbContent = if (checked || enabled) {
