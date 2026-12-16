@@ -22,11 +22,14 @@ def main():
     if os.path.exists(gradle_path):
         with open(gradle_path, "r", encoding="utf-8") as f:
             content = f.read()
-            match_code = re.search(r"versionCode\s*=\s*(\d+)", content)
+            # 版本号唯一来源是顶部的 `val appVersionCode = N` / `val appVersionName = "x.y.z"`，
+            # defaultConfig 里写的是 `versionCode = appVersionCode`（不是字面量），所以先按 val 解析，
+            # 兼容旧写法再退回直接匹配 versionCode / versionName 字面量。
+            match_code = re.search(r"\bappVersionCode\s*=\s*(\d+)", content) or re.search(r"\bversionCode\s*=\s*(\d+)", content)
             if match_code:
                 version_code = int(match_code.group(1))
             if not tag:
-                match_name = re.search(r'versionName\s*=\s*"([^"]+)"', content)
+                match_name = re.search(r'\bappVersionName\s*=\s*"([^"]+)"', content) or re.search(r'\bversionName\s*=\s*"([^"]+)"', content)
                 if match_name:
                     version_name = match_name.group(1)
 
