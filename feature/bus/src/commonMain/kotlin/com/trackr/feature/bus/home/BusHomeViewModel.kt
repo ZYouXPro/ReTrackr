@@ -700,9 +700,13 @@ class BusHomeViewModel(
         return match.groupValues[1].toIntOrNull() ?: Int.MAX_VALUE
     }
 
+    /** 上一次省级离线探测的协程；切省 / 反复开合选择器时先取消旧的，避免并发探测越堆越多 */
+    private var probeCitiesJob: Job? = null
+
     /** 探测当前省里哪些掌上出行城市连不上（结果只用于在选择器里标「离线」） */
     private fun probeUnreachableCities(province: String) {
-        viewModelScope.launch {
+        probeCitiesJob?.cancel()
+        probeCitiesJob = viewModelScope.launch {
             val cities = _uiState.value.cities.filter {
                 it.province.ifBlank { ProvinceCityCatalog.inferProvince(it.cityName) } == province
             }

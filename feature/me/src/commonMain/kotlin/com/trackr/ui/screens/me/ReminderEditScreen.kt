@@ -30,7 +30,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -47,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.trackr.core.designsystem.component.HapticSwitch
 import com.trackr.core.designsystem.component.TrackrBottomActionBar
 import com.trackr.core.designsystem.component.TopBarIconButton
 import com.trackr.core.designsystem.resources.Res
@@ -222,7 +222,7 @@ fun ReminderEditScreen(
                             )
                         }
                         Spacer(modifier = Modifier.width(12.dp))
-                        Switch(
+                        HapticSwitch(
                             checked = draft.autoStartLiveTracking,
                             onCheckedChange = { onEvent(ReminderEditEvent.SetAutoStart(it)) }
                         )
@@ -254,7 +254,7 @@ fun ReminderEditScreen(
                                 )
                             }
                             Spacer(modifier = Modifier.width(12.dp))
-                            Switch(
+                            HapticSwitch(
                                 checked = endTimeOn,
                                 onCheckedChange = { onEvent(ReminderEditEvent.SetEndTimeEnabled(it)) },
                                 modifier = Modifier.testTag("switch_reminder_end_time")

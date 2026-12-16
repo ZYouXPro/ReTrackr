@@ -250,11 +250,15 @@ private fun BusHomeTopBar(
                 shape = TrackrShape.pill,
                 // 透明底：展开 / 收起时都让标题栏自己的底色透出来，只保留点击涟漪
                 color = Color.Transparent,
-                modifier = Modifier.testTag(BusHomeTags.CITY_TITLE)
+                // 胶囊是 CircleShape，左端是半圆：标题原来贴着胶囊左边，首字的左上 / 左下角会被
+                // 圆形裁剪切掉。这里给胶囊内部留出 12dp 再整体左移 12dp，文字仍与下方内容左对齐。
+                modifier = Modifier
+                    .offset(x = (-12).dp)
+                    .testTag(BusHomeTags.CITY_TITLE)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(end = 6.dp)
+                    modifier = Modifier.padding(start = 12.dp, end = 6.dp)
                 ) {
                     Text(
                         text = cityName,

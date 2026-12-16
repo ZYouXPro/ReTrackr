@@ -66,6 +66,20 @@ class ThemeSettingsScreenTest {
     }
 
     @Test
+    fun systemFollowingSwitchTurnsOffDirectly() {
+        val system = SystemThemeColors(generatedThemeColorScheme(Color.Green, ThemeColorStyle.Neutral, false), generatedThemeColorScheme(Color.Green, ThemeColorStyle.Neutral, true), Color.Red, Color.Green, Color.Blue)
+        show(system)
+        scrollTo(hasTestTag("theme_source_System"))
+        rule.onNodeWithTag("theme_source_System").performClick()
+        assertTrue(settings.themeColors.value.followSystem)
+        scrollTo(hasTestTag("theme_follow_system"))
+        rule.onNodeWithTag("theme_follow_system").performClick()
+        assertFalse(settings.themeColors.value.followSystem)
+        rule.onNodeWithTag("theme_follow_system").performClick()
+        assertTrue(settings.themeColors.value.followSystem)
+    }
+
+    @Test
     fun invalidHexKeepsLastValidColorAndDisplaysError() {
         show()
         scrollTo(hasTestTag("theme_source_Custom"))

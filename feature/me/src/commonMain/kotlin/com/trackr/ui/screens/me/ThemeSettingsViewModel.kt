@@ -27,7 +27,7 @@ sealed interface ThemeSettingsEvent {
     data class SetPreset(val preset: ThemeSeed) : ThemeSettingsEvent
     data class SetStyle(val style: ThemeColorStyle) : ThemeSettingsEvent
     data class SetSystemSeed(val seed: SystemThemeSeed) : ThemeSettingsEvent
-    data object FollowSystem : ThemeSettingsEvent
+    data class SetFollowSystem(val follow: Boolean) : ThemeSettingsEvent
     data class SetCustomColor(val rgb: Int) : ThemeSettingsEvent
 }
 
@@ -50,7 +50,7 @@ class ThemeSettingsViewModel(private val settings: SettingsRepository) : ViewMod
             is ThemeSettingsEvent.SetPreset -> settings.setThemeColors(colors.copy(preset = event.preset))
             is ThemeSettingsEvent.SetStyle -> settings.setThemeColors(colors.copy(style = event.style))
             is ThemeSettingsEvent.SetSystemSeed -> settings.setThemeColors(colors.copy(systemSeed = event.seed, followSystem = false))
-            ThemeSettingsEvent.FollowSystem -> settings.setThemeColors(colors.copy(followSystem = true))
+            is ThemeSettingsEvent.SetFollowSystem -> settings.setThemeColors(colors.copy(followSystem = event.follow))
             is ThemeSettingsEvent.SetCustomColor -> if (event.rgb in 0..0xFFFFFF) {
                 settings.setThemeColors(colors.copy(customRgb = event.rgb))
             }

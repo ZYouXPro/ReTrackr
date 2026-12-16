@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,7 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -266,17 +267,24 @@ fun CityPickerBottomSheet(
     /** 当前连不上数据源的城市名（掌上出行服务器离线） */
     unreachableCityNames: Set<String> = emptySet()
 ) {
-    val effectiveCities = if (allCities.isNotEmpty()) allCities else cities
+    // 多个数据源合并后偶尔会带进重复城市：先去重，LazyColumn / LazyRow 的 key 才不会撞
+    val effectiveCities = remember(allCities, cities) {
+        (if (allCities.isNotEmpty()) allCities else cities).distinctBy { it.uniqueKey }
+    }
 
     TrackrBottomSheet(
         onDismissRequest = onDismiss,
         modifier = modifier
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 6.dp)
-        ) {
+        // 列表高度跟着弹层实际可用高度收缩：弹出搜索键盘 / 小屏 / 大字体时，
+        // 固定 420dp 的列表会把下半截挤出屏幕、拖不动也点不到，看起来就像卡死。
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val listHeight = (maxHeight - 236.dp).coerceIn(160.dp, 420.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 6.dp)
+            ) {
             // 标题与关闭按钮
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -357,15 +365,15 @@ fun CityPickerBottomSheet(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(420.dp),
+                        .height(listHeight),
                     contentPadding = PaddingValues(vertical = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    items(
+                    itemsIndexed(
                         items = matchingCities,
-                        key = { it.uniqueKey },
-                        contentType = { "matching_city" }
-                    ) { city ->
+                        key = { index, city -> "${index}_${city.uniqueKey}" },
+                        contentType = { _, _ -> "matching_city" }
+                    ) { _, city ->
                         CityPickerItemRow(
                             city = city,
                             isCurrent = city.matchesCity(currentCity),
@@ -380,14 +388,9 @@ fun CityPickerBottomSheet(
                     }
                 }
             } else {
-                // 非搜索状态：顶部定位与热门城市
+                // 非搜索状态：顶部定位与热门城市（快捷选城：厦门固定排在深圳后面）
                 val effectiveHotCities = remember(effectiveCities, hotCities) {
-                    if (hotCities != null) {
-                        hotCities
-                    } else {
-                        val hot = effectiveCities.filter { it.isHot }
-                        if (hot.isNotEmpty()) hot.take(8) else effectiveCities.take(8)
-                    }
+                    buildQuickCities(effectiveCities, hotCities)
                 }
 
                 Row(
@@ -470,11 +473,11 @@ fun CityPickerBottomSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(bottom = 6.dp)
                 ) {
-                    items(
+                    itemsIndexed(
                         items = effectiveHotCities,
-                        key = { "hot_${it.uniqueKey}" },
-                        contentType = { "hot_city" }
-                    ) { city ->
+                        key = { index, city -> "hot_${index}_${city.uniqueKey}" },
+                        contentType = { _, _ -> "hot_city" }
+                    ) { _, city ->
                         FilterChip(
                             selected = city.matchesCity(currentCity),
                             onClick = { onSelectCity(city) },
@@ -510,7 +513,7 @@ fun CityPickerBottomSheet(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(420.dp)
+                        .height(listHeight)
                 ) {
                     // 左侧省份列表 (width 116.dp)
                     Surface(
@@ -524,11 +527,11 @@ fun CityPickerBottomSheet(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(vertical = 4.dp)
                         ) {
-                            items(
+                            itemsIndexed(
                                 items = availableProvinces,
-                                key = { it },
-                                contentType = { "available_province" }
-                            ) { prov ->
+                                key = { index, prov -> "${index}_$prov" },
+                                contentType = { _, _ -> "available_province" }
+                            ) { _, prov ->
                                 val isSelected = prov == activeProvince
                                 val count = provinceMap[prov]?.size ?: 0
                                 Surface(
@@ -614,17 +617,18 @@ fun CityPickerBottomSheet(
                             contentPadding = PaddingValues(bottom = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            items(
+                            itemsIndexed(
                                 items = provinceRows,
-                                key = { it.key },
-                                contentType = { row ->
+                                // 行 key 用序号打头：万一合并数据里出现重复城市，也不会因为 key 冲突崩掉
+                                key = { index, row -> "${index}_${row.key}" },
+                                contentType = { _, row ->
                                     when (row) {
                                         is CityPickerRow.City -> "province_city"
                                         is CityPickerRow.County -> "province_county"
                                         is CityPickerRow.PrefectureHeader -> "prefecture_header"
                                     }
                                 }
-                            ) { row ->
+                            ) { _, row ->
                                 when (row) {
                                     is CityPickerRow.City -> CityPickerItemRow(
                                         city = row.city,
@@ -658,6 +662,7 @@ fun CityPickerBottomSheet(
             }
 
             Spacer(modifier = Modifier.height(16.dp))
+            }
         }
     }
 }
