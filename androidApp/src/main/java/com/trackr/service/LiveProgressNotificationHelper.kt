@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -20,10 +21,14 @@ import com.trackr.core.domain.arrival.ArrivalText
 import com.trackr.core.model.BoardChoice
 import com.trackr.core.model.LegPhase
 import com.trackr.core.model.TrackingSession
+import com.trackr.core.model.ThemeColors
+import com.trackr.core.model.ThemeMode
 import com.trackr.core.model.TrackingSessionState
 import com.trackr.core.model.TransitCodeProvider
 import com.trackr.core.model.WatchedLine
 import com.trackr.core.navigation.deeplink.DeepLinkUris
+import com.trackr.core.designsystem.theme.ThemeAccentColors
+import com.trackr.core.designsystem.theme.notificationThemeAccent
 import com.trackr.util.TransitCodeHelper
 import com.trackr.service.vendor.LiveUpdatePromotion
 import com.trackr.service.vendor.OppoFluidCloudAdapter
@@ -44,7 +49,11 @@ class LiveProgressNotifier(
     private val liveNotificationSetting: () -> Boolean,
     private val nextLegLineNameOf: (legIndex: Int) -> String?,
     private val showOnLockScreenSetting: () -> Boolean = { true },
-    private val transitCodeProviderSetting: () -> TransitCodeProvider = { TransitCodeProvider.ASK_ALWAYS }
+    private val transitCodeProviderSetting: () -> TransitCodeProvider = { TransitCodeProvider.ASK_ALWAYS },
+    /** 当前主题色设置（预设 / 自定义 / 跟随系统）；通知里的进度线段、强调色跟着它走 */
+    private val themeColorsSetting: () -> ThemeColors = { ThemeColors() },
+    /** 当前深浅色偏好（System = 跟系统夜间模式） */
+    private val themeModeSetting: () -> ThemeMode = { ThemeMode.System }
 ) {
 
     /**
@@ -161,7 +170,9 @@ class LiveProgressNotifier(
      */
     private fun buildStationPoints(
         span: Int,
-        currentProgress: Int
+        currentProgress: Int,
+        trackColor: Int,
+        completedColor: Int
     ): List<NotificationCompat.ProgressStyle.Point> {
         val maxPoints = 4
         if (span <= 1) return emptyList()
@@ -172,9 +183,31 @@ class LiveProgressNotifier(
             .take(maxPoints)
             .map { hopIndex ->
                 val pointPos = hopIndex * 100
-                val pointColor = if (pointPos <= currentProgress) COLOR_COMPLETED else COLOR_REMAINING
+                val pointColor = if (pointPos <= currentProgress) completedColor else trackColor
                 NotificationCompat.ProgressStyle.Point(pointPos).setColor(pointColor)
             }
+    }
+
+    /**
+     * 实时通知选色：进度条、标点、强调色都跟随 App 当前主题色（预设 / 自定义 / 跟随系统 + 深浅色），
+     * 设置读不到或解析失败时退回原来的品牌蓝，通知不至于变成没颜色。
+     */
+    internal fun resolveThemeAccent(context: Context): ThemeAccentColors {
+        return try {
+            val colors = themeColorsSetting()
+            val mode = themeModeSetting()
+            val dark = when (mode) {
+                ThemeMode.Dark -> true
+                ThemeMode.Light -> false
+                ThemeMode.System -> {
+                    val nightMask = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+                    nightMask == Configuration.UI_MODE_NIGHT_YES
+                }
+            }
+            notificationThemeAccent(context, colors, dark)
+        } catch (_: Exception) {
+            ThemeAccentColors(primary = COLOR_ACCENT, accentBg = COLOR_ACCENT, trackColor = COLOR_REMAINING)
+        }
     }
 
     /**
@@ -202,14 +235,18 @@ class LiveProgressNotifier(
             isArrived = ArrivalText.stateForSession(state) is ArrivalState.Arriving
         )
 
+        // 进度条 / 标点 / 强调色跟随 App 当前主题色
+        val accent = resolveThemeAccent(context)
+
         // 3. 单段进度条：填充/未填充由 styledByProgress 统一着色，避免双段叠加导致填充比例失真
         val segments = listOf(
-            NotificationCompat.ProgressStyle.Segment(maxProgress).setColor(COLOR_COMPLETED)
+            NotificationCompat.ProgressStyle.Segment(maxProgress).setColor(accent.primary)
         )
 
         // 4. 站点标点：仅取区间内部站点，且受系统 4 个标点上限约束
-        val points = buildStationPoints(span, currentProgress)
+        val points = buildStationPoints(span, currentProgress, accent.trackColor, accent.primary)
 
+        // 跟踪图保持原来的小图标（流体云进度条上的那个标记）
         val progressStyle = NotificationCompat.ProgressStyle()
             .setStyledByProgress(true)
             .setProgress(currentProgress)
@@ -233,10 +270,11 @@ class LiveProgressNotifier(
         val isLiveEnabled = liveNotificationEnabledProvider()
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID_LIVE_PROGRESS)
+            // 小图标是桌面启动图标（R 角超椭圆底板 + 公交）的白色剪影；左侧不放额外大图
             .setSmallIcon(R.drawable.ic_stat_trackr)
             // 给系统一个明确的强调色，别让它自己挑（issue #31：不指定时锁屏卡片会出现浅底浅字，
-            // 几乎看不见）。染色通知拿它当背景、非染色通知拿它当图标/强调色，深蓝都是安全选择。
-            .setColor(COLOR_ACCENT)
+            // 几乎看不见）。颜色跟随当前主题色，深色主题用深一档的容器色保证前景可读。
+            .setColor(accent.accentBg)
             .setContentTitle(texts.title)
             .setContentText(texts.content)
             .setSubText(boardingNotice ?: texts.subText)
@@ -843,12 +881,13 @@ class LiveProgressNotifier(
         /** Android 16 胶囊短文本的建议长度上限 */
         private const val MAX_SHORT_TEXT_LENGTH = 7
 
-        private val COLOR_COMPLETED = Color.parseColor("#FF1B8755") // 已行驶绿色段
-        private val COLOR_REMAINING = Color.parseColor("#FF3B608C") // 剩余蓝色段
+        /** 未取到主题设置时的兜底：进度条未行驶段 / 标点 */
+        private val COLOR_REMAINING = Color.parseColor("#FF3B608C")
 
         /**
-         * 通知强调色：设计系统 v3 品牌蓝。系统拿它当染色通知的背景 / 非染色通知的图标强调色，
-         * 深色底保证系统配出的前景色是可读的白色（issue #31 浅底浅字）。
+         * 通知强调色兜底：设计系统 v3 品牌蓝。正常路径由 [notificationThemeAccent]
+         * 按当前主题色计算；只有读不到设置时才用它。系统拿它当染色通知的背景 /
+         * 非染色通知的图标强调色，深色底保证系统配出的前景色是可读的白色（issue #31 浅底浅字）。
          */
         internal val COLOR_ACCENT = Color.parseColor("#FF1F5FD6")
 

@@ -116,8 +116,9 @@ class LiveUpdatePromotionTest {
         )
 
         val notification = liveNotifier.buildNotification(context, state)
-        // 染色通知的前景/背景由系统按 notification.color 推算，不给颜色系统自己挑就会出浅底浅字（issue #31）
-        assertEquals(LiveProgressNotifier.COLOR_ACCENT, notification.color)
+        // 染色通知的前景/背景由系统按 notification.color 推算，不给颜色系统自己挑就会出浅底浅字（issue #31）；
+        // 颜色跟随 App 当前主题色（默认设置下是岩灰主色，深色时取深一档容器色）
+        assertEquals(liveNotifier.resolveThemeAccent(context).accentBg, notification.color)
     }
 
     @Test
