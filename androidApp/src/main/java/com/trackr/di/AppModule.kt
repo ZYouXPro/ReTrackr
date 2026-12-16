@@ -142,7 +142,9 @@ val appModule: Module = module {
                 get<TrackingRepository>().session.value?.let { TrackingEngine.nextLegLineName(it, legIndex) }
             },
             showOnLockScreenSetting = { get<ITransitRepository>().showOnLockScreen.value },
-            transitCodeProviderSetting = { get<ITransitRepository>().preferredTransitCodeProvider.value }
+            transitCodeProviderSetting = { get<ITransitRepository>().preferredTransitCodeProvider.value },
+            themeColorsSetting = { get<ITransitRepository>().themeColors.value },
+            themeModeSetting = { get<ITransitRepository>().themeMode.value }
         )
     }
     single {

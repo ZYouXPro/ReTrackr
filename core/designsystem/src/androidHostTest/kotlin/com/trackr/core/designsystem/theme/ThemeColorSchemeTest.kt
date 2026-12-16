@@ -3,6 +3,8 @@ package com.trackr.core.designsystem.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import androidx.test.core.app.ApplicationProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.trackr.core.model.*
 import org.junit.Assert.*
@@ -81,5 +83,24 @@ class ThemeColorSchemeTest {
         rule.waitForIdle()
         assertEquals(ElderDarkColorScheme.primary, primary)
         assertEquals(Color.Black, background)
+    }
+
+    @Test
+    fun notificationAccentFollowsThemeColorsAndUsesContainerInDarkMode() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val rose = ThemeColors(source = ThemeColorSource.Preset, preset = ThemeSeed.Rose, style = ThemeColorStyle.TonalSpot)
+        val expectedLight = generatedThemeColorScheme(Color(0xFFB34F78), ThemeColorStyle.TonalSpot, false)
+        val expectedDark = generatedThemeColorScheme(Color(0xFFB34F78), ThemeColorStyle.TonalSpot, true)
+
+        val light = notificationThemeAccent(context, rose, dark = false)
+        val dark = notificationThemeAccent(context, rose, dark = true)
+
+        assertEquals(expectedLight.primary.toArgb(), light.primary)
+        assertEquals(expectedLight.primary.toArgb(), light.accentBg)
+        assertEquals(expectedLight.outlineVariant.toArgb(), light.trackColor)
+        assertEquals(expectedDark.primary.toArgb(), dark.primary)
+        assertEquals(expectedDark.primaryContainer.toArgb(), dark.accentBg)
+        // 换主题色通知颜色跟着变（默认岩灰 vs 樱粉）
+        assertNotEquals(notificationThemeAccent(context, ThemeColors(), false).primary, light.primary)
     }
 }

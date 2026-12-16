@@ -4,23 +4,30 @@ import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 
 /**
- * 开关切换时的触感反馈：打开用 ToggleOn、关闭用 ToggleOff。
+ * COUI-Kit 的 `CouiHapticFeedback.Switch`：触感码 302，由当前 ROM 直接消费。
+ * 和 COUI-Kit demo 的开关（`DemoSwitchPreference` / `Switch`）用的是同一个系统常量，不自己合成波形。
+ */
+private const val COUI_SWITCH_HAPTIC = 302
+
+/**
+ * 开关切换时的触感反馈：开、关都震。
  *
- * 所有开关（[TrackrSwitch]、整行可点的 SwitchRow、提醒弹窗里的原生 Switch）都走这一处，
- * 保证「开 / 关」两种状态的手感一致，也不会出现某个开关漏掉震动。
+ * 完全按 COUI-Kit 的 `performCouiHapticFeedback` 来：只在 view 已挂到窗口时调
+ * `performHapticFeedback(302)`，**不做 Compose ToggleOn / ToggleOff 回退**——
+ * 回退的 21 / 22 在 ColorOS 上是另一套震感，和 302 叠在一起还会变成两下，震感就跑了。
+ * 是否允许触感由系统总开关控制（和 COUI-Kit 一样）。
  */
 @Composable
 fun rememberToggleHaptic(): (Boolean) -> Unit {
-    val haptic = LocalHapticFeedback.current
-    return remember(haptic) {
-        { checked ->
-            haptic.performHapticFeedback(
-                if (checked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
-            )
+    val view = LocalView.current
+    return remember(view) {
+        { _ ->
+            if (view.isAttachedToWindow) {
+                view.performHapticFeedback(COUI_SWITCH_HAPTIC)
+            }
         }
     }
 }
