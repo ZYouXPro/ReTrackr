@@ -1,6 +1,6 @@
 {
   "versionCode": 100,
   "versionName": "1.0.0",
-  "changelog": "v0.9.9 ➜ v1.0.0\n\n『首页与导航』\n顶栏城市名不再被左侧胶囊圆角裁掉第一个字；底栏「首页」页签更名为「公交」\n\n『切换城市』\n修复切换城市弹层偶发卡死：多数据源合并的重复城市去重、列表项 key 防冲突、列表高度随弹层可用高度收缩（键盘弹出或小屏时不再被挤出屏幕），切换省份时自动取消上一次离线探测；快捷选城的「厦门」固定排在「深圳」后面\n\n『主题与颜色』\n「原样跟随系统」开关打开后可直接点击关闭，不再需要点下面的取色方案；整行可点\n\n『开关触感』\n-全新体验！-\n所有开关开启、关闭都带震动反馈，触感对齐 ColorOS 原生开关（系统开关触感码 302），并受系统触感总开关控制\n\n『实时通知（流体云）』\n-全新外观！-\n流体云小图标直接使用 App 桌面启动图标；进度条已行驶线段、已过站标点与通知强调色跟随当前主题色（预设 / 自定义 / 跟随系统，浅色、深色自动适配）\n\n『关于页与文档』\n关于页版本号显示为「Version 1.0.0」；README 应用图标换成 ColorOS R 角风格\n\n『安装包体积与命名』\n开启原生库压缩，release 安装包体积从约 51MB 降到约 28MB（功能不变）；APK 产物统一命名为 ReTrackr-<版本>-zyoux-<ABI>-<构建类型>.apk\n\n『界面截图与在线页』\nREADME 与在线截图页更新为 12 张实机截图（OPPO Find X9 · ColorOS 17）；在线截图页改用 App「樱粉」配色并加入作者链接与「为我发电」入口\n\n『稳定性与数据』\n修复 5 个在 Windows 宿主上失败的单元测试；统一通知主题色计算并补充对应测试",
+  "changelog": "chore(release): 版本名 1.0.0，版本代码 100\n- androidApp/build.gradle.kts：appVersionName 0.9.9 → 1.0.0，appVersionCode 99 → 100\n- .github/scripts/update_metadata.py：优先解析 val appVersionCode / val appVersionName（原正则只认字面量 versionCode = N，会回落到 1），保证发版工作流写入正确版本号",
   "publishTime": "2026-12-16"
 }
