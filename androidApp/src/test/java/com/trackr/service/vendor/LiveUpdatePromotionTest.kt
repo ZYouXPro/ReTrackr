@@ -46,7 +46,7 @@ class LiveUpdatePromotionTest {
     }
 
     @Test
-    fun testBuildNotification_usesDedicatedMonochromeSmallIcon() {
+    fun testBuildNotification_usesLauncherIconAsSmallIcon() {
         val state = TrackingSessionState(
             isActive = true,
             lineName = "49路",
@@ -59,7 +59,8 @@ class LiveUpdatePromotionTest {
         )
 
         val notification = liveNotifier.buildNotification(context, state)
-        assertEquals(R.drawable.ic_stat_trackr, notification.smallIcon.resId)
+        // 流体云里的小图标直接用 App 启动图标原图，不改黑白剪影
+        assertEquals(R.mipmap.ic_launcher, notification.smallIcon.resId)
     }
 
     @Test
