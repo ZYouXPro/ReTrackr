@@ -36,6 +36,21 @@ def main():
     # 提取 changelog
     changelog = release_body
     if not changelog:
+        # 发布 Release 时同时会推 tag，push tag 触发的这一轮没有 RELEASE_BODY；
+        # 如果 update 分支里已经是同一版本的更新日志（发版前写好的），保留它，别用提交信息覆盖。
+        existing_path = os.path.join(os.environ.get("OUTPUT_DIR", "update-branch"), "update.json")
+        try:
+            with open(existing_path, "r", encoding="utf-8") as f:
+                existing = json.load(f)
+            if (
+                existing.get("versionCode") == version_code
+                and existing.get("versionName") == version_name
+                and (existing.get("changelog") or "").strip()
+            ):
+                changelog = existing["changelog"]
+        except Exception:
+            pass
+    if not changelog:
         try:
             # 尝试获取最近一次提交信息作为 changelog 兜底
             commit_msg = subprocess.check_output(
