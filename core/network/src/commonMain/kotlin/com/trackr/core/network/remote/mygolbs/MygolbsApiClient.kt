@@ -18,6 +18,7 @@ import com.trackr.core.model.MetroTransfer
 import com.trackr.core.model.NearbyStop
 import com.trackr.core.model.NearbyStopLineStatus
 import com.trackr.core.model.TimetableSegment
+import com.trackr.core.model.isSubwayLineName
 import com.trackr.core.model.normalizeMetroColor
 import com.trackr.core.network.json.JSONArray
 import com.trackr.core.network.json.JSONObject
@@ -456,8 +457,8 @@ class MygolbsApiClient(
                     .ifBlank { item.optString("lastStation") }
                 val price = item.optString("comments")
                 val routeBean = item.optJSONObject("routeBean")
-                val isSubway = routeBean?.optString("routeType") == "3" || lineName.contains("地铁")
-                if (isSubway) continue // 过滤纯地铁线路
+                val isSubway = routeBean?.optString("routeType") == "3" || isSubwayLineName(lineName)
+                if (isSubway) continue // 过滤纯地铁线路（保留「地铁接驳X号专线」这类公交接驳线）
                 if (routeBean != null) routeBeanByLine[lineName] = routeBean
 
                 // 首末班按方向取：上行用 seutimes，下行用 sedtimes；以前一律写 su/eu，反向会显示错的方向时段
@@ -980,8 +981,8 @@ class MygolbsApiClient(
                 ?: item.optString("stationID").toIntOrNull()?.takeIf { it >= 0 }?.plus(1)
                 ?: 0
             val routeBean = item.optJSONObject("routeBean")
-            val isSubway = routeBean?.optString("routeType") == "3" || lineName.contains("地铁")
-            if (isSubway) continue // 过滤纯地铁线路
+            val isSubway = routeBean?.optString("routeType") == "3" || isSubwayLineName(lineName)
+            if (isSubway) continue // 过滤纯地铁线路（保留「地铁接驳X号专线」这类公交接驳线）
 
             val windows = serviceWindows(routeBean, upperOrDown)
             val firstTime = windows.firstOrNull()?.first
