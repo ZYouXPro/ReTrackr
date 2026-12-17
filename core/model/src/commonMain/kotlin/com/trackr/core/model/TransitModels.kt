@@ -415,6 +415,31 @@ val NearbyStop.isPureSubwayStation: Boolean
     }
 
 /**
+ * 判断线路名是否为纯地铁线路（仅用于剔除第三方数据源无法提供实时在途数据的地铁线）。
+ *
+ * 不能用 `name.contains("地铁")`：福州「地铁接驳3号专线」「长乐地铁接驳1号线」是公交接驳线，
+ * 按关键词一刀切会把它们连同地铁站里的实时线路一起过滤掉。
+ * 只认「地铁/轨道交通 + 编号 + 号线」或「编号 + 号线」，并排除接驳、专线等公交特征词。
+ */
+fun isSubwayLineName(name: String): Boolean {
+    val normalized = name
+        .replace(" ", "")
+        .replace("\u3000", "")
+        .substringBefore('(')
+        .substringBefore('（')
+        .trim()
+    if (normalized.isBlank()) return false
+    if (SUBWAY_EXCLUDE_KEYWORDS.any { normalized.contains(it) }) return false
+    return SUBWAY_LINE_NAME_REGEX.matches(normalized) || BARE_NUMBER_LINE_NAME_REGEX.matches(normalized)
+}
+
+private val SUBWAY_EXCLUDE_KEYWORDS = listOf("接驳", "专线", "公交", "巴士", "快线", "环线", "班车", "社区", "高峰")
+
+private val SUBWAY_LINE_NAME_REGEX = Regex("""^(?:地铁|轨道交通)[A-Za-z]?\d+号线$""")
+
+private val BARE_NUMBER_LINE_NAME_REGEX = Regex("""^[A-Za-z]?\d+号线$""")
+
+/**
  * 混合搜索结果
  */
 @Serializable

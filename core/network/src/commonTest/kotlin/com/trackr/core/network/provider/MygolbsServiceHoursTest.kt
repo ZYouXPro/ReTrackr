@@ -137,6 +137,83 @@ class MygolbsServiceHoursTest {
     )
 
     @Test
+    fun searchLines_keepsMetroFeederBusLines() = runBlocking {
+        val json = """
+        {
+          "status": 1,
+          "buslines": [
+            {
+              "lineName": "地铁接驳3号专线",
+              "upperOrDown": "1",
+              "from": "金山金桔站",
+              "to": "洪塘公交总站",
+              "routeBean": { "routeType": "1", "suTime": "06:30", "euTime": "22:00" }
+            },
+            {
+              "lineName": "长乐地铁接驳1号线",
+              "upperOrDown": "1",
+              "from": "A",
+              "to": "B",
+              "routeBean": { "routeType": "1" }
+            },
+            {
+              "lineName": "地铁1号线",
+              "upperOrDown": "1",
+              "from": "象峰",
+              "to": "三江口",
+              "routeBean": { "routeType": "3" }
+            }
+          ]
+        }
+        """.trimIndent()
+        val client = MygolbsApiClient(mockHttpClient { request -> mockResponse(request, json) })
+
+        val names = client.searchLines(cityCode = "350100", cityName = "福州市", keyword = "地铁接驳").map { it.name }
+
+        assertEquals(listOf("地铁接驳3号专线", "长乐地铁接驳1号线"), names)
+    }
+
+    @Test
+    fun stopLines_keepsMetroFeederBusLines() = runBlocking {
+        val json = """
+        {
+          "status": 1,
+          "data": [
+            {
+              "lineName": "地铁接驳3号专线",
+              "upperOrDown": "1",
+              "from": "金山金桔站",
+              "to": "洪塘公交总站",
+              "stationID": "4",
+              "neartext": "2站",
+              "routeBean": { "routeType": "1", "hasReal": 1, "seutimes": [{"first": "06:30", "last": "22:00"}] }
+            },
+            {
+              "lineName": "地铁1号线",
+              "upperOrDown": "1",
+              "from": "象峰",
+              "to": "三江口",
+              "stationID": "2",
+              "routeBean": { "routeType": "3", "hasReal": 1 }
+            }
+          ]
+        }
+        """.trimIndent()
+        val client = MygolbsApiClient(
+            mockHttpClient { request ->
+                when {
+                    request.body.contains("CMD=105") -> mockResponse(request, json)
+                    else -> mockResponse(request, """{"status":1,"data":[]}""")
+                }
+            }
+        )
+
+        val names = client.getStopLines("福州市", "梅花楼路南站").lines.map { it.line.name }
+
+        assertEquals(listOf("地铁接驳3号专线"), names)
+    }
+
+    @Test
     fun searchLines_takesFirstLastByDirection() = runBlocking {
         val json = """
         {

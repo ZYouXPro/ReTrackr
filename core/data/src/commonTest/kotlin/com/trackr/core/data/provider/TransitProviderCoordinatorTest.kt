@@ -141,6 +141,25 @@ class TransitProviderCoordinatorTest {
     }
 
     @Test
+    fun testSearch_keepsMetroFeederBusLines_andFiltersSubwayLines() = runBlocking {
+        fakeChelaileProvider.searchResult = TransitSearchResult(
+            keyword = "地铁接驳",
+            lines = listOf(
+                createSummary(name = "地铁1号线", isSubway = true, source = DataSourceType.CHELAILE),
+                createSummary(name = "地铁接驳3号专线", source = DataSourceType.CHELAILE),
+                createSummary(name = "长乐地铁接驳1号线", source = DataSourceType.CHELAILE)
+            )
+        )
+
+        val result = coordinator.search(testCity, "地铁接驳", EngineMode.CHELAILE)
+
+        val lineNames = result.lines.map { it.name }
+        assertFalse(lineNames.contains("地铁1号线"))
+        assertTrue(lineNames.contains("地铁接驳3号专线"))
+        assertTrue(lineNames.contains("长乐地铁接驳1号线"))
+    }
+
+    @Test
     fun testSearch_inMygolbsMode_onlyQueriesMygolbs() = runBlocking {
         // Arrange
         fakeChelaileProvider.searchResult = TransitSearchResult(

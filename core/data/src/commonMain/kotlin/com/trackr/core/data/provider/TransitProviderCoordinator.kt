@@ -13,6 +13,7 @@ import com.trackr.core.model.StandardCityCatalog
 import com.trackr.core.model.TransitCity
 import com.trackr.core.model.TransitSearchResult
 import com.trackr.core.model.isPureSubwayStation
+import com.trackr.core.model.isSubwayLineName
 import com.trackr.core.network.provider.ITransitProvider
 import com.trackr.core.network.provider.model.LineDetailRequest
 import com.trackr.core.network.provider.model.StopDetailRequest
@@ -374,7 +375,7 @@ class TransitProviderCoordinator(
         }
         // 第三方源没有地铁的在途实时数据，地铁线路和纯地铁站不展示
         val lines = raw?.lines.orEmpty()
-            .filterNot { it.isSubway || it.name.contains("地铁") }
+            .filterNot { it.isSubway || isSubwayLineName(it.name) }
             .sortedWith { a, b -> RouteProjectionMath.compareLineNames(a.name, b.name) }
         val stops = raw?.stops.orEmpty().filterNot { it.isPureSubwayStation }
         return TransitSearchResult(keyword = keyword, lines = lines, stops = stops)
