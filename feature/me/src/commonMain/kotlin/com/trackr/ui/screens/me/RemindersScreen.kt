@@ -86,6 +86,8 @@ import com.trackr.feature.me.resources.reminders_next_today
 import com.trackr.feature.me.resources.reminders_next_tomorrow
 import com.trackr.feature.me.resources.reminders_next_weekday
 import com.trackr.feature.me.resources.reminders_none_active
+import com.trackr.feature.me.resources.reminders_notify_permission_body
+import com.trackr.feature.me.resources.reminders_notify_permission_title
 import com.trackr.feature.me.resources.reminders_notify_only_chip
 import com.trackr.feature.me.resources.reminders_picker_empty
 import com.trackr.feature.me.resources.reminders_picker_title
@@ -103,6 +105,7 @@ internal object RemindersTags {
     const val LIST = "reminders_list"
     const val HERO_CARD = "reminders_hero"
     const val EXACT_ALARM_BANNER = "reminders_exact_alarm_banner"
+    const val NOTIFY_PERMISSION_BANNER = "reminders_notify_permission_banner"
     const val FAB_ADD = "reminders_fab_add"
     const val EMPTY = "reminders_empty"
     fun card(id: String) = "reminder_card_$id"
@@ -216,10 +219,24 @@ fun RemindersScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (!state.notificationsEnabled) {
+                item(key = "notify_permission_banner", contentType = "banner") {
+                    WarningBanner(
+                        title = stringResource(MeRes.string.reminders_notify_permission_title),
+                        body = stringResource(MeRes.string.reminders_notify_permission_body),
+                        onOpenSettings = { onEvent(RemindersEvent.OpenNotificationSettings) },
+                        testTag = RemindersTags.NOTIFY_PERMISSION_BANNER
+                    )
+                }
+            }
+
             if (state.showExactAlarmBanner) {
                 item(key = "exact_alarm_banner", contentType = "banner") {
-                    ExactAlarmBanner(
-                        onOpenSettings = { onEvent(RemindersEvent.OpenExactAlarmSettings) }
+                    WarningBanner(
+                        title = stringResource(MeRes.string.reminders_exact_alarm_title),
+                        body = stringResource(MeRes.string.reminders_exact_alarm_body),
+                        onOpenSettings = { onEvent(RemindersEvent.OpenExactAlarmSettings) },
+                        testTag = RemindersTags.EXACT_ALARM_BANNER
                     )
                 }
             }
@@ -340,13 +357,18 @@ fun RemindersScreen(
 }
 
 @Composable
-private fun ExactAlarmBanner(onOpenSettings: () -> Unit) {
+private fun WarningBanner(
+    title: String,
+    body: String,
+    onOpenSettings: () -> Unit,
+    testTag: String
+) {
     Surface(
         shape = MaterialTheme.shapes.large,
         color = TrackrTheme.colors.warnContainer,
         modifier = Modifier
             .fillMaxWidth()
-            .testTag(RemindersTags.EXACT_ALARM_BANNER)
+            .testTag(testTag)
     ) {
         Row(
             modifier = Modifier
@@ -363,13 +385,13 @@ private fun ExactAlarmBanner(onOpenSettings: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(MeRes.string.reminders_exact_alarm_title),
+                    text = title,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = stringResource(MeRes.string.reminders_exact_alarm_body),
+                    text = body,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 2.dp)

@@ -66,7 +66,7 @@ class ReminderEditViewModel(
             supportsAutoStart = alarms.supportsAutoStart,
             draft = original,
             missing = original == null,
-            showExactAlarmHint = original?.let { needsExactAlarmHint(it) } ?: false
+            showExactAlarmHint = needsExactAlarmHint()
         )
     )
     val uiState: StateFlow<ReminderEditUiState> = _uiState.asStateFlow()
@@ -122,12 +122,12 @@ class ReminderEditViewModel(
     /** 回到前台时重查精确闹钟权限（用户可能刚从系统设置回来） */
     fun onScreenResumed() {
         _uiState.update { state ->
-            state.copy(showExactAlarmHint = state.draft?.let { needsExactAlarmHint(it) } ?: false)
+            state.copy(showExactAlarmHint = needsExactAlarmHint())
         }
     }
 
-    private fun needsExactAlarmHint(reminder: ScheduledReminder): Boolean =
-        alarms.supportsAutoStart && reminder.autoStartLiveTracking && !alarms.canScheduleExact()
+    private fun needsExactAlarmHint(): Boolean =
+        alarms.supportsAutoStart && !alarms.canScheduleExact()
 
     private inline fun editDraft(transform: (ScheduledReminder) -> ScheduledReminder) {
         _uiState.update { state ->
@@ -136,7 +136,7 @@ class ReminderEditViewModel(
             state.copy(
                 draft = next,
                 changed = next != original,
-                showExactAlarmHint = needsExactAlarmHint(next)
+                showExactAlarmHint = needsExactAlarmHint()
             )
         }
     }

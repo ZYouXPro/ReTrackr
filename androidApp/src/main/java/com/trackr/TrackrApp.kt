@@ -4,11 +4,15 @@ import android.app.Application
 import android.util.Log
 import com.trackr.core.data.repository.DefaultFavoritesRepository
 import com.trackr.core.domain.platform.MapSdkInitializer
+import com.trackr.core.domain.platform.ReminderAlarms
 import com.trackr.data.local.StorageBackend
 import com.trackr.data.remote.amap.AmapSdkKeySync
+import com.trackr.data.repository.IScheduledReminderRepository
 import com.trackr.data.repository.ITransitRepository
 import com.trackr.di.AppScopeQualifier
 import com.trackr.di.appModules
+import com.trackr.receiver.ScheduledReminderReceiver
+import com.trackr.util.ReminderAlarmScheduler
 import com.trackr.widget.FavoritesShortcutWidgetSync
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -33,6 +37,9 @@ class TrackrApp : Application() {
         // 纯内存记录构建时 Key，不触碰高德 SDK；隐私说明同意后按需初始化。
         get<MapSdkInitializer>().configureBuiltInKeys(BuildConfig.AMAP_ANDROID_KEY, BuildConfig.AMAP_WEB_KEY)
 
+        // 定时提醒通知渠道在启动时就建好，系统通知设置里能直接看到并检查开关
+        ScheduledReminderReceiver.ensureChannel(this)
+
         // 避免在 Application.onCreate 主线程串行 runBlocking 读盘：
         // 在后台 IO 线程池并行预热存储与核心仓库，与 MainActivity / DecorView / Compose 创建重叠执行；
         // 定时提醒仓库（IScheduledReminderRepository）与路线分组包装器改为首次使用时按需加载。
@@ -50,11 +57,35 @@ class TrackrApp : Application() {
                 koin.get<ITransitRepository>()
                 // 收藏真变了才同步桌面快捷方式和小组件
                 koin.get<FavoritesShortcutWidgetSync>().start()
+                rescheduleRemindersOnLaunch(koin)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
                 Log.w(TAG, "启动后台预热异常（将由首次访问按需加载兜底）", e)
             }
+        }
+    }
+
+    /**
+     * 启动时按仓库里的提醒重排一次闹钟：
+     * 被系统清理 / 强制停止 / 某些 ROM 更新后丢失的闹钟，用户打开一次应用就能恢复；
+     * 关机或强停期间已过期的一次性提醒沿用开机逻辑直接置为未启用，不再顺延到第二天。
+     */
+    private suspend fun rescheduleRemindersOnLaunch(koin: org.koin.core.Koin) {
+        try {
+            val reminderRepository = koin.get<IScheduledReminderRepository>()
+            val scheduler = koin.get<ReminderAlarms>()
+            val reminders = reminderRepository.reminders.value
+            val now = System.currentTimeMillis()
+            val expiredIds = ReminderAlarmScheduler.findExpiredOneTimeReminderIds(reminders, now) { id ->
+                scheduler.lastScheduledTriggerMillis(id)
+            }
+            scheduler.rescheduleAll(reminders.filterNot { it.id in expiredIds })
+            expiredIds.forEach { id ->
+                ignoreFailure { reminderRepository.toggleReminder(id, false) }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "启动重排定时提醒失败（下次开机或改时间会再试）", e)
         }
     }
 

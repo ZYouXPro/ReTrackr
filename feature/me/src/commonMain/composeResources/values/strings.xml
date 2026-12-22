@@ -119,7 +119,7 @@
     <string name="me_reminder_gone_hint">可能已经在别处删掉了，回「设置」看看现在的提醒。</string>
     <string name="me_reminder_time_hint">%1$s · 点一下改时间</string>
     <string name="me_reminder_change_time">改时间</string>
-    <string name="me_reminder_no_alarm_permission">没开「闹钟和提醒」权限，到点只发通知，不会自动开始追踪。</string>
+    <string name="me_reminder_no_alarm_permission">没开「闹钟和提醒」权限，系统可能延后提醒；开启后到点准时通知并自动开始追踪。</string>
     <string name="me_reminder_go_settings">去设置</string>
     <string name="me_reminder_set_time">设定时间</string>
 
@@ -156,6 +156,8 @@
     <string name="reminders_picker_title">从收藏新建定时</string>
     <string name="reminders_picker_empty">还没有收藏的线路或路线，可在线路页或路线详情页点时钟图标新建。</string>
     <string name="reminders_exact_alarm_title">需要「闹钟和提醒」权限</string>
-    <string name="reminders_exact_alarm_body">未开启时，到点只发通知，无法自动开始追踪。</string>
+    <string name="reminders_exact_alarm_body">未开启时，系统会延后提醒时间，到点也可能只发通知、无法自动开始追踪。</string>
+    <string name="reminders_notify_permission_title">通知权限未开启</string>
+    <string name="reminders_notify_permission_body">系统里没给乐追通知权限，到点提醒不会出现，也无法保存新的提醒。</string>
     <string name="reminders_ios_notify_hint">到点会发送系统通知，点开通知即可进入追踪。</string>
 </resources>

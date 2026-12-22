@@ -27,7 +27,8 @@ val meModule = module {
             favoritesRepository = get(),
             settings = get(),
             alarms = get(),
-            notices = get()
+            notices = get(),
+            notificationHealthAccess = getOrNull()
         )
     }
     viewModel {

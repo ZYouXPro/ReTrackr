@@ -25,6 +25,7 @@ class IosNotifications(private val scope: CoroutineScope, private val state: Rem
     override val changes = health.asStateFlow()
     override fun status() = health.value
     override fun openAlertChannelSettings() { IosSystemSettingsLauncher.openAppSettings() }
+    override fun openAppNotificationSettings(): Boolean = IosSystemSettingsLauncher.openAppSettings()
     suspend fun refreshAuthorization(): Unit = suspendCancellableCoroutine { continuation ->
         center.getNotificationSettingsWithCompletionHandler { settings ->
             health.value = NotificationHealth(notificationsEnabled = settings?.authorizationStatus in listOf(

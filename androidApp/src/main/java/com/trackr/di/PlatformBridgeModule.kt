@@ -216,6 +216,9 @@ class AndroidNotificationHealthAccess(context: Context) : NotificationHealthAcce
         val opened = runCatching { appContext.startActivity(intent) }.isSuccess
         if (!opened) LiveUpdatePromotion.openAppNotificationSettings(appContext)
     }
+
+    override fun openAppNotificationSettings(): Boolean =
+        LiveUpdatePromotion.openAppNotificationSettings(appContext)
 }
 
 /** 首页定位写入的最近坐标：仍存在 [ITransitRepository] 里，这里只是把那两个成员露给功能模块 */

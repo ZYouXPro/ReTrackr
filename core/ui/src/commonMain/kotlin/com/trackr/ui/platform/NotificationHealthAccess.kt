@@ -18,6 +18,9 @@ interface NotificationHealthAccess {
 
     /** 打开「公交到站与进站强提醒」渠道的设置页；渠道不存在时退到应用通知设置 */
     fun openAlertChannelSettings()
+
+    /** 打开本应用的通知总开关设置页；平台不支持时返回 false */
+    fun openAppNotificationSettings(): Boolean = false
 }
 
 /**
