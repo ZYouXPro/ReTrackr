@@ -21,7 +21,6 @@
     <string name="ui_reminder_end_time_toggle">到点自动结束</string>
     <string name="ui_reminder_end_time_desc">未检测到上车时，到结束时间自动停止追踪</string>
     <string name="ui_reminder_end_time_label">结束时间</string>
-    <string name="ui_reminder_end_time_picker_title">设定结束时间</string>
     <string name="ui_reminder_save">保存提醒</string>
     <!-- 选地图（站点页「导航到此站」、线路页站点 Sheet「地图定位到这里」共用） -->
     <string name="ui_choose_map">用哪个地图导航？</string>

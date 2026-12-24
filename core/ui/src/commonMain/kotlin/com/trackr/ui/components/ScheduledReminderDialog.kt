@@ -19,31 +19,28 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import com.trackr.core.designsystem.coui.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import com.trackr.core.designsystem.coui.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import com.trackr.core.designsystem.coui.Surface
 import com.trackr.core.designsystem.coui.Switch
 import androidx.compose.material3.Text
 import com.trackr.core.designsystem.coui.TextButton
 import com.trackr.core.designsystem.coui.TimePicker
-import com.trackr.core.designsystem.coui.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.trackr.core.designsystem.component.rememberToggleHaptic
 import com.trackr.core.designsystem.resources.Res
 import com.trackr.core.designsystem.resources.action_cancel
-import com.trackr.core.designsystem.resources.action_confirm
-import com.trackr.core.designsystem.resources.ic_chevron_right
 import com.trackr.core.model.ScheduledReminder
 import com.trackr.ui.components.arrival.LineBadge
 import com.trackr.core.ui.resources.Res as UiRes
@@ -51,7 +48,6 @@ import com.trackr.core.ui.resources.ui_reminder_auto_track
 import com.trackr.core.ui.resources.ui_reminder_auto_track_desc
 import com.trackr.core.ui.resources.ui_reminder_end_time_desc
 import com.trackr.core.ui.resources.ui_reminder_end_time_label
-import com.trackr.core.ui.resources.ui_reminder_end_time_picker_title
 import com.trackr.core.ui.resources.ui_reminder_end_time_toggle
 import com.trackr.core.ui.resources.ui_reminder_everyday
 import com.trackr.core.ui.resources.ui_reminder_once
@@ -59,10 +55,15 @@ import com.trackr.core.ui.resources.ui_reminder_save
 import com.trackr.core.ui.resources.ui_reminder_title
 import com.trackr.core.ui.resources.ui_reminder_workdays
 import org.jetbrains.compose.resources.stringResource
-import org.jetbrains.compose.resources.vectorResource
 
 private val ReminderCardShape = RoundedCornerShape(16.dp)
-private val ReminderTimeShape = RoundedCornerShape(20.dp)
+
+internal object ScheduledReminderDialogTags {
+    const val START_HOUR_WHEEL = "reminder_start_hour_wheel"
+    const val START_MINUTE_WHEEL = "reminder_start_minute_wheel"
+    const val END_HOUR_WHEEL = "reminder_end_hour_wheel"
+    const val END_MINUTE_WHEEL = "reminder_end_minute_wheel"
+}
 
 /** 新建定时提醒弹窗里的线路/站点展示信息 */
 data class ReminderDialogTarget(
@@ -98,7 +99,7 @@ fun ScheduledReminderDialog(
 }
 
 /** 通用定时提醒弹窗（单线路、路线、一起等收藏共用） */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ScheduledReminderDialog(
     target: ReminderDialogTarget,
@@ -109,9 +110,8 @@ fun ScheduledReminderDialog(
 ) {
     val initialHour = initialReminder?.hour ?: 8
     val initialMinute = initialReminder?.minute ?: 0
-    var hour by remember { mutableStateOf(initialHour) }
-    var minute by remember { mutableStateOf(initialMinute) }
-    var showStartTimePicker by remember { mutableStateOf(false) }
+    var hour by remember { mutableIntStateOf(initialHour) }
+    var minute by remember { mutableIntStateOf(initialMinute) }
 
     var selectedDays by remember {
         mutableStateOf(initialReminder?.daysOfWeek ?: setOf(1, 2, 3, 4, 5))
@@ -123,12 +123,11 @@ fun ScheduledReminderDialog(
         mutableStateOf(initialReminder?.hasEndTime == true)
     }
     var endHour by remember {
-        mutableStateOf(initialReminder?.endHour ?: ((initialHour + 1) % 24))
+        mutableIntStateOf(initialReminder?.endHour ?: ((initialHour + 1) % 24))
     }
     var endMinute by remember {
-        mutableStateOf(initialReminder?.endMinute ?: initialMinute)
+        mutableIntStateOf(initialReminder?.endMinute ?: initialMinute)
     }
-    var showEndTimePicker by remember { mutableStateOf(false) }
     val toggleHaptic = rememberToggleHaptic()
 
     val dayLabels = listOf(
@@ -219,25 +218,27 @@ fun ScheduledReminderDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                // 大号居中时间，点按弹出时间选择器
-                val formattedStart = "${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}"
+                // 直接上下滑动切换时 / 分（COUI 滚轮），无需先点击再弹出二级弹窗
                 Surface(
-                    onClick = { showStartTimePicker = true },
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    shape = ReminderTimeShape
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = ReminderCardShape,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = formattedStart,
-                        style = MaterialTheme.typography.displayMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 28.dp, vertical = 10.dp)
+                    TimePicker(
+                        hour = hour,
+                        minute = minute,
+                        onTimeChange = { nextHour, nextMinute ->
+                            hour = nextHour
+                            minute = nextMinute
+                        },
+                        hourModifier = Modifier.testTag(ScheduledReminderDialogTags.START_HOUR_WHEEL),
+                        minuteModifier = Modifier.testTag(ScheduledReminderDialogTags.START_MINUTE_WHEEL),
                     )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
                 // 星期多选（圆形水波纹，等距铺满）
                 Row(
@@ -402,34 +403,36 @@ fun ScheduledReminderDialog(
                             }
 
                             if (endTimeEnabled) {
-                                val formattedEnd = "${endHour.toString().padStart(2, '0')}:${endMinute.toString().padStart(2, '0')}"
-                                Row(
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 12.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                )
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable { showEndTimePicker = true }
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                        .padding(top = 8.dp, bottom = 4.dp)
                                 ) {
                                     Text(
                                         text = stringResource(UiRes.string.ui_reminder_end_time_label),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 12.dp)
                                     )
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            text = formattedEnd,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                        Icon(
-                                            imageVector = vectorResource(Res.drawable.ic_chevron_right),
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
+                                    TimePicker(
+                                        hour = endHour,
+                                        minute = endMinute,
+                                        onTimeChange = { nextHour, nextMinute ->
+                                            endHour = nextHour
+                                            endMinute = nextMinute
+                                        },
+                                        wheelHeight = 114.dp,
+                                        textSize = 15.dp,
+                                        focusTextSize = 21.dp,
+                                        hourLabel = "结束时",
+                                        minuteLabel = "结束分",
+                                        hourModifier = Modifier.testTag(ScheduledReminderDialogTags.END_HOUR_WHEEL),
+                                        minuteModifier = Modifier.testTag(ScheduledReminderDialogTags.END_MINUTE_WHEEL),
+                                    )
                                 }
                             }
                         }
@@ -462,57 +465,4 @@ fun ScheduledReminderDialog(
             }
         }
     )
-
-    if (showStartTimePicker) {
-        val startPickerState = rememberTimePickerState(
-            initialHour = hour,
-            initialMinute = minute,
-            is24Hour = true
-        )
-        AlertDialog(
-            onDismissRequest = { showStartTimePicker = false },
-            text = { TimePicker(state = startPickerState) },
-            confirmButton = {
-                TextButton(onClick = {
-                    hour = startPickerState.hour
-                    minute = startPickerState.minute
-                    showStartTimePicker = false
-                }) {
-                    Text(stringResource(Res.string.action_confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showStartTimePicker = false }) {
-                    Text(stringResource(Res.string.action_cancel))
-                }
-            }
-        )
-    }
-
-    if (showEndTimePicker) {
-        val endPickerState = rememberTimePickerState(
-            initialHour = endHour,
-            initialMinute = endMinute,
-            is24Hour = true
-        )
-        AlertDialog(
-            onDismissRequest = { showEndTimePicker = false },
-            title = { Text(stringResource(UiRes.string.ui_reminder_end_time_picker_title)) },
-            text = { TimePicker(state = endPickerState) },
-            confirmButton = {
-                TextButton(onClick = {
-                    endHour = endPickerState.hour
-                    endMinute = endPickerState.minute
-                    showEndTimePicker = false
-                }) {
-                    Text(stringResource(Res.string.action_confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showEndTimePicker = false }) {
-                    Text(stringResource(Res.string.action_cancel))
-                }
-            }
-        )
-    }
 }
