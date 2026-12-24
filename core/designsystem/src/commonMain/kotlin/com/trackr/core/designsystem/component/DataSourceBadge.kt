@@ -3,7 +3,7 @@ package com.trackr.core.designsystem.component
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.coui.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -61,6 +61,9 @@ fun DataSourceBadge(
         Text(
             text = text,
             fontSize = fontSize,
+            // 小字号徽标必须自带行高：否则会继承 Material 正文的 24sp 行高，
+            // 打开 Material 主题配色后文字在圈内明显下移
+            lineHeight = fontSize * 1.2f,
             fontWeight = fontWeight,
             color = contentColor,
             modifier = Modifier.padding(contentPadding)

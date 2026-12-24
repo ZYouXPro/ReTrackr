@@ -72,7 +72,7 @@ class AndroidBoardingTraceLogTest {
         // 这类环境只校验导出文件本身，分享 Intent 的断言换个系统跑。
         val isWindows = System.getProperty("os.name").orEmpty().lowercase().contains("win")
         if (isWindows) {
-            runCatching { log.share() }
+            runCatching { log.share() }.let { }
             assertEquals(listOf("bbbbbbbbbbbb", "cccccccccccc"), File(dir, "trackr_boarding_trace.txt").readLines())
             return@runTest
         }

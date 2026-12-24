@@ -6,6 +6,7 @@ import com.trackr.core.domain.math.GeoDatum
 import com.trackr.core.domain.math.RouteProjectionMath
 import com.trackr.core.domain.platform.MonotonicClock
 import com.trackr.core.domain.platform.ProcessMonotonicClock
+import com.trackr.core.model.BusCrowdLevel
 import com.trackr.core.model.BusLineDetail
 import com.trackr.core.model.BusLineDirection
 import com.trackr.core.model.BusLineSummary
@@ -17,6 +18,8 @@ import com.trackr.core.model.LiveBus
 import com.trackr.core.model.MetroTransfer
 import com.trackr.core.model.NearbyStop
 import com.trackr.core.model.NearbyStopLineStatus
+import com.trackr.core.model.RouteSegmentTraffic
+import com.trackr.core.model.SegmentTrafficLevel
 import com.trackr.core.model.TimetableSegment
 import com.trackr.core.model.isSubwayLineName
 import com.trackr.core.model.normalizeMetroColor
@@ -51,7 +54,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlin.concurrent.Volatile
 import kotlin.math.roundToInt
@@ -185,7 +188,7 @@ class MygolbsApiClient(
         /** 掌上公交的方向码：1 = 上行，2 = 下行 */
         private val UP_DOWN_CODES = listOf("1", "2")
 
-        private val BEIJING = TimeZone.of("Asia/Shanghai")
+        private val BEIJING = TimeZoneContext.System.get("Asia/Shanghai")
 
         /** 时刻表拿不到时的固定说法（和改造前一致，避免 UI 文案漂移） */
         const val TIMETABLE_FALLBACK = "该线路暂不提供首站预测时刻表，请参考运营首末班"
@@ -1361,6 +1364,59 @@ class MygolbsApiClient(
         }
     }
 
+    /**
+     * CMD=104 `list[].crowdStatus` → 拥挤度等级。
+     * 上游取值："" 未知 / "0" 不拥挤 / "1" 适中 / "2" 拥挤 / "3" 满载。
+     */
+    private fun parseCrowdLevel(raw: String?): BusCrowdLevel = when (raw?.trim()) {
+        "0" -> BusCrowdLevel.COMFORTABLE
+        "1" -> BusCrowdLevel.MODERATE
+        "2" -> BusCrowdLevel.CROWDED
+        "3" -> BusCrowdLevel.FULL
+        else -> BusCrowdLevel.UNKNOWN
+    }
+
+    /** CMD=104 `list[].busType`（无障碍 / 铛铛车 等）→ 标签列表 */
+    private fun parseVehicleTags(raw: String?): List<String> =
+        raw.orEmpty()
+            .split(',', '，', '、', '/')
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .distinct()
+
+    /**
+     * CMD=104 站间路况：`speedlist[i].co`（green / orange / red）+ `dislist[i].d`（米）。
+     * 数组长度 = 站数 - 1，第 i 段对应 stops[i] → stops[i + 1]；dislist 可能多一个尾部 0。
+     */
+    private fun parseSegmentTraffic(
+        realtimeJson: JSONObject,
+        stops: List<BusStop>
+    ): List<RouteSegmentTraffic> {
+        if (stops.size < 2) return emptyList()
+        val speeds = realtimeJson.optJSONArray("speedlist") ?: return emptyList()
+        val distances = realtimeJson.optJSONArray("dislist")
+        val count = minOf(speeds.length(), stops.size - 1)
+        return List(count) { i ->
+            val s = speeds.optJSONObject(i)
+            val metersPerMinute = s?.optDouble("speed", 0.0) ?: 0.0
+            val speedKmh = if (metersPerMinute > 0.0) metersPerMinute * 60.0 / 1000.0 else null
+            val level = when (s?.optString("co")?.trim()?.lowercase()) {
+                "green", "#00ff00", "#4caf50" -> SegmentTrafficLevel.SMOOTH
+                "orange", "yellow", "#ff9800", "#ffeb3b" -> SegmentTrafficLevel.SLOW
+                "red", "#f44336", "#ff0000" -> SegmentTrafficLevel.CONGESTED
+                else -> SegmentTrafficLevel.UNKNOWN
+            }
+            val distance = distances?.optJSONObject(i)?.optDouble("d", 0.0)?.takeIf { it > 0.0 }?.toInt()
+            RouteSegmentTraffic(
+                fromOrder = stops[i].order,
+                toOrder = stops[i + 1].order,
+                level = level,
+                speedKmh = speedKmh,
+                distanceMeters = distance
+            )
+        }
+    }
+
     /** 「2站」/「即将到站」/「已到站」换成先后次序（越小越近），只用来决定补查的优先顺序 */
     private fun busAwayRank(statusText: String): Int {
         val text = statusText.trim()
@@ -1422,6 +1478,19 @@ class MygolbsApiClient(
         )
         if (json.optInt("hasReal", 1) == 0) return emptyList()
         val arr = json.optJSONArray("routeOnStationRTimeInfoList") ?: return emptyList()
+        // CMD=104 的 list[] 里才有 crowdStatus / busType，按车牌挂到到站预测上
+        val crowdByBus = HashMap<String, BusCrowdLevel>()
+        val tagsByBus = HashMap<String, List<String>>()
+        val listArr = json.optJSONArray("list")
+        if (listArr != null) {
+            for (i in 0 until listArr.length()) {
+                val b = listArr.getJSONObject(i)
+                val num = b.optString("busNumber")
+                if (num.isBlank()) continue
+                crowdByBus[num] = parseCrowdLevel(b.optString("crowdStatus"))
+                tagsByBus[num] = parseVehicleTags(b.optString("busType"))
+            }
+        }
         val buses = ArrayList<LiveBus>(arr.length())
         for (i in 0 until arr.length()) {
             val e = arr.optJSONObject(i) ?: continue
@@ -1447,7 +1516,9 @@ class MygolbsApiClient(
                     isArrived = arriving && stopsAway == 0,
                     distanceToTargetMeters = e.optInt("busToStationDistance", -1).takeIf { it >= 0 },
                     etaSeconds = etaSeconds,
-                    nextStopName = e.optString("busToStationName").takeIf { it.isNotBlank() }
+                    nextStopName = e.optString("busToStationName").takeIf { it.isNotBlank() },
+                    crowdLevel = crowdByBus[busNumber] ?: BusCrowdLevel.UNKNOWN,
+                    vehicleTags = tagsByBus[busNumber].orEmpty()
                 )
             )
         }
@@ -1654,6 +1725,7 @@ class MygolbsApiClient(
         // （实测厦门快2路 811 → 48.7 km/h，与 BRT 专用道巡航速度相符；若按 km/h 直读会是 811，荒谬）。
         // co 是路况色，green = 畅通。数组比站数少 1（最后一段没有"下一站"）。
         val segmentSpeedKmh = parseSegmentSpeeds(realtimeJson)
+        val segmentTraffic = parseSegmentTraffic(realtimeJson, stopsList)
 
         // 解析全线车辆并进行站间比例计算
         val listArr = realtimeJson.optJSONArray("list") ?: JSONArray()
@@ -1730,7 +1802,9 @@ class MygolbsApiClient(
                     distanceToTargetMeters = distanceMap[busNumber],
                     etaSeconds = etaSeconds,
                     expectedArrivalTimeText = etaText,
-                    nextStopName = nextStopName
+                    nextStopName = nextStopName,
+                    crowdLevel = parseCrowdLevel(b.optString("crowdStatus")),
+                    vehicleTags = parseVehicleTags(b.optString("busType"))
                 )
             )
         }
@@ -1804,7 +1878,8 @@ class MygolbsApiClient(
             statusDescription = statusDescription,
             nextDepartureFromStart = planTime,
             targetOrder = targetOrder ?: 0,
-            updatedAtMillis = wallClock.now().toEpochMilliseconds()
+            updatedAtMillis = wallClock.now().toEpochMilliseconds(),
+            segmentTraffic = segmentTraffic
         )
     }
 

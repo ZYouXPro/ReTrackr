@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.toArgb
 import com.trackr.core.model.SystemThemeSeed
 import com.trackr.core.model.ThemeColorSource
 import com.trackr.core.model.ThemeColors
+import com.itos.coui.theme.CouiPresets
 
 /**
  * 实时通知（流体云 / 实时活动）用的主题色快照，ARGB 整数，方便通知和厂商协议直接用。
@@ -26,10 +27,21 @@ data class ThemeAccentColors(
 /**
  * 按 App 当前主题设置（预设 / 自定义 / 跟随系统）算出通知里要用的强调色。
  *
- * 与 App 内 [rememberThemeColorScheme] 完全同一套规则：预设 / 自定义走 materialkolor 生成，
- * 跟随系统走系统动态取色（Android 12+）。调用方自己负责传进当前深浅色状态。
+ * 开启「使用 Material 主题配色」时与 App 内 [rememberThemeColorScheme] 完全同一套规则：
+ * 预设 / 自定义走 materialkolor 生成，跟随系统走系统动态取色（Android 12+）；
+ * 未开启时使用 COUI-Kit 原生标准蓝（`CouiPresets` 的 accent）。
+ * 调用方自己负责传进当前深浅色状态。
  */
 fun notificationThemeAccent(context: Context, colors: ThemeColors, dark: Boolean): ThemeAccentColors {
+    // 不使用 Material 取色时，App 走 COUI-Kit 原生配色：通知线段直接用 COUI 标准蓝（浅色 Day.BLUE / 深色 Night.BLUE）
+    if (!colors.useMaterialColors) {
+        val preset = if (dark) CouiPresets.Dark else CouiPresets.Light
+        return ThemeAccentColors(
+            primary = preset.accent.toArgb(),
+            accentBg = preset.accent.toArgb(),
+            trackColor = preset.onSurfaceVariant.copy(alpha = 0.35f).toArgb(),
+        )
+    }
     val scheme = if (
         colors.source == ThemeColorSource.System &&
         colors.followSystem &&

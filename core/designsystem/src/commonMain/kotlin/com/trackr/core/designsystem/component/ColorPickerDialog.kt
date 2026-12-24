@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package com.trackr.core.designsystem.component
 
 import androidx.compose.foundation.Canvas
@@ -14,7 +12,21 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntOffset
+import com.itos.coui.shape.CouiCapsuleShape
+import com.itos.coui.shape.CouiShape
+import androidx.compose.ui.Alignment
+import com.itos.coui.theme.CouiTheme
+import com.trackr.core.designsystem.coui.AlertDialog
+import com.trackr.core.designsystem.coui.OutlinedTextField
+import com.trackr.core.designsystem.coui.Surface
+import com.trackr.core.designsystem.coui.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.Snapshot
@@ -106,32 +118,15 @@ fun ColorPickerDialog(rgb: Int, onDismiss: () -> Unit, onColor: (Int) -> Unit) {
             ) {
                 SaturationValuePalette(hue, saturation, brightness) { s, v -> updateFromHsv(hue, s, v) }
                 val hueLabel = stringResource(Res.string.color_picker_hue)
-                val hueTrackBrush = remember {
-                    Brush.horizontalGradient((0..6).map { Color.hsv(it * 60f, 1f, 1f) })
-                }
-                val hueSliderState = rememberSliderState(
-                    value = hue,
-                    trackRange = 0f..359.99f,
-                )
-                // 色板拖动 / HEX / RGB 输入也会改 hue，这里把外部改动同步回 SliderState。
-                LaunchedEffect(hue) {
-                    if (hueSliderState.value != hue) hueSliderState.value = hue
-                }
-                Slider(
-                    state = hueSliderState,
-                    onValueChange = { updateFromHsv(it, saturation, brightness) },
+                HueSlider(
+                    hue = hue,
+                    onChange = { updateFromHsv(it, saturation, brightness) },
                     modifier = Modifier.fillMaxWidth().testTag("color_picker_hue").semantics { contentDescription = hueLabel },
-                    track = {
-                        Box(Modifier.fillMaxWidth().height(16.dp).background(
-                            hueTrackBrush,
-                            CircleShape,
-                        ))
-                    },
                 )
                 // Bounded field widths avoid a weighted TextField remeasurement loop in AlertDialog.
                 Row(horizontalArrangement = Arrangement.spacedBy(TrackrTheme.dimens.spaceM)) {
                     Surface(
-                        color = chosen, shape = MaterialTheme.shapes.medium,
+                        color = chosen, shape = CouiShape(16.dp, 2.5f),
                         modifier = Modifier.size(56.dp).testTag("color_picker_preview").semantics { stateDescription = hex },
                     ) {}
                     OutlinedTextField(
@@ -192,6 +187,49 @@ fun ColorPickerDialog(rgb: Int, onDismiss: () -> Unit, onColor: (Int) -> Unit) {
     )
 }
 
+/** COUI 风格色相条：胶囊渐变轨道 + 圆形滑块。 */
+@Composable
+private fun HueSlider(
+    hue: Float,
+    onChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val brush = remember { Brush.horizontalGradient((0..6).map { Color.hsv(it * 60f, 1f, 1f) }) }
+    val latestOnChange by rememberUpdatedState(onChange)
+    var widthPx by remember { mutableIntStateOf(0) }
+    val thumbRadius = with(androidx.compose.ui.platform.LocalDensity.current) { 12.dp.toPx() }
+    Box(
+        modifier = modifier
+            .height(48.dp)
+            .onSizeChanged { widthPx = it.width }
+            .pointerInput(Unit) {
+                fun update(x: Float) {
+                    val w = size.width.coerceAtLeast(1)
+                    latestOnChange((x / w).coerceIn(0f, 1f) * 359.99f)
+                }
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    update(down.position.x)
+                    down.consume()
+                    drag(down.id) { change -> update(change.position.x); change.consume() }
+                }
+            },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(Modifier.fillMaxWidth().height(12.dp).background(brush, CouiCapsuleShape))
+        Box(
+            Modifier
+                .offset {
+                    val travel = (widthPx - thumbRadius * 2f).coerceAtLeast(0f)
+                    IntOffset(((hue / 359.99f).coerceIn(0f, 1f) * travel).roundToInt(), 0)
+                }
+                .size(24.dp)
+                .background(Color.White, CircleShape)
+                .border(2.dp, CouiTheme.colorScheme.accent, CircleShape)
+        )
+    }
+}
+
 /** Specialized 2D color input; dialogs, fields, hue slider and actions remain standard M3 components. */
 @Composable
 private fun SaturationValuePalette(hue: Float, saturation: Float, brightness: Float, onChange: (Float, Float) -> Unit) {
@@ -205,9 +243,9 @@ private fun SaturationValuePalette(hue: Float, saturation: Float, brightness: Fl
     val hueColor = remember(hue) { Color.hsv(hue, 1f, 1f) }
     val latestSaturation by rememberUpdatedState(saturation)
     val latestBrightness by rememberUpdatedState(brightness)
-    Surface(shape = MaterialTheme.shapes.medium) {
+    Surface(shape = CouiShape(16.dp, 2.5f)) {
         Box(
-            Modifier.fillMaxWidth().aspectRatio(1.35f).testTag("color_picker_palette")
+            Modifier.fillMaxWidth().aspectRatio(1f).testTag("color_picker_palette")
                 .semantics {
                     contentDescription = label
                     stateDescription = description

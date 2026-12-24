@@ -2,7 +2,10 @@
 <!-- core/ui 的页面文案（第 28 步从代码里搬出来）。 -->
 <resources>
     <string name="ui_code_chooser_title">打开哪个乘车码</string>
-    <string name="ui_code_chooser_remember">以后都用这个（可在「设置」里改）</string>
+    <string name="ui_code_menu_show_button">显示乘车码按钮</string>
+    <string name="ui_code_menu_default_provider">默认乘车码</string>
+    <string name="ui_code_menu_alipay">支付宝</string>
+    <string name="ui_code_menu_unionpay">云闪付</string>
     <string name="ui_elder_show_transit_code">出示乘车码</string>
     <string name="ui_elder_got_it">知道了</string>
     <!-- 线路排序切换（issue #56，站点页、首页附近站）：「默认顺序」按到站先后，「线路名大小顺序」按线路名排 -->
@@ -10,8 +13,6 @@
     <string name="ui_sort_line_name">线路名大小顺序</string>
     <!-- 定时提醒弹窗（线路页、路线/一起等详情页共用，issue #79） -->
     <string name="ui_reminder_title">新建定时提醒</string>
-    <string name="ui_reminder_line_subtitle">%1$s (开往 %2$s) · %3$s</string>
-    <string name="ui_reminder_repeat">重复周期</string>
     <string name="ui_reminder_workdays">工作日</string>
     <string name="ui_reminder_everyday">每天</string>
     <string name="ui_reminder_once">仅一次</string>

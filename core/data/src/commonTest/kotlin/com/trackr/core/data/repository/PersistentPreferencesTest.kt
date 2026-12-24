@@ -20,7 +20,9 @@ class PersistentPreferencesTest {
         first.setEngineMode(EngineMode.MYGOLBS)
         first.setNearbyStopsCount(100)
         first.setAlertThresholdStops(-5)
+        first.setShowBottomSearchButton(false)
         first.setShowTransitCodeButton(false)
+        first.setNativePredictiveBack(false)
         first.setFavoritesCurrentCityOnly(true)
         first.dismissFavoritesHint()
         first.dismissFontScalePrompt()
@@ -32,7 +34,9 @@ class PersistentPreferencesTest {
         assertEquals(EngineMode.MYGOLBS, reopened.engineMode.value)
         assertEquals(16, reopened.nearbyStopsCount.value)
         assertEquals(AlertThreshold.MIN_STOPS, reopened.alertThresholdStops.value)
+        assertFalse(reopened.showBottomSearchButton.value)
         assertFalse(reopened.showTransitCodeButton.value)
+        assertFalse(reopened.nativePredictiveBack.value)
         assertTrue(reopened.favoritesCurrentCityOnly.value)
         assertTrue(reopened.favoritesHintDismissed.value)
         assertTrue(reopened.fontScalePromptDismissed.value)
@@ -79,6 +83,7 @@ private class MemoryPreferencesStore(var snapshot: TransitLocalSnapshot = Transi
     override suspend fun saveSelectedCityJson(json: String) { snapshot = snapshot.copy(selectedCityJson = json) }
     override suspend fun saveEngineMode(name: String) { snapshot = snapshot.copy(engineMode = name) }
     override suspend fun saveTransitCodeProvider(id: String) { snapshot = snapshot.copy(transitCodeProvider = id) }
+    override suspend fun saveShowBottomSearchButton(enabled: Boolean) { snapshot = snapshot.copy(showBottomSearchButton = enabled) }
     override suspend fun saveShowTransitCodeButton(enabled: Boolean) { snapshot = snapshot.copy(showTransitCodeButton = enabled) }
     override suspend fun saveAutoStopAfterBoarding(enabled: Boolean) { snapshot = snapshot.copy(autoStopAfterBoarding = enabled) }
     override suspend fun saveVoiceAlerts(enabled: Boolean) { snapshot = snapshot.copy(voiceAlerts = enabled) }
@@ -93,6 +98,7 @@ private class MemoryPreferencesStore(var snapshot: TransitLocalSnapshot = Transi
     override suspend fun saveAlertThresholdStops(stops: Int) { snapshot = snapshot.copy(alertThresholdStops = stops) }
     override suspend fun saveUiMode(name: String) { snapshot = snapshot.copy(uiMode = name) }
     override suspend fun saveRailMode(name: String) { snapshot = snapshot.copy(railMode = name) }
+    override suspend fun saveNativePredictiveBack(enabled: Boolean) { snapshot = snapshot.copy(nativePredictiveBack = enabled) }
     override suspend fun saveThemeMode(name: String) { snapshot = snapshot.copy(themeMode = name) }
     override suspend fun saveThemeColors(json: String) { snapshot = snapshot.copy(themeColorsJson = json) }
     override suspend fun saveFontScalePromptDismissed(dismissed: Boolean) { snapshot = snapshot.copy(fontScalePromptDismissed = dismissed) }

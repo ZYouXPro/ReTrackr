@@ -17,7 +17,10 @@ import com.trackr.core.designsystem.resources.ic_arrow_drop_down
 import com.trackr.core.ui.resources.Res as UiRes
 import com.trackr.core.ui.resources.ui_sort_default
 import com.trackr.core.ui.resources.ui_sort_line_name
-import com.trackr.ui.components.common.TrackrSelectMenu
+import com.itos.coui.menu.CouiMenuItem
+import com.itos.coui.menu.couiMenuAnchor
+import com.itos.coui.menu.rememberCouiMenuAnchor
+import com.trackr.core.designsystem.coui.CouiMenuHost
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 
@@ -48,17 +51,25 @@ fun LineSortToggle(
     modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val anchor = rememberCouiMenuAnchor()
     val defaultLabel = stringResource(UiRes.string.ui_sort_default)
     val lineNameLabel = stringResource(UiRes.string.ui_sort_line_name)
     // true = 默认顺序（按到站先后），false = 线路名大小顺序
     val options = remember { listOf(true, false) }
+    val items = remember(options, sortByArrival, defaultLabel, lineNameLabel) {
+        options.map { option ->
+            CouiMenuItem(
+                value = option,
+                text = if (option) defaultLabel else lineNameLabel,
+                selected = option == sortByArrival,
+            )
+        }
+    }
     Box(modifier = modifier) {
-        // 取色跟收藏栏「全部」chip 一致（secondaryContainer + onSecondaryContainer），
-        // 标题右边这一排操作读起来是同一族，而不是一个胶囊配一个纯文字
         TrackrPillButton(
             text = if (sortByArrival) defaultLabel else lineNameLabel,
-            onClick = { expanded = true },
-            modifier = Modifier.testTag(LineSortToggleTags.TRIGGER),
+            onClick = { anchor.open { expanded = true } },
+            modifier = Modifier.couiMenuAnchor(anchor).testTag(LineSortToggleTags.TRIGGER),
             trailing = {
                 Icon(
                     imageVector = vectorResource(Res.drawable.ic_arrow_drop_down),
@@ -67,16 +78,18 @@ fun LineSortToggle(
                 )
             },
         )
-        TrackrSelectMenu(
+        CouiMenuHost(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            options = options,
-            selected = sortByArrival,
-            label = { if (it) defaultLabel else lineNameLabel },
-            onSelect = onChange,
-            itemModifier = { option ->
+            items = items,
+            onItemClick = { item ->
+                expanded = false
+                if (item.value != sortByArrival) onChange(item.value)
+            },
+            anchor = anchor,
+            itemModifier = { item ->
                 Modifier.testTag(
-                    if (option) LineSortToggleTags.DEFAULT else LineSortToggleTags.LINE_NAME
+                    if (item.value) LineSortToggleTags.DEFAULT else LineSortToggleTags.LINE_NAME
                 )
             },
         )

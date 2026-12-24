@@ -1,9 +1,11 @@
 package com.trackr.ui.components.common
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import com.itos.coui.theme.CouiTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -69,6 +71,9 @@ fun arrivalToneColor(tone: ArrivalTone): Color = when (tone) {
     ArrivalTone.Warn -> MaterialTheme.extendedColors.warning
 }
 
+private val BusArrivalBadgeShape = RoundedCornerShape(8.dp)
+private val BusArrivalBadgePadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+
 /**
  * 统一的公交实时到站状态徽标
  */
@@ -76,39 +81,37 @@ fun arrivalToneColor(tone: ArrivalTone): Color = when (tone) {
 fun BusArrivalBadge(
     statusInfo: BusArrivalStatusInfo,
     modifier: Modifier = Modifier,
-    shape: Shape = MaterialTheme.shapes.small,
+    shape: Shape = BusArrivalBadgeShape,
     containerColor: Color? = null,
     contentColor: Color? = null,
     textStyle: TextStyle = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-    contentPadding: PaddingValues = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+    contentPadding: PaddingValues = BusArrivalBadgePadding,
     maxLines: Int = 1,
     overflow: TextOverflow = TextOverflow.Ellipsis
 ) {
+    // 与首页线路名 LineBadge 同款 COUI 选中态配色，不再依赖 Material 取色开关
+    val scheme = CouiTheme.colorScheme
     val defaultContainerColor = if (statusInfo.isHighlighted) {
-        MaterialTheme.colorScheme.primaryContainer
+        scheme.accentOnSurface.copy(alpha = 0.12f)
     } else {
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        scheme.onSurface.copy(alpha = 0.06f)
     }
     val defaultContentColor = if (statusInfo.isHighlighted) {
-        MaterialTheme.colorScheme.onPrimaryContainer
+        scheme.accentOnSurface
     } else {
-        MaterialTheme.colorScheme.primary
+        scheme.onSurfaceVariant
     }
 
-    Surface(
-        shape = shape,
-        color = containerColor ?: defaultContainerColor,
+    Text(
+        text = statusInfo.text,
+        style = textStyle,
+        color = contentColor ?: defaultContentColor,
         modifier = modifier
-    ) {
-        Text(
-            text = statusInfo.text,
-            style = textStyle,
-            color = contentColor ?: defaultContentColor,
-            modifier = Modifier.padding(contentPadding),
-            maxLines = maxLines,
-            overflow = overflow
-        )
-    }
+            .background(containerColor ?: defaultContainerColor, shape)
+            .padding(contentPadding),
+        maxLines = maxLines,
+        overflow = overflow
+    )
 }
 
 /**
@@ -119,11 +122,11 @@ fun BusArrivalBadge(
     text: String,
     modifier: Modifier = Modifier,
     isHighlighted: Boolean = text.contains("已到站") || text.contains("即将进站"),
-    shape: Shape = MaterialTheme.shapes.small,
+    shape: Shape = BusArrivalBadgeShape,
     containerColor: Color? = null,
     contentColor: Color? = null,
     textStyle: TextStyle = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-    contentPadding: PaddingValues = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+    contentPadding: PaddingValues = BusArrivalBadgePadding,
     maxLines: Int = 1,
     overflow: TextOverflow = TextOverflow.Ellipsis
 ) {

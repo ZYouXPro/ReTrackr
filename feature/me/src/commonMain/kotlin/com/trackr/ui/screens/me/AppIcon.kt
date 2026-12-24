@@ -35,7 +35,7 @@ expect fun rememberAppIconPainter(): Painter?
 /**
  * 关于页顶部的图标方块（图标 + 点击彩蛋都封在里面）。
  *
- * 方块 + squircle（圆角率 25.4%，连续曲率，和 ColorOS 桌面图标一致）。
+ * 使用 ColorOS 17 默认桌面图标 G2 圆角（`53.5714 / 150` 半径比 + 平滑权重 `3.0f`，见 [TrackrShape.appIconFor]）。
  * Android 上画的就是**启动遮罩那张矢量图**（同一份几何、同一套关键帧），所以图标本身能倒放：
  * 点一下震动 + 倒放启动动画并停在那一帧，再点一下震动 + 正放回来。其余平台是静态图标。
  */
@@ -44,7 +44,7 @@ fun AppIconBadge(size: Dp, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .size(size)
-            .clip(TrackrShape.appIcon)
+            .clip(TrackrShape.appIconFor(size))
             .background(Color.White),
         contentAlignment = Alignment.Center
     ) {

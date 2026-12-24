@@ -1,8 +1,8 @@
 package com.trackr.ui.screens.routeplan
 
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
+import com.trackr.core.designsystem.coui.SnackbarDuration
+import com.trackr.core.designsystem.coui.SnackbarHostState
+import com.trackr.core.designsystem.coui.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue

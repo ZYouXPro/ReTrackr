@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.trackr.core.model.AmapBusStopItem
 import com.trackr.core.model.AmapTransitSchemeResult
 import com.trackr.core.model.GeoPoint
 
@@ -24,7 +25,11 @@ data class RouteMapState(
      * 高德公交接口不返回线路色，这个表是算完路线后另外去车来了 / 掌上公交查回来的；
      * 没查到就不在里面，地图退回主题色。
      */
-    val metroColors: Map<Int, Int> = emptyMap()
+    val metroColors: Map<Int, Int> = emptyMap(),
+    /** 高德周边检索到的公交站（GCJ-02），无方案时以常驻标签显示在地图上 */
+    val nearbyBusStops: List<AmapBusStopItem> = emptyList(),
+    /** 当前在地图上选中的公交站 ID，用于高亮对应常驻标签 */
+    val selectedBusStopId: String? = null
 )
 
 /** 这个平台有没有地图实现（Q15、Q18） */
@@ -39,10 +44,14 @@ const val ROUTE_PLAN_NO_MAP_TAG = "route_plan_no_map"
  * 地图建不出来时只画底色区。
  *
  * @param bottomInset 底部方案面板的实时高度；回到定位按钮贴着它的上沿，跟着面板一起上下移动
+ * @param onCameraIdle 地图拖动 / 缩放停稳后回调（中心点 GCJ-02 与当前缩放级别），供刷新视野内高德公交站
+ * @param onBusStopClick 点击地图上的公交站常驻标签时回调
  */
 @Composable
 expect fun RouteMap(
     state: RouteMapState,
     modifier: Modifier = Modifier,
-    bottomInset: () -> Dp = { 0.dp }
+    bottomInset: () -> Dp = { 0.dp },
+    onCameraIdle: (center: GeoPoint, zoom: Float) -> Unit = { _, _ -> },
+    onBusStopClick: (AmapBusStopItem) -> Unit = {}
 )

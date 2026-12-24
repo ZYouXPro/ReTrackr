@@ -7,6 +7,7 @@ import com.trackr.core.model.NearbyStopLineStatus
 import com.trackr.core.model.TrackingSessionState
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlin.math.roundToInt
 import kotlin.time.Instant
@@ -610,6 +611,6 @@ object ArrivalText {
     }
 
     /** 毫秒时间戳换成本地时刻 */
-    fun localTimeOf(epochMillis: Long, zone: TimeZone = TimeZone.currentSystemDefault()): LocalTime =
+    fun localTimeOf(epochMillis: Long, zone: TimeZone = TimeZoneContext.System.currentTimeZone()): LocalTime =
         Instant.fromEpochMilliseconds(epochMillis).toLocalDateTime(zone).time
 }

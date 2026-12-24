@@ -1,17 +1,23 @@
 package com.trackr.ui.screens.linedetail.components
 
+import com.itos.coui.layout.Divider as CouiDivider
+import com.itos.coui.shape.CouiCapsuleShape
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.theme.CouiTheme
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,28 +27,32 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.component.CouiPill
+import com.trackr.core.designsystem.component.couiPressScale
+import com.trackr.core.designsystem.coui.Surface
+import com.trackr.core.designsystem.coui.tapThroughWhileScrolling
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.trackr.core.designsystem.resources.ic_my_location
 import com.trackr.core.designsystem.resources.Res
 import com.trackr.core.designsystem.resources.ic_arrow_drop_down
 import com.trackr.core.designsystem.theme.busColors
@@ -202,15 +212,15 @@ fun StationArrivalContent(
                         MaterialTheme.busColors.conditionStopBorder
                     }
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = noteColor.copy(alpha = 0.15f)
+                        shape = CouiCapsuleShape,
+                        color = noteColor.copy(alpha = 0.14f)
                     ) {
                         Text(
                             text = selectedStop.statusNote.orEmpty(),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = noteColor,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
                 }
@@ -218,13 +228,15 @@ fun StationArrivalContent(
             if (isTrackingActive) {
                 TrackingBadge()
             } else if (selectedStop != null) {
-                Text(
+                CouiPill(
                     text = stringResource(LineRes.string.line_station_order, currentOrder),
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    containerColor = CouiTheme.colorScheme.container,
+                    contentColor = CouiTheme.colorScheme.onSurfaceVariant,
+                    textKind = CouiTextKind.GroupTitle,
                 )
             }
             if (onToggleCollapsed != null) {
+                Spacer(modifier = Modifier.width(6.dp))
                 CollapseButton(expanded = true, onClick = onToggleCollapsed)
             }
         }
@@ -233,44 +245,52 @@ fun StationArrivalContent(
 
         ArrivalHeadline(arrival = arrival, color = arrivalToneColor(arrival.tone))
 
-        // 小字：「还有 2 站」· 距离 · 车牌 · 车速（各自一段，信息多时换行；#68）
+        // 小字：「还有 2 站」+ COUI 轻胶囊参数标签（距离 / 车牌 / 车速，信息多时自动换行；#68）
         val busFacts = remember(upcomingBus) { upcomingBus?.let(::busFacts).orEmpty() }
         if (arrival.detail.isNotBlank() || busFacts.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 if (arrival.detail.isNotBlank()) {
                     Text(
                         text = arrival.detail,
                         fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
                         color = if (arrival.detailIsWarning) {
                             MaterialTheme.extendedColors.warning
                         } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
+                            CouiTheme.colorScheme.onSurfaceVariant
                         }
                     )
                 }
-                busFacts.forEachIndexed { index, fact ->
-                    if (index > 0 || arrival.detail.isNotBlank()) {
-                        Text(text = "·", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                busFacts.forEach { fact ->
+                    Surface(
+                        shape = CouiCapsuleShape,
+                        color = CouiTheme.colorScheme.container,
+                        contentColor = CouiTheme.colorScheme.onSurfaceVariant,
+                    ) {
+                        Text(
+                            text = fact,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = CouiTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
                     }
-                    Text(
-                        text = fact,
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
                 }
             }
         }
 
         Spacer(modifier = Modifier.height(12.dp))
-        HorizontalDivider(
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-            modifier = Modifier.testTag(StationArrivalTags.DIVIDER)
+        CouiDivider(
+            startIndent = 0.dp,
+            endIndent = 0.dp,
+            modifier = Modifier.testTag(StationArrivalTags.DIVIDER),
         )
 
         // 这一段里只有文字和一个按钮，高度差不大，原来的 CenterVertically 就够用；
@@ -286,22 +306,48 @@ fun StationArrivalContent(
                 text = followingText.orEmpty(),
                 fontSize = 13.sp,
                 lineHeight = 16.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = CouiTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            // TextButton 默认最小高度 48dp，比这一行文字高得多（也比上下 10dp 的留白高），
-            // 会把整行撑起来、让分隔线到文字的空白变成 14dp。压到 32dp，留白才是真的 10dp。
-            TextButton(
-                onClick = onOpenBusList,
-                contentPadding = PaddingValues(horizontal = 8.dp),
-                modifier = Modifier.heightIn(min = 32.dp),
+            // COUI 轻量点击行尾：无冗余 M3 TextButton 边框，压到 32dp 保持上下 10dp 对称留白；
+            // 有车时「查看」两字取当前主题强调色（controlAccent），与「时刻表 ›」和底栏主按钮同源。
+            val busListSource = remember { MutableInteractionSource() }
+            val busesText = if (buses.isNotEmpty()) {
+                formatBusesOnLineText(
+                    fullText = stringResource(LineRes.string.line_station_buses_on_line, buses.size),
+                    baseColor = CouiTheme.colorScheme.onSurfaceVariant,
+                    actionColor = CouiTheme.colorScheme.controlAccent,
+                )
+            } else {
+                AnnotatedString(
+                    text = stringResource(LineRes.string.line_station_no_buses),
+                    spanStyle = SpanStyle(
+                        color = CouiTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Normal,
+                    ),
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 32.dp)
+                    .clip(CouiCapsuleShape)
+                    .couiPressScale(busListSource, pressedScale = 0.92f)
+                    .clickable(
+                        interactionSource = busListSource,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onOpenBusList,
+                    )
+                    .tapThroughWhileScrolling(onClick = onOpenBusList)
+                    .padding(horizontal = 6.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = if (buses.isNotEmpty()) stringResource(LineRes.string.line_station_buses_on_line, buses.size) else stringResource(LineRes.string.line_station_no_buses),
+                    text = busesText,
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold
+                    maxLines = 1,
                 )
             }
         }
@@ -319,59 +365,118 @@ fun StationArrivalContent(
  */
 @Composable
 private fun StopPickChip(stop: BusStop?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    // COUI 强调色浅底胶囊 + 弹性按压反馈（与主题取色同源）
+    val accent = CouiTheme.colorScheme.controlAccent
+    val interactionSource = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
-        shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        modifier = modifier.testTag(StationArrivalTags.PICK_STOP)
+        shape = CouiCapsuleShape,
+        color = accent.copy(alpha = 0.12f),
+        contentColor = accent,
+        interactionSource = interactionSource,
+        modifier = modifier
+            .couiPressScale(interactionSource, pressedScale = 0.94f)
+            .testTag(StationArrivalTags.PICK_STOP)
     ) {
         Text(
             text = stop?.name ?: stringResource(LineRes.string.line_station_pick_stop),
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+            color = accent,
             maxLines = 1,
             softWrap = false,
             modifier = Modifier
-                .padding(horizontal = 10.dp, vertical = 4.dp)
+                .padding(horizontal = 12.dp, vertical = 5.dp)
                 .overflowMarquee()
         )
     }
 }
 
-/** 「● 追踪中」 */
+/** 「● 追踪中」COUI 强调色胶囊 */
 @Composable
 private fun TrackingBadge() {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .background(MaterialTheme.colorScheme.primary, CircleShape)
-        )
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(
-            text = stringResource(LineRes.string.line_station_tracking),
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary
-        )
+    val accent = CouiTheme.colorScheme.controlAccent
+    Surface(
+        shape = CouiCapsuleShape,
+        color = accent.copy(alpha = 0.12f),
+        contentColor = accent,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .background(accent, CircleShape)
+            )
+            Spacer(modifier = Modifier.width(5.dp))
+            Text(
+                text = stringResource(LineRes.string.line_station_tracking),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = accent,
+            )
+        }
     }
 }
 
-/** 收起 / 展开主卡的小三角：展开时朝上（收起），收起时朝下（展开） */
+/** 收起 / 展开主卡的 COUI 圆形轻底按钮：展开时朝上（收起），收起时朝下（展开） */
 @Composable
 private fun CollapseButton(expanded: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(32.dp)) {
-        Icon(
-            imageVector = vectorResource(Res.drawable.ic_arrow_drop_down),
-            contentDescription = stringResource(
-                if (expanded) LineRes.string.line_station_collapse_card else LineRes.string.line_station_expand_card
-            ),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .size(22.dp)
-                .rotate(if (expanded) 180f else 0f)
-        )
+    val interactionSource = remember { MutableInteractionSource() }
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(durationMillis = 200),
+        label = "collapse_arrow_rotation",
+    )
+    Surface(
+        onClick = onClick,
+        shape = CouiCapsuleShape,
+        color = CouiTheme.colorScheme.container,
+        contentColor = CouiTheme.colorScheme.onSurfaceVariant,
+        interactionSource = interactionSource,
+        modifier = Modifier
+            .size(30.dp)
+            .couiPressScale(interactionSource, pressedScale = 0.88f),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = vectorResource(Res.drawable.ic_arrow_drop_down),
+                contentDescription = stringResource(
+                    if (expanded) LineRes.string.line_station_collapse_card else LineRes.string.line_station_expand_card
+                ),
+                tint = CouiTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .size(20.dp)
+                    .rotate(rotation)
+            )
+        }
+    }
+}
+
+/**
+ * 为「全线 N 辆车在途 · 查看」着色：前半句使用次要文字色，末尾「查看」两字采用主题强调取色。
+ * 保持单一节点完整文本，兼容既有无障碍与 UI 文本查找。
+ */
+internal fun formatBusesOnLineText(
+    fullText: String,
+    baseColor: Color,
+    actionColor: Color,
+): AnnotatedString = buildAnnotatedString {
+    val separator = " · "
+    val sepIndex = fullText.lastIndexOf(separator)
+    if (sepIndex >= 0 && sepIndex + separator.length < fullText.length) {
+        val actionStart = sepIndex + separator.length
+        withStyle(SpanStyle(color = baseColor, fontWeight = FontWeight.Normal)) {
+            append(fullText.substring(0, actionStart))
+        }
+        withStyle(SpanStyle(color = actionColor, fontWeight = FontWeight.SemiBold)) {
+            append(fullText.substring(actionStart))
+        }
+    } else {
+        withStyle(SpanStyle(color = actionColor, fontWeight = FontWeight.SemiBold)) {
+            append(fullText)
+        }
     }
 }
 

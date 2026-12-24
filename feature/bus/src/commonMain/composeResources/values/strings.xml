@@ -12,6 +12,8 @@
     <string name="bus_city_located_name">定位: %1$s</string>
     <string name="bus_city_selected_name">已选: %1$s</string>
     <string name="bus_city_province_count">%1$s · 共 %2$s 城</string>
+    <string name="bus_city_expand_counties">展开县级市</string>
+    <string name="bus_city_collapse_counties">收起县级市</string>
     <string name="bus_home_switch_city">换城市</string>
     <string name="bus_home_settings">设置</string>
     <string name="bus_home_search_hint">搜索 %1$s 公交线路或车站</string>
@@ -45,7 +47,6 @@
     <string name="bus_nearby_empty">附近 1 公里内没找到公交站</string>
     <string name="bus_city_lines_title">本城线路</string>
     <string name="bus_city_lines_count">共 %1$s 条</string>
-    <string name="bus_city_lines_empty">这座城市的线路暂时取不到，可能服务器不在线</string>
     <string name="bus_nearby_stop_detail">站点详情</string>
     <!-- 长辈版首页（第 32 步） -->
     <string name="bus_elder_search_hint">搜索 %1$s 公交线路或车站</string>

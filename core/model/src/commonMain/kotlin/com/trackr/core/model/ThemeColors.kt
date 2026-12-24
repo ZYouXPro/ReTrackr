@@ -29,6 +29,8 @@ data class ThemeColors(
     val style: ThemeColorStyle = ThemeColorStyle.TonalSpot,
     val systemSeed: SystemThemeSeed = SystemThemeSeed.Primary,
     val followSystem: Boolean = true,
+    /** 关闭时使用 COUI-Kit 原生预设配色；开启后才启用上面的 Material 取色配置。 */
+    val useMaterialColors: Boolean = false,
 ) {
     fun normalized(): ThemeColors = if (customRgb in 0..0xFFFFFF) this else copy(customRgb = ThemeSeed.Gray.rgb)
 }

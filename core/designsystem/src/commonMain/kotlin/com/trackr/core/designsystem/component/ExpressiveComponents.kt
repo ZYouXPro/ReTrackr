@@ -1,12 +1,8 @@
 package com.trackr.core.designsystem.component
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,88 +13,75 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.trackr.core.designsystem.theme.TrackrShape
+import com.itos.coui.effect.couiButtonFeedback
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as CouiText
+import com.itos.coui.theme.CouiTheme
+import com.trackr.core.designsystem.coui.Surface
+import com.trackr.core.designsystem.coui.tapThroughWhileScrolling
 import com.trackr.core.designsystem.theme.TrackrTheme
 import com.trackr.core.designsystem.theme.eta
-import com.trackr.core.designsystem.theme.kicker
 
 /**
- * Expressive 卡片：M3 的「形状会随交互变化」。
+ * COUI 卡片：与 COUI-Kit Demo 的 `Group` 卡片同一形态——24dp 连续曲率圆角、卡片底色取
+ * `CouiTheme.colorScheme.card`（浅色纯白 / 深色半透明提亮），不投硬阴影，可点时带 COUI 按压反馈。
  *
- * 按下时圆角收 6dp、整体缩到 0.98，用弹性物理回弹——这是 M3 Expressive 最有辨识度的细节：
- * 卡片不是死的圆角矩形，它对手指有反应。整卡可点时传 [onClick]，纯展示就不传。
- *
- * @param cornerRadius 静止圆角，默认 28（M3 large）
- * @param pressedCornerRadius 按下圆角，默认 22
+ * @param cornerRadius 静止圆角，默认 24dp（COUI Group 卡片）
+ * @param pressedCornerRadius 保留旧参数，COUI 风格不做按压变形
  */
 @Composable
 fun ExpressiveCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    containerColor: Color = TrackrTheme.cardContainer,
-    contentColor: Color = contentColorFor(containerColor),
-    cornerRadius: Dp = 28.dp,
-    pressedCornerRadius: Dp = 22.dp,
+    containerColor: Color = CouiTheme.colorScheme.card,
+    contentColor: Color = Color.Unspecified,
+    cornerRadius: Dp = 24.dp,
+    pressedCornerRadius: Dp = 24.dp,
     shape: Shape? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val cardShape = shape ?: CouiShape(cornerRadius, 3f)
+    val resolvedContainer = if (containerColor.isSpecified) containerColor else CouiTheme.colorScheme.card
+    val resolvedContent = contentColor.takeIf { it.isSpecified } ?: CouiTheme.colorScheme.onSurface
     val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val radius by animateDpAsState(
-        targetValue = if (pressed) pressedCornerRadius else cornerRadius,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
-        label = "expressiveCardRadius",
-    )
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.98f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
-        label = "expressiveCardScale",
-    )
-    // 传了 shape 就固定用它（分段卡片的圆角由位置决定，不做按压变形）
-    val cardShape = shape ?: RoundedCornerShape(radius)
-    val scaledModifier = modifier.graphicsLayer {
-        scaleX = scale
-        scaleY = scale
-    }
-
     if (onClick != null) {
         Surface(
-            onClick = onClick,
-            modifier = scaledModifier,
+            modifier = modifier
+                .couiButtonFeedback(CouiTheme.isDark, interactionSource, true, list = true)
+                .clickable(interactionSource, indication = null, role = Role.Button, onClick = onClick)
+                .tapThroughWhileScrolling(onClick = onClick),
             shape = cardShape,
-            color = containerColor,
-            contentColor = contentColor,
-            interactionSource = interactionSource,
+            color = resolvedContainer,
+            contentColor = resolvedContent,
         ) {
             Column(content = content)
         }
     } else {
         Surface(
-            modifier = scaledModifier,
+            modifier = modifier,
             shape = cardShape,
-            color = containerColor,
-            contentColor = contentColor,
+            color = resolvedContainer,
+            contentColor = resolvedContent,
         ) {
             Column(content = content)
         }
@@ -106,8 +89,7 @@ fun ExpressiveCard(
 }
 
 /**
- * 区块标题：M3 Expressive 的排版主角。22sp 粗体 + 可选数量胶囊 + 行尾操作。
- * 首页「收藏」「附近」「本城线路」和设置页分组共用。
+ * 区块标题：COUI 分组标题排版（12sp Medium、次要文字色），对应 Demo 里 `Group` 卡片上方的 `GroupTitle`。
  */
 @Composable
 fun SectionTitle(
@@ -117,15 +99,16 @@ fun SectionTitle(
     trailing: @Composable (RowScope.() -> Unit)? = null,
 ) {
     Row(
-        modifier = modifier.padding(start = 4.dp, end = 0.dp, top = 8.dp, bottom = 4.dp),
+        modifier = modifier.padding(start = 8.dp, end = 0.dp, top = 8.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
+        CouiText(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+            kind = CouiTextKind.GroupTitle,
+            color = CouiTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Start,
         )
         if (!count.isNullOrBlank()) {
             Spacer(Modifier.width(8.dp))
@@ -136,27 +119,18 @@ fun SectionTitle(
     }
 }
 
-/** 数量小胶囊：`surfaceContainerHigh` 底 + 粗体数字，替掉原来拼在标题里的「 · 12 条」。 */
+/** 数量小胶囊：COUI 容器底 + 次要文字色。 */
 @Composable
 fun CountPill(count: String, modifier: Modifier = Modifier) {
-    Surface(
+    CouiPill(
+        text = count,
         modifier = modifier,
-        shape = TrackrShape.pill,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    ) {
-        Text(
-            text = count,
-            style = MaterialTheme.typography.kicker,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-        )
-    }
+        containerColor = CouiTheme.colorScheme.container,
+        contentColor = CouiTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
-/**
- * 状态胶囊：一小段带色底的标签（「到站了」「末班已过」「还有 1 站」）。
- * 用 container 色打底、content 色写字，比纯文字更有 Expressive 的「块面感」。
- */
+/** 状态胶囊：COUI 胶囊形状 + 指定容器/内容色。 */
 @Composable
 fun StatusPill(
     text: String,
@@ -164,40 +138,31 @@ fun StatusPill(
     contentColor: Color,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    CouiPill(
+        text = text,
         modifier = modifier,
-        shape = TrackrShape.pill,
-        color = containerColor,
+        containerColor = containerColor,
         contentColor = contentColor,
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-        )
-    }
+        textKind = CouiTextKind.ItemSummary,
+    )
 }
 
-/**
- * 带底色的图标容器：Expressive 常用「色块 + 图标」代替裸图标，
- * 让列表行有节奏感（设置页、空状态、区块入口）。
- */
+/** 带底色的图标容器：COUI 容器色块 + 强调色图标。 */
 @Composable
 fun TonalIconBox(
     icon: ImageVector,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
-    contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    containerColor: Color = CouiTheme.colorScheme.container,
+    contentColor: Color = CouiTheme.colorScheme.accent,
     size: Dp = 40.dp,
-    shape: Shape = RoundedCornerShape(size / 3),
+    shape: Shape = CouiShape(size / 3),
     contentDescription: String? = null,
 ) {
     Box(
         modifier = modifier
             .size(size)
-            .background(containerColor, shape),
+            .clip(shape)
+            .background(containerColor),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -267,17 +232,15 @@ internal fun splitNumeral(text: String): Pair<String, String>? {
     return number to unit
 }
 
-/**
- * 小标题行（带色块图标 + 标题 + 副标题）：设置页、关于页的入口行样式。
- */
+/** 小标题行（带色块图标 + 标题 + 副标题）：设置页、关于页的入口行样式。 */
 @Composable
 fun IconTitleBlock(
     icon: ImageVector,
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    containerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
-    contentColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
+    containerColor: Color = CouiTheme.colorScheme.container,
+    contentColor: Color = CouiTheme.colorScheme.accent,
 ) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         TonalIconBox(icon = icon, containerColor = containerColor, contentColor = contentColor)
@@ -288,7 +251,7 @@ fun IconTitleBlock(
                 Text(
                     subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = CouiTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

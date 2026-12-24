@@ -1,5 +1,8 @@
 package com.trackr.ui.screens.linedetail
 
+import com.trackr.core.designsystem.coui.tapThroughWhileScrolling
+import com.trackr.core.designsystem.component.TrackrBackButton
+import com.itos.coui.shape.CouiShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Spring
@@ -10,6 +13,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
@@ -35,28 +39,29 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import com.trackr.core.designsystem.coui.AlertDialog
+import com.trackr.core.designsystem.coui.Button
+import com.trackr.core.designsystem.coui.ButtonDefaults
+import com.trackr.core.designsystem.coui.Card
+import com.trackr.core.designsystem.coui.CardDefaults
+import com.trackr.core.designsystem.coui.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
+import com.trackr.core.designsystem.coui.FilledTonalButton
+import com.trackr.core.designsystem.coui.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.trackr.core.designsystem.coui.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.coui.OutlinedButton
+import com.trackr.core.designsystem.coui.Scaffold
+import com.itos.coui.theme.CouiTheme
+import com.trackr.core.designsystem.coui.SnackbarDuration
+import com.trackr.core.designsystem.coui.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import com.trackr.core.designsystem.coui.TextButton
+import com.trackr.core.designsystem.coui.TopAppBar
+import com.trackr.core.designsystem.coui.TopAppBarDefaults
+import com.trackr.core.designsystem.coui.PullToRefreshBox
+import com.trackr.core.designsystem.coui.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -71,6 +76,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -86,6 +92,9 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.trackr.core.designsystem.component.TrackrPullToRefreshIndicator
+import com.trackr.core.designsystem.component.couiPressScale
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.shape.CouiCapsuleShape
 import com.trackr.core.designsystem.component.FullscreenErrorView
 import com.trackr.core.designsystem.component.FullscreenLoadingView
 import com.trackr.core.designsystem.resources.Res
@@ -139,6 +148,8 @@ import com.trackr.ui.components.message.HostMessage
 import com.trackr.ui.components.message.UserMessageHost
 import com.trackr.ui.components.HorizontalRailColumnWidth
 import com.trackr.ui.components.HorizontalRouteRail
+import com.trackr.ui.components.common.BusLineTags
+import com.trackr.ui.components.common.lineDisplayTagsOf
 import com.trackr.ui.components.map.MapChooserSheet
 import com.trackr.ui.components.ScheduledReminderDialog
 import com.trackr.ui.components.TransitCodeBottomSheet
@@ -199,6 +210,8 @@ sealed interface LineDetailEvent {
     data object OpenTransitCode : LineDetailEvent
     data object DismissTransitCodeSheet : LineDetailEvent
     data class PickTransitCode(val provider: TransitCodeProvider, val saveAsDefault: Boolean) : LineDetailEvent
+    data class SetShowTransitCodeButton(val visible: Boolean) : LineDetailEvent
+    data class SetPreferredTransitCodeProvider(val provider: TransitCodeProvider) : LineDetailEvent
     data class MessageShown(val id: Long) : LineDetailEvent
     /** 长辈版「读给我听」：朗读主卡上的到站 */
     data object ReadAloud : LineDetailEvent
@@ -458,6 +471,9 @@ fun LineDetailScreen(
                     val viewportHeight = maxHeight
                     val live = state.live
                     val busesByOrder = remember(live?.buses) { live?.buses.orEmpty().groupBy { it.order } }
+                    val segmentTrafficByFromOrder = remember(live?.segmentTraffic) {
+                        live?.segmentTraffic.orEmpty().associate { it.fromOrder to it.level }
+                    }
                     val hasError = state.errorMessage != null
                     // 竖排：主卡固定在顶部、最多占六成，剩下的给站点列表，内容多在卡内滚。
                     // 横排：整页一起滚，主卡按内容自然高（能完整展开），不再给它限高。
@@ -465,7 +481,8 @@ fun LineDetailScreen(
                     // 横排没有可上下滚的列表；加一层纵向滚动，下拉刷新才收得到手势，
                     // 主卡展开后超过一屏也能滚下去看走向条
                     // 顶部留白从 PullToRefreshBox 挪到这里：不能靠外层 padding 缩手势层（顶栏那一段就拉不动了）
-                    val topInset = innerPadding.calculateTopPadding()
+                    // 顶栏的渐进模糊向下有 12dp 过渡区，正文首行再让开同样距离，避免方向行文字上半截被糊掉
+                    val topInset = innerPadding.calculateTopPadding() + 12.dp
                     // 横排没有可上下滚的列表；加一层纵向滚动，下拉刷新才收得到手势，
                     // 主卡展开后超过一屏也能滚下去看走向条
                     val contentModifier = if (isHorizontalRail) {
@@ -555,7 +572,8 @@ fun LineDetailScreen(
                                     // 量出可视宽度：把某一站滚到正中间要用它
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .onGloballyPositioned { railWidthPx = it.size.width }
+                                        .onGloballyPositioned { railWidthPx = it.size.width },
+                                    segmentTrafficByFromOrder = segmentTrafficByFromOrder
                                 )
                             }
                         } else {
@@ -581,7 +599,8 @@ fun LineDetailScreen(
                                             onEvent(LineDetailEvent.SelectStop(stop))
                                         }
                                     },
-                                    onSelectBus = { onEvent(LineDetailEvent.FollowBus(it)) }
+                                    onSelectBus = { onEvent(LineDetailEvent.FollowBus(it)) },
+                                    segmentTrafficByFromOrder = segmentTrafficByFromOrder
                                 )
                             }
                         }
@@ -607,7 +626,11 @@ fun LineDetailScreen(
             onDismiss = { onEvent(LineDetailEvent.DismissTransitCodeSheet) },
             onSelectProvider = { provider, saveAsDefault ->
                 onEvent(LineDetailEvent.PickTransitCode(provider, saveAsDefault))
-            }
+            },
+            showTransitCodeButton = state.showTransitCodeButton,
+            onShowTransitCodeButtonChange = { onEvent(LineDetailEvent.SetShowTransitCodeButton(it)) },
+            preferredTransitCodeProvider = state.preferredTransitCodeProvider,
+            onPreferredTransitCodeProviderChange = { onEvent(LineDetailEvent.SetPreferredTransitCodeProvider(it)) },
         )
     }
 
@@ -721,6 +744,7 @@ private fun FollowUpPickerRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
+            .tapThroughWhileScrolling(onClick = onClick)
             .heightIn(min = 48.dp)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -770,17 +794,14 @@ private fun LineTopBar(
         title = {
             Text(
                 text = title,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Black,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         },
         navigationIcon = {
-            TopBarIconButton(
-                icon = vectorResource(Res.drawable.ic_back),
-                contentDescription = stringResource(Res.string.action_back),
+            TrackrBackButton(
                 onClick = onBack,
+                contentDescription = stringResource(Res.string.action_back),
             )
         },
         actions = {
@@ -794,12 +815,15 @@ private fun LineTopBar(
                 contentDescription = if (isFavorite) stringResource(Res.string.action_unfavorite) else stringResource(Res.string.action_favorite),
                 onClick = onToggleFavorite,
                 enabled = actionsEnabled,
-                contentColor = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                contentColor = if (isFavorite) CouiTheme.colorScheme.accent else CouiTheme.colorScheme.onSurface,
             )
         },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background,
-            scrolledContainerColor = MaterialTheme.colorScheme.background,
+            containerColor = CouiTheme.colorScheme.background,
+            scrolledContainerColor = CouiTheme.colorScheme.background,
+            titleContentColor = CouiTheme.colorScheme.onSurface,
+            navigationIconContentColor = CouiTheme.colorScheme.onSurface,
+            actionIconContentColor = CouiTheme.colorScheme.onSurface,
         )
     )
 }
@@ -821,11 +845,16 @@ private fun DirectionHeader(
             text = "${line.startStop} → ${line.endStop}",
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = CouiTheme.colorScheme.onSurface,
             maxLines = 1,
             softWrap = false,
             modifier = Modifier.overflowMarquee()
         )
+        val lineTags = lineDisplayTagsOf(line)
+        if (lineTags.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(4.dp))
+            BusLineTags(tags = lineTags)
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             val meta = listOfNotNull(
                 stringResource(LineRes.string.line_detail_hours, line.firstTime.ifEmpty { "—" }, line.lastTime.ifEmpty { "—" }),
@@ -835,12 +864,29 @@ private fun DirectionHeader(
             Text(
                 text = meta,
                 fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = CouiTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f, fill = false)
             )
-            TextButton(onClick = onOpenTimetable) {
-                Text(text = stringResource(LineRes.string.line_detail_timetable), fontSize = 13.sp)
-            }
+            // 不要按钮外框：只保留文字，取色与底栏「追踪这班车」同源（controlAccent），切换主题色一起跟随
+            val timetableSource = remember { MutableInteractionSource() }
+            Text(
+                text = stringResource(LineRes.string.line_detail_timetable),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                color = CouiTheme.colorScheme.controlAccent,
+                maxLines = 1,
+                modifier = Modifier
+                    .clip(CouiCapsuleShape)
+                    .couiPressScale(timetableSource, pressedScale = 0.9f)
+                    .clickable(
+                        interactionSource = timetableSource,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onOpenTimetable,
+                    )
+                    .tapThroughWhileScrolling(onClick = onOpenTimetable)
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+            )
         }
     }
 }
@@ -850,7 +896,7 @@ private fun DirectionHeader(
 private fun DiversionBanner(note: String) {
     Surface(
         color = TrackrTheme.colors.warn.copy(alpha = 0.14f),
-        shape = RoundedCornerShape(12.dp),
+        shape = CouiShape(16.dp, 3f),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
@@ -876,7 +922,7 @@ private fun DiversionBanner(note: String) {
 private fun ErrorBanner(text: String, onRetry: () -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.errorContainer,
-        shape = RoundedCornerShape(12.dp),
+        shape = CouiShape(16.dp, 3f),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
@@ -916,9 +962,14 @@ private fun HeroCard(
     onToggleCollapsed: (() -> Unit)? = null
 ) {
     val innerScrollState = rememberScrollState()
+    // 对齐 COUI-Kit 原厂分组卡片（CouiPageDefaults.shape = 24dp/3f 连续曲率，底色 CouiTheme.colorScheme.card）
+    val cardShape = CouiPageDefaults.shape
     Card(
-        shape = RoundedCornerShape(32.dp),
-        colors = CardDefaults.cardColors(containerColor = TrackrTheme.cardContainer),
+        shape = cardShape,
+        colors = CardDefaults.cardColors(
+            containerColor = CouiTheme.colorScheme.card,
+            contentColor = CouiTheme.colorScheme.onSurface,
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -942,7 +993,7 @@ private fun HeroCard(
             label = "panel_state_transition",
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(32.dp))
+                .clip(cardShape)
                 .then(if (scrollable) Modifier.verticalScroll(innerScrollState) else Modifier)
         ) { (mode, isCollapsed) ->
             when (mode) {
@@ -1005,7 +1056,8 @@ private fun rememberLineDetail(static: LineStatic, live: LineLive?): BusLineDeta
         operatingState = live?.operatingState ?: LineOperatingState.RUNNING,
         statusDescription = live?.statusDescription.orEmpty(),
         nextDepartureFromStart = live?.nextDepartureFromStart,
-        updatedAtMillis = live?.updatedAtMillis ?: 0L
+        updatedAtMillis = live?.updatedAtMillis ?: 0L,
+        segmentTraffic = live?.segmentTraffic.orEmpty()
     )
 }
 

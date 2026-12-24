@@ -23,13 +23,16 @@ import com.trackr.core.model.ProvinceCityCatalog
 import com.trackr.core.model.StandardCityCatalog
 import com.trackr.core.model.TransitCity
 import com.trackr.core.model.TransitCodeProvider
+import com.trackr.feature.bus.citypicker.CityPickerIndexCache
 import com.trackr.ui.components.elder.TTS_UNAVAILABLE_MESSAGE
 import com.trackr.ui.util.FixedDelayPollingStrategy
 import com.trackr.ui.util.PollingCoordinator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -92,6 +95,19 @@ class BusHomeViewModel(
 
     /** 恢复轮询时补发的一次立即刷新 */
     private var catchUpPollJob: Job? = null
+
+    /** 系统定位开关在后台被重新打开：回到首页前台时补一次定位 */
+    private var pendingRelocateOnForeground = false
+
+    /** 定位服务重新打开 / 刚启动时系统首定位可能比 4.5 秒窗口慢：本轮没取到时在前台自动重试的次数 */
+    private var autoLocationRetryCount = 0
+
+    /** 前台自动重试定位的等待任务 */
+    private var autoLocationRetryJob: Job? = null
+
+    /** 上一次定位尝试结束的单调时刻，用于「这一轮没取到」时回前台重试的退避 */
+    @Volatile
+    private var lastLocationAttemptAtMs: Long = 0L
 
     private var nextMessageId = 1L
 
@@ -253,10 +269,24 @@ class BusHomeViewModel(
             }
         }
 
+        // 首页悬浮底栏左侧搜索按钮显不显示（「设置」里的开关）
+        viewModelScope.launch {
+            settings.showBottomSearchButton.collect { visible ->
+                edit { it.copy(showBottomSearchButton = visible) }
+            }
+        }
+
         // 首页右下角的「乘车码」按钮显不显示（「我的」里的开关）
         viewModelScope.launch {
             settings.showTransitCodeButton.collect { visible ->
                 edit { it.copy(showTransitCodeButton = visible) }
+            }
+        }
+
+        // 默认乘车码平台（供乘车码选择弹层右上角 More 子菜单回显）
+        viewModelScope.launch {
+            settings.preferredTransitCodeProvider.collect { provider ->
+                edit { it.copy(preferredTransitCodeProvider = provider) }
             }
         }
 
@@ -290,6 +320,24 @@ class BusHomeViewModel(
         // 初始化加载支持的城市
         loadSupportedCities()
 
+        // 系统定位总开关从关变开（比如在快捷开关里重新打开）：首定位可能比 4.5 秒窗口慢，
+        // 首页在前台就立刻重来一轮并在失败时自动重试；在后台则记下来，回到前台再定位
+        viewModelScope.launch {
+            locationRepository.systemLocationEnabledChanges()
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { enabled ->
+                    if (!enabled) return@collect
+                    autoLocationRetryCount = 0
+                    val state = _uiState.value
+                    if (lifecyclePollingActive) {
+                        if (!state.isLocating && !state.isRefreshing) refresh()
+                    } else {
+                        pendingRelocateOnForeground = true
+                    }
+                }
+        }
+
         // 刷新 GPS 定位并加载附近站点和收藏实时状态
         refreshLocationAndNearby()
     }
@@ -308,6 +356,10 @@ class BusHomeViewModel(
             BusHomeEvent.TransitCodeClicked -> onTransitCodeClicked()
             is BusHomeEvent.TransitCodeChosen -> onTransitCodeChosen(event.provider, event.saveAsDefault)
             BusHomeEvent.TransitCodeSheetDismissed -> edit { it.copy(isTransitCodeSheetOpen = false) }
+            is BusHomeEvent.SetShowTransitCodeButton -> settings.setShowTransitCodeButton(event.visible)
+            is BusHomeEvent.SetPreferredTransitCodeProvider -> viewModelScope.launch {
+                settings.setPreferredTransitCodeProvider(event.provider)
+            }
             is BusHomeEvent.MessageShown -> onMessageShown(event.id)
             is BusHomeEvent.ReadAloud -> readAloud(event.text)
             BusHomeEvent.OpenCityPicker -> setCityPickerOpen(true)
@@ -335,10 +387,11 @@ class BusHomeViewModel(
         viewModelScope.launch {
             val result = realtime.getSupportedCities()
             val list = result.getOrNull()
-            if (!list.isNullOrEmpty()) {
-                edit { it.copy(cities = list) }
-            } else {
-                edit { it.copy(cities = fallbackCities()) }
+            val finalCities = if (!list.isNullOrEmpty()) list else fallbackCities()
+            edit { it.copy(cities = finalCities) }
+            // 在后台线程预热 480+ 城市索引与各省卡片分组，首次打开城市选择器时主线程零阻塞
+            viewModelScope.launch(Dispatchers.Default) {
+                CityPickerIndexCache.getOrBuild(finalCities)
             }
         }
     }
@@ -358,9 +411,26 @@ class BusHomeViewModel(
      */
     fun retryLocationIfFailed() {
         val state = _uiState.value
-        val issue = state.locationIssue ?: return
         if (state.isLocating || state.isRefreshing) return
-        if (diagnoseLocationIssue() == issue) return
+        if (pendingRelocateOnForeground) {
+            pendingRelocateOnForeground = false
+            autoLocationRetryCount = 0
+            refresh()
+            return
+        }
+        val issue = state.locationIssue ?: return
+        if (diagnoseLocationIssue() == issue) {
+            // 「这一轮没取到」是瞬时的（刚重新开定位时首定位还没来）：隔一会儿回前台再试一次，
+            // 不然会一直停在失败提示上，只能用户自己手动点重新定位
+            if (issue == LocationIssue.Unavailable &&
+                elapsedRealtimeMillis() - lastLocationAttemptAtMs >= UNAVAILABLE_RETRY_COOLDOWN_MS
+            ) {
+                autoLocationRetryCount = 0
+                refresh()
+            }
+            return
+        }
+        autoLocationRetryCount = 0
         refresh()
     }
 
@@ -439,6 +509,8 @@ class BusHomeViewModel(
      * 从未存过城市（首次安装）时，即使传 false 也会切到定位城市。
      */
     fun refresh(switchCity: Boolean = false) {
+        autoLocationRetryJob?.cancel()
+        autoLocationRetryJob = null
         viewModelScope.launch {
             edit { it.copy(isRefreshing = true, isLocating = true, locationIssue = null) }
 
@@ -451,6 +523,7 @@ class BusHomeViewModel(
             val keepCity = !switchCity && settings.hasSavedCity.value
 
             val gpsLocation = locationRepository.bestFix(forceFresh = true)
+            if (gpsLocation != null) autoLocationRetryCount = 0
 
             val nearbyJob = launch {
                 var resolveJob: Deferred<TransitCity?>? = null
@@ -574,7 +647,41 @@ class BusHomeViewModel(
             favJob.join()
             nearbyJob.join()
             edit { it.copy(isRefreshing = false, isLocating = false, isLoadingNearby = false) }
-            lastRealtimeRefreshAtMs = elapsedRealtimeMillis()
+            val now = elapsedRealtimeMillis()
+            lastRealtimeRefreshAtMs = now
+            lastLocationAttemptAtMs = now
+            syncAutoLocationRetry()
+        }
+    }
+
+    /**
+     * 定位没取到时，首页在前台就隔一会儿自动再试几次（3s / 6s / 12s），
+     * 避免刚重新打开定位服务、系统首定位慢于 4.5 秒窗口时页面一直停在失败提示上。
+     * 取得定位、切到后台或「自动刷新定位」关闭时不再重试。
+     */
+    private fun syncAutoLocationRetry() {
+        val state = _uiState.value
+        if (state.isRefreshing || state.isLocating) return
+        if (state.locationIssue != LocationIssue.Unavailable ||
+            !lifecyclePollingActive ||
+            !settings.autoRefreshLocation.value ||
+            autoLocationRetryCount >= MAX_AUTO_LOCATION_RETRIES
+        ) {
+            autoLocationRetryJob?.cancel()
+            autoLocationRetryJob = null
+            return
+        }
+        autoLocationRetryJob?.cancel()
+        val delayMs = AUTO_LOCATION_RETRY_BASE_DELAY_MS * (1L shl autoLocationRetryCount)
+        autoLocationRetryJob = viewModelScope.launch {
+            delay(delayMs)
+            val current = _uiState.value
+            if (current.locationIssue != LocationIssue.Unavailable) return@launch
+            if (!lifecyclePollingActive || !settings.autoRefreshLocation.value) return@launch
+            if (current.isLocating || current.isRefreshing) return@launch
+            autoLocationRetryJob = null
+            autoLocationRetryCount++
+            refresh()
         }
     }
 
@@ -600,6 +707,19 @@ class BusHomeViewModel(
     fun setPollingActive(active: Boolean) {
         lifecyclePollingActive = active
         applyPollingState()
+        if (!active) {
+            autoLocationRetryJob?.cancel()
+            autoLocationRetryJob = null
+            autoLocationRetryCount = 0
+            return
+        }
+        if (pendingRelocateOnForeground && !_uiState.value.isLocating && !_uiState.value.isRefreshing) {
+            pendingRelocateOnForeground = false
+            autoLocationRetryCount = 0
+            refresh()
+        } else {
+            syncAutoLocationRetry()
+        }
     }
 
     /** 首页 entry 是否在前台（[setPollingActive] 记下来的），和「自动刷新定位」一起决定轮不轮询 */
@@ -611,7 +731,9 @@ class BusHomeViewModel(
      * 关掉后只保留下拉刷新和手动定位，不再定时向第三方发坐标（issue #71）。
      */
     private fun applyPollingState() {
-        val active = lifecyclePollingActive && settings.autoRefreshLocation.value
+        val active = lifecyclePollingActive &&
+            settings.autoRefreshLocation.value &&
+            !_uiState.value.isCityPickerOpen
         val resuming = active && !pollingCoordinator.isPollingActive
         pollingCoordinator.setActive(active)
         if (!active) {
@@ -653,7 +775,13 @@ class BusHomeViewModel(
             if (isOpen) provinceToProbe = defaultProvince
             it.copy(isCityPickerOpen = isOpen, citySearchQuery = "", selectedProvince = defaultProvince)
         }
-        provinceToProbe?.let(::probeUnreachableCities)
+        if (isOpen) {
+            // 错开 Sheet 入场弹簧动画（~380ms），避免探测回写触发动画中途重组掉帧
+            provinceToProbe?.let { probeUnreachableCities(it, delayMs = 450L) }
+        } else {
+            probeCitiesJob?.cancel()
+        }
+        applyPollingState()
     }
 
     /**
@@ -696,7 +824,7 @@ class BusHomeViewModel(
 
     /** 线路名开头的「1路」「10路」取出数字用于排序；没编号的排到最后 */
     private fun routeNumberOrderOf(lineName: String): Int {
-        val match = Regex("^(\\d+)路").find(lineName.trim()) ?: return Int.MAX_VALUE
+        val match = ROUTE_NUMBER_REGEX.find(lineName.trim()) ?: return Int.MAX_VALUE
         return match.groupValues[1].toIntOrNull() ?: Int.MAX_VALUE
     }
 
@@ -704,14 +832,15 @@ class BusHomeViewModel(
     private var probeCitiesJob: Job? = null
 
     /** 探测当前省里哪些掌上出行城市连不上（结果只用于在选择器里标「离线」） */
-    private fun probeUnreachableCities(province: String) {
+    private fun probeUnreachableCities(province: String, delayMs: Long = 0L) {
         probeCitiesJob?.cancel()
         probeCitiesJob = viewModelScope.launch {
-            val cities = _uiState.value.cities.filter {
-                it.province.ifBlank { ProvinceCityCatalog.inferProvince(it.cityName) } == province
-            }
+            if (delayMs > 0L) delay(delayMs)
+            val cities = CityPickerIndexCache.getOrBuild(_uiState.value.cities).provinceMap[province].orEmpty()
             val offline = realtime.unreachableCities(cities)
-            edit { it.copy(unreachableCityNames = offline) }
+            if (offline != _uiState.value.unreachableCityNames) {
+                edit { it.copy(unreachableCityNames = offline) }
+            }
         }
     }
 
@@ -721,7 +850,7 @@ class BusHomeViewModel(
 
     fun selectProvince(province: String) {
         edit { it.copy(selectedProvince = province) }
-        probeUnreachableCities(province)
+        probeUnreachableCities(province, delayMs = 250L)
     }
 
     fun selectCity(city: TransitCity) {
@@ -751,6 +880,7 @@ class BusHomeViewModel(
                     currentLng = coords.second
                 )
             }
+            applyPollingState()
             settings.selectCity(city)
             // 显式按新城市重拉「本城全部线路」：selectedCity 收集器会因 currentCity 已先行更新而跳过，
             // 数据源没变时引擎收集器也不触发，不主动拉就会一直显示上一个城市的线路
@@ -854,7 +984,18 @@ class BusHomeViewModel(
 
         const val NEARBY_FAILED = "附近站没刷出来，下拉再试一次"
 
+        /** 「这一轮没取到定位」时在前台自动重试的基础间隔：第 1/2/3 次分别等 3s / 6s / 12s */
+        const val AUTO_LOCATION_RETRY_BASE_DELAY_MS = 3_000L
+
+        /** 自动重试定位的最大次数（之后留给用户手动点「重新定位」） */
+        const val MAX_AUTO_LOCATION_RETRIES = 3
+
+        /** 「这一轮没取到定位」时，回到前台再次重试的最小间隔，避免每次从别的页面返回都空转定位窗口 */
+        const val UNAVAILABLE_RETRY_COOLDOWN_MS = 10_000L
+
         /** 长辈首页没有下拉刷新：附近站空着时下面有「重新定位」按钮（第 32 步遗留） */
         const val NEARBY_FAILED_ELDER = "附近站没刷出来，点下面的「重新定位」再试一次"
+
+        private val ROUTE_NUMBER_REGEX = Regex("^(\\d+)路")
     }
 }

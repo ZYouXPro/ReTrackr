@@ -4,7 +4,7 @@ import com.trackr.core.model.LineOperatingState
 import com.trackr.core.model.LiveBus
 import com.trackr.core.model.TrackingSessionState
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -449,7 +449,7 @@ class ArrivalTextTest {
     fun localTimeOf_usesGivenZone() {
         // 2026-10-31T23:40:00Z = 上海 2026-11-01 07:40
         val millis = 1_793_490_000_000L
-        assertEquals(LocalTime(7, 40), ArrivalText.localTimeOf(millis, TimeZone.of("Asia/Shanghai")))
+        assertEquals(LocalTime(7, 40), ArrivalText.localTimeOf(millis, TimeZoneContext.System.get("Asia/Shanghai")))
     }
 
     // ---- arrivalRank（issue #56：站上几条线按到站先后排）----

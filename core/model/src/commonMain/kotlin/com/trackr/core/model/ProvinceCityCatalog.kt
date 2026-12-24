@@ -369,6 +369,8 @@ object ProvinceCityCatalog {
         return s.trim()
     }
 
+    private val MUNICIPALITIES = setOf("北京", "上海", "天津", "重庆")
+
     /**
      * 根据城市名与可选的 6 位行政区划码推断所属省份或直辖市
      */
@@ -379,7 +381,7 @@ object ProvinceCityCatalog {
         if (clean.isBlank()) return "其他"
 
         // 1. 直辖市检查
-        if (clean in listOf("北京", "上海", "天津", "重庆")) {
+        if (clean in MUNICIPALITIES) {
             return "直辖市"
         }
 

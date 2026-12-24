@@ -66,6 +66,8 @@ class DefaultRealtimeRepository(
     private val coordinator: TransitProviderCoordinator,
     private val settings: SettingsRepository,
     private val favoritesRepository: FavoritesRepository,
+    // 保留构造参数兼容既有调用方；联想搜索不再自动写入搜索历史，统一由 UI 在提交 / 点击结果 / 点击历史词时记录。
+    @Suppress("unused")
     private val searchHistory: SearchHistoryRepository,
     /** 站点详情 / 搜索没传用户坐标时用的最近定位（WGS-84） */
     private val userLocation: () -> Pair<Double, Double>?,
@@ -267,17 +269,13 @@ class DefaultRealtimeRepository(
         userLng: Double?
     ): Result<TransitSearchResult> = runCatching {
         val location = userLocation()
-        val result = coordinator.search(
+        coordinator.search(
             city = city,
             keyword = keyword,
             mode = settings.engineModeFor(city),
             userLat = userLat ?: location?.first,
             userLng = userLng ?: location?.second
         )
-        if (result.lines.isNotEmpty() || result.stops.isNotEmpty()) {
-            searchHistory.addSearchHistory(keyword)
-        }
-        result
     }
 
     override suspend fun getLineDetail(

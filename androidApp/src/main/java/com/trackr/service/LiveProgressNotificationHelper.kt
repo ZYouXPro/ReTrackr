@@ -246,14 +246,14 @@ class LiveProgressNotifier(
         // 4. 站点标点：仅取区间内部站点，且受系统 4 个标点上限约束
         val points = buildStationPoints(span, currentProgress, accent.trackColor, accent.primary)
 
-        // 跟踪图保持原来的小图标（流体云进度条上的那个标记）
+        // 进度线段上的跟踪图标与实时通知 App 图标统一用公交页图标
         val progressStyle = NotificationCompat.ProgressStyle()
             .setStyledByProgress(true)
             .setProgress(currentProgress)
             .setProgressSegments(segments)
             .setProgressPoints(points)
             .setProgressTrackerIcon(
-                IconCompat.createWithResource(context, R.drawable.ic_stat_trackr)
+                IconCompat.createWithResource(context, R.drawable.ic_stat_bus)
             )
 
         // 5~6. 胶囊短文本与标题 / 正文 / 展开文本（按阶段）
@@ -270,8 +270,8 @@ class LiveProgressNotifier(
         val isLiveEnabled = liveNotificationEnabledProvider()
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID_LIVE_PROGRESS)
-            // 实时通知（流体云）的 App 图标直接用桌面启动图标原图，不做黑白剪影；左侧不放额外大图
-            .setSmallIcon(R.mipmap.ic_launcher)
+            // 实时通知（流体云）的 App 图标用 App 公交页的图标（与底栏「公交」页签同款），不做黑白剪影
+            .setSmallIcon(R.drawable.ic_stat_bus)
             // 给系统一个明确的强调色，别让它自己挑（issue #31：不指定时锁屏卡片会出现浅底浅字，
             // 几乎看不见）。颜色跟随当前主题色，深色主题用深一档的容器色保证前景可读。
             .setColor(accent.accentBg)
@@ -348,7 +348,7 @@ class LiveProgressNotifier(
     /** 锁屏开关关掉时锁屏上看到的版本：不带线路、站名和按钮，但点了要能打开 App（不然锁屏上这条是死链） */
     private fun buildLockScreenPublicVersion(context: Context): Notification =
         NotificationCompat.Builder(context, CHANNEL_ID_LIVE_PROGRESS)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_bus)
             .setContentTitle(LOCK_SCREEN_PUBLIC_TITLE)
             .setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)

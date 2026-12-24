@@ -1,6 +1,6 @@
 package com.trackr.core.designsystem.component
 
-import androidx.compose.material3.Switch
+import com.trackr.core.designsystem.coui.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -32,7 +32,10 @@ fun rememberToggleHaptic(): (Boolean) -> Unit {
     }
 }
 
-/** 带触感反馈的原生 M3 Switch（滑块不带图标），给提醒列表 / 弹窗等沿用原生样式的地方用 */
+/**
+ * 带 302 触感反馈的 COUI 开关，给提醒列表 / 弹窗等地方沿用。
+ * 触感由 [Switch] 兼容层统一处理（内部包 [rememberToggleHaptic]），这里不再重复触发。
+ */
 @Composable
 fun HapticSwitch(
     checked: Boolean,
@@ -40,15 +43,9 @@ fun HapticSwitch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val toggleHaptic = rememberToggleHaptic()
     Switch(
         checked = checked,
-        onCheckedChange = onCheckedChange?.let { change ->
-            { next ->
-                toggleHaptic(next)
-                change(next)
-            }
-        },
+        onCheckedChange = onCheckedChange,
         modifier = modifier,
         enabled = enabled,
     )

@@ -58,6 +58,7 @@ class SharedPrefsTransitStore(private val prefs: SharedPreferences) : TransitLoc
             aggregatedPriority = prefs.getString(KEY_AGGREGATED_PRIORITY, null)
         ),
         transitCodeProvider = prefs.getString(KEY_TRANSIT_CODE_PROVIDER, null),
+        showBottomSearchButton = if (prefs.contains(KEY_SHOW_BOTTOM_SEARCH_BUTTON)) prefs.getBoolean(KEY_SHOW_BOTTOM_SEARCH_BUTTON, true) else null,
         showTransitCodeButton = if (prefs.contains(KEY_SHOW_TRANSIT_CODE_BUTTON)) prefs.getBoolean(KEY_SHOW_TRANSIT_CODE_BUTTON, true) else null,
         autoStopAfterBoarding = if (prefs.contains(KEY_AUTO_STOP_AFTER_BOARDING)) prefs.getBoolean(KEY_AUTO_STOP_AFTER_BOARDING, true) else null,
         voiceAlerts = if (prefs.contains(KEY_VOICE_ALERTS)) prefs.getBoolean(KEY_VOICE_ALERTS, false) else null,
@@ -72,6 +73,7 @@ class SharedPrefsTransitStore(private val prefs: SharedPreferences) : TransitLoc
         alertThresholdStops = if (prefs.contains(KEY_ALERT_THRESHOLD_STOPS)) prefs.getInt(KEY_ALERT_THRESHOLD_STOPS, 2) else null,
         uiMode = prefs.getString(KEY_UI_MODE, null),
         railMode = prefs.getString(KEY_RAIL_MODE, null),
+        nativePredictiveBack = if (prefs.contains(KEY_NATIVE_PREDICTIVE_BACK)) prefs.getBoolean(KEY_NATIVE_PREDICTIVE_BACK, true) else null,
         themeMode = prefs.getString(KEY_THEME_MODE, null),
         themeColorsJson = prefs.getString(KEY_THEME_COLORS, null),
         fontScalePromptDismissed = if (prefs.contains(KEY_FONT_SCALE_PROMPT_DISMISSED)) prefs.getBoolean(KEY_FONT_SCALE_PROMPT_DISMISSED, false) else null,
@@ -92,6 +94,10 @@ class SharedPrefsTransitStore(private val prefs: SharedPreferences) : TransitLoc
 
     override suspend fun saveNearbyStopsCount(count: Int) {
         prefs.edit().putInt(KEY_NEARBY_STOPS_COUNT, count).apply()
+    }
+
+    override suspend fun saveShowBottomSearchButton(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_SHOW_BOTTOM_SEARCH_BUTTON, enabled).apply()
     }
 
     override suspend fun saveShowTransitCodeButton(enabled: Boolean) {
@@ -147,6 +153,10 @@ class SharedPrefsTransitStore(private val prefs: SharedPreferences) : TransitLoc
         prefs.edit().putString(KEY_RAIL_MODE, name).apply()
     }
 
+    override suspend fun saveNativePredictiveBack(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_NATIVE_PREDICTIVE_BACK, enabled).apply()
+    }
+
     override suspend fun saveThemeColors(json: String) {
         prefs.edit().putString(KEY_THEME_COLORS, json).apply()
     }
@@ -179,6 +189,7 @@ class SharedPrefsTransitStore(private val prefs: SharedPreferences) : TransitLoc
         private const val KEY_ENGINE_MODE = "engine_mode"
         private const val KEY_AGGREGATED_PRIORITY = "aggregated_source_priority"
         private const val KEY_TRANSIT_CODE_PROVIDER = "preferred_transit_code_provider"
+        private const val KEY_SHOW_BOTTOM_SEARCH_BUTTON = "show_bottom_search_button"
         private const val KEY_SHOW_TRANSIT_CODE_BUTTON = "show_transit_code_button"
         private const val KEY_AUTO_STOP_AFTER_BOARDING = "auto_stop_after_boarding"
         private const val KEY_VOICE_ALERTS = "voice_alerts"
@@ -193,6 +204,7 @@ class SharedPrefsTransitStore(private val prefs: SharedPreferences) : TransitLoc
         private const val KEY_ALERT_THRESHOLD_STOPS = "alert_threshold_stops"
         private const val KEY_UI_MODE = "ui_mode"
         private const val KEY_RAIL_MODE = "rail_mode"
+        private const val KEY_NATIVE_PREDICTIVE_BACK = "native_predictive_back"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_THEME_COLORS = "theme_colors"
         private const val KEY_FONT_SCALE_PROMPT_DISMISSED = "font_scale_prompt_dismissed"

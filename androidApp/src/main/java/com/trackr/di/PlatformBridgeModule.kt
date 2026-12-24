@@ -34,6 +34,7 @@ import com.trackr.service.vendor.XiaomiFocusAdapter
 import com.trackr.ui.platform.LiveUpdateAccess
 import com.trackr.ui.platform.LiveUpdateSettings
 import com.trackr.ui.platform.LiveUpdateStatus
+import com.trackr.ui.platform.NativePredictiveBackAccess
 import com.trackr.ui.platform.NotificationHealth
 import com.trackr.ui.platform.NotificationHealthAccess
 import com.trackr.util.SignatureUtils
@@ -64,6 +65,8 @@ val platformBridgeModule: Module = module {
     single<LiveUpdateAccess> { AndroidLiveUpdateAccess(androidContext(), get()) }
     // 「我的」页的通知可靠性体检：通知权限 / 到站强提醒渠道 / 追踪进度渠道
     single<NotificationHealthAccess> { AndroidNotificationHealthAccess(androidContext()) }
+    // 「设置 → 显示」预测性返回动画开关的系统版本门控（Android 14+ 支持）
+    single<NativePredictiveBackAccess> { AndroidNativePredictiveBackAccess }
     single<UserLocationStore> { TransitUserLocationStore(get()) }
     // 判上车的判定记录（issue #49）：追踪服务写、「我的」页导出
     single<BoardingTraceLog> { AndroidBoardingTraceLog(androidContext(), get(AppScopeQualifier)) }
@@ -124,6 +127,12 @@ class AndroidAppSigningInfo(context: Context) : AppSigningInfo {
     override val appId: String get() = SignatureUtils.getPackageName(appContext)
 
     override fun certificateSha1(): String = SignatureUtils.getSigningCertificateSha1(appContext)
+}
+
+/** Android 14+ 才支持跨 Activity 的系统原生预测性返回手势转场。 */
+object AndroidNativePredictiveBackAccess : NativePredictiveBackAccess {
+    override val isSupported: Boolean
+        get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
 }
 
 /** 实时活动的设备判断与设置跳转：转调三个厂商适配对象 */
@@ -216,6 +225,9 @@ class AndroidNotificationHealthAccess(context: Context) : NotificationHealthAcce
         val opened = runCatching { appContext.startActivity(intent) }.isSuccess
         if (!opened) LiveUpdatePromotion.openAppNotificationSettings(appContext)
     }
+
+    override fun openAppNotificationSettings(): Boolean =
+        LiveUpdatePromotion.openAppNotificationSettings(appContext)
 }
 
 /** 首页定位写入的最近坐标：仍存在 [ITransitRepository] 里，这里只是把那两个成员露给功能模块 */

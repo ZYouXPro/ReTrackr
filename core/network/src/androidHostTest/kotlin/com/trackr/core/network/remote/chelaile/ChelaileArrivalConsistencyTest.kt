@@ -101,7 +101,7 @@ class ChelaileArrivalConsistencyTest {
         // 但对「选中的 5 号站」来说，这辆车还有 3 站——主卡不能写成「到站了」
         val selectedState = ArrivalText.stateFor(5, detail.buses)
         assertTrue(selectedState is ArrivalState.OnTheWay, "实际是 $selectedState")
-        assertEquals(3, (selectedState as ArrivalState.OnTheWay).stopsAway)
+        assertEquals(3, selectedState.stopsAway)
     }
 
     @Test
@@ -261,6 +261,6 @@ class ChelaileArrivalConsistencyTest {
         // 还剩 0 站、但还有 1 分钟：照实写「1 分钟 · 下一站就到」，不能写成「到站了」
         val state = ArrivalText.stateForBus(2, bus)
         assertTrue(state is ArrivalState.OnTheWay, "实际是 $state")
-        assertEquals(0, (state as ArrivalState.OnTheWay).stopsAway)
+        assertEquals(0, state.stopsAway)
     }
 }

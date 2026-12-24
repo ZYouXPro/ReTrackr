@@ -173,6 +173,10 @@ internal fun rowsOf(
     val rows = stop?.lines.orEmpty().map { status ->
         val inService = isInService(status)
         val line = status.line
+        val nearestBus = status.approachingBuses
+            .filter { it.order <= status.targetOrder }
+            .maxByOrNull { it.order }
+            ?: status.approachingBuses.firstOrNull()
         StopLineRowUi(
             key = rowKeyOf(status),
             lineId = line.lineId,
@@ -184,7 +188,10 @@ internal fun rowsOf(
             selectable = line.lineId.isNotBlank() && status.targetOrder > 0,
             targetOrder = status.targetOrder,
             stopId = stop?.stopId.orEmpty(),
-            source = line.source
+            source = line.source,
+            crowdLevel = nearestBus?.crowdLevel ?: com.trackr.core.model.BusCrowdLevel.UNKNOWN,
+            vehicleTags = nearestBus?.vehicleTags.orEmpty(),
+            lineTags = com.trackr.ui.components.common.lineDisplayTagsOf(line)
         ) to (inService to if (sortByArrival) ArrivalText.arrivalRank(status.targetOrder, status.approachingBuses, status.statusText) else 0)
     }
     val base = compareBy<Pair<StopLineRowUi, Pair<Boolean, Int>>> { !it.second.first }

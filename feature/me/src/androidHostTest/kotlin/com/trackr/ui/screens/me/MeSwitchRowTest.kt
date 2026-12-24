@@ -1,6 +1,6 @@
 package com.trackr.ui.screens.me
 
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.trackr.core.designsystem.theme.TrackrTheme
@@ -39,5 +39,36 @@ class MeSwitchRowTest {
         composeTestRule.onNodeWithText("长辈版").performClick()
 
         assertEquals(listOf<MeEvent>(MeEvent.SetElderMode(true)), events)
+    }
+
+    @Test
+    fun nativePredictiveBackRow_hiddenWhenUnsupported() {
+        composeTestRule.setContent {
+            TrackrTheme {
+                MeScreen(
+                    state = MeUiState(nativePredictiveBackSupported = false),
+                    onEvent = {}
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("预测性返回动画").assertDoesNotExist()
+    }
+
+    @Test
+    fun nativePredictiveBackRow_togglesWhenSupported() {
+        val events = mutableListOf<MeEvent>()
+        composeTestRule.setContent {
+            TrackrTheme {
+                MeScreen(
+                    state = MeUiState(nativePredictiveBackSupported = true, nativePredictiveBack = true),
+                    onEvent = { events += it }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("预测性返回动画").performClick()
+
+        assertEquals(listOf<MeEvent>(MeEvent.SetNativePredictiveBack(false)), events)
     }
 }

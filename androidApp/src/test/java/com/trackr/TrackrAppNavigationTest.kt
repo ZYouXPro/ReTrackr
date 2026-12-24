@@ -13,7 +13,8 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -28,6 +29,7 @@ import com.trackr.core.model.WatchLine
 import org.koin.core.context.GlobalContext
 import com.trackr.core.model.DataSourceType
 import com.trackr.core.model.TransitCity
+import com.trackr.core.model.UserFix
 import com.trackr.core.navigation.ScreenKey
 import com.trackr.core.navigation.deeplink.DeepLink
 import com.trackr.core.navigation.deeplink.DeepLinkParser
@@ -105,7 +107,10 @@ class TrackrAppNavigationTest {
                         favorites = FakeFavoritesRepository(initialFavorites = listOf(SAMPLE_FAVORITE)),
                         realtime = realtime,
                         userLocationStore = FakeUserLocationStore(),
-                        locationRepository = FakeLocationRepository(),
+                        // 给一个现成定位：定位失败时首页会自动重试，不属于这里要验证的轮询补刷逻辑
+                        locationRepository = FakeLocationRepository(
+                            bestFixResult = UserFix(lat = 31.23, lng = 121.47, accuracyMeters = 10f, elapsedMillis = now)
+                        ),
                         trackingController = get(),
                         trackingRepository = get(),
                         transitCodeLauncher = get(),
@@ -179,7 +184,9 @@ class TrackrAppNavigationTest {
     @After
     fun tearDown() {
         if (::homeViewModel.isInitialized) homeViewModel.pausePolling()
-        runCatching { GlobalContext.get().get<TrackingRepository>().stop() }
+        try {
+            GlobalContext.get().get<TrackingRepository>().stop()
+        } catch (_: Throwable) {}
     }
 
     /** 点底栏页签（第 25 步页签文字改成 公交 / 路线 / 设置；「设置」页标题也叫「设置」，所以只认带 Selected 语义的页签） */
@@ -457,7 +464,44 @@ class TrackrAppNavigationTest {
         openSearch()
 
         searchField().assert(hasText("49").not())
-        composeTestRule.onNodeWithText("上海 公交线路或车站").assertExists()
+        composeTestRule.onNodeWithText("搜索 上海 公交线路或车站").assertExists()
+    }
+
+    @Test
+    fun homeBottomBarLeftSearchAction_opensInlineSearch_andHidesOnOtherTabs() {
+        launch()
+        // 首页根页底栏左侧显示无色搜索融球，点击直接展开顶栏内联搜索并暂停首页轮询
+        composeTestRule.onNodeWithContentDescription("搜索").assertExists()
+        composeTestRule.onNodeWithContentDescription("搜索").performClick()
+        composeTestRule.waitForIdle()
+
+        assertFalse("点击底栏左侧搜索融球展开搜索后首页应停轮询", homeViewModel.isPollingActive)
+        searchField().assertExists()
+        composeTestRule.onNodeWithContentDescription("搜索").assertDoesNotExist()
+
+        // 按返回退出搜索：恢复首页轮询，左侧搜索融球重新出现
+        pressBack()
+        assertTrue("退出搜索回到首页恢复轮询", homeViewModel.isPollingActive)
+        composeTestRule.onNodeWithContentDescription("搜索").assertExists()
+
+        // 切到其他顶层页签（设置）后，首页左侧搜索融球收起不可见
+        clickTab("设置")
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription("搜索").assertDoesNotExist()
+    }
+
+    @Test
+    fun homeBottomBarLeftSearchAction_respectsSettingToggle() {
+        launch()
+        composeTestRule.onNodeWithContentDescription("搜索").assertExists()
+
+        settings.setShowBottomSearchButton(false)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription("搜索").assertDoesNotExist()
+
+        settings.setShowBottomSearchButton(true)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription("搜索").assertExists()
     }
 
     private companion object {

@@ -9,15 +9,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.ime
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -41,17 +39,26 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.ui.NavDisplay
+import androidx.compose.foundation.background
+import com.itos.coui.icons.CouiIcons
+import com.itos.coui.menu.ProvideCouiMenuBackdrop
+import com.itos.coui.navigation3.CouiBackPreset
+import com.itos.coui.navigation3.PredictiveBackNavDisplay
+import com.itos.coui.theme.CouiTheme
+import com.trackr.core.designsystem.coui.AlertDialog
+import com.trackr.core.designsystem.coui.Scaffold
+import com.trackr.core.designsystem.coui.TextButton
 import com.trackr.core.data.repository.AmapKeyRepository
 import com.trackr.core.designsystem.theme.TrackrTheme
 import com.trackr.core.model.UiMode
 import com.trackr.core.navigation.Navigator
+import com.trackr.core.navigation.OverlayKey
 import com.trackr.core.navigation.ScreenKey
-import com.trackr.core.navigation.TrackrTransitions
+import com.trackr.core.navigation.TopLevel
+import com.trackr.core.navigation.TrackrNavigator
 import com.trackr.core.navigation.deeplink.DeepLink
 import com.trackr.core.navigation.scene.BottomSheetSceneStrategy
 import com.trackr.core.navigation.rememberNavigationState
-import com.trackr.feature.bus.busEntries
 import com.trackr.feature.favorites.favoritesEntries
 import com.trackr.feature.line.lineEntries
 import com.trackr.feature.me.meEntries
@@ -63,10 +70,16 @@ import com.trackr.ui.navigation.rememberVisibleTabs
 import com.trackr.ui.bottombar.LocalBottomBarCollapseOffset
 import com.trackr.ui.bottombar.LocalBottomBarRevealer
 import com.trackr.ui.bottombar.LocalBottomBarHeight
+import com.trackr.ui.components.LocalRemindersAddRequest
+import com.trackr.ui.icons.TrackrIcons
 import com.trackr.app.navigation.AppTabBar
+import com.trackr.app.navigation.AppTabBarAction
+import com.trackr.feature.bus.home.BusHomeEvent
 import com.trackr.feature.bus.home.BusHomeViewModel
 import com.trackr.ui.screens.routedetail.RouteDetailViewModel
 import com.trackr.ui.screens.routeplan.RoutePlanViewModel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -82,49 +95,65 @@ import org.koin.compose.viewmodel.koinViewModel
 fun TrackrRoot(
     deepLink: DeepLink? = null,
     onDeepLinkConsumed: () -> Unit = {},
-    onAmapPrivacyAccepted: () -> Unit = {}
+    onAmapPrivacyAccepted: () -> Unit = {},
+    onOpenSecondaryPage: ((ScreenKey) -> Unit)? = null,
 ) {
     // 界面模式在 NavDisplay 之上读（§8.2）：决定主题和导航结构（标准版 / 长辈版，§8.4）
     val shellViewModel = koinViewModel<AppShellViewModel>()
     val shell by shellViewModel.shell.collectAsStateWithLifecycle()
+    val effectiveOpenSecondaryPage: ((ScreenKey) -> Unit)? =
+        if (shell.nativePredictiveBack) onOpenSecondaryPage else null
+
     TrackrTheme(uiMode = shell.uiMode, themeMode = shell.themeMode, themeColors = shell.themeColors) {
-        Surface(modifier = Modifier.fillMaxSize()) {
-            // 原来在 NavDisplay 外取、跨页共享的 ViewModel（首页、搜索、规划 / 收藏）仍挂在这一层
-            val appViewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current) {
-                "TrackrRoot 要放在有 ViewModelStoreOwner 的地方（如 Activity）"
-            }
-            CompositionLocalProvider(LocalAppViewModelStoreOwner provides appViewModelStoreOwner) {
-                // Android：地图会话（切页签不销毁地图）
-                val amapKeys = koinInject<AmapKeyRepository>()
-                val privacyConsent by amapKeys.privacyConsent.collectAsStateWithLifecycle()
-                // 长辈版没有地图规划，不建地图会话
-                PlatformHost(enabled = privacyConsent == true && shell.uiMode == UiMode.Standard) {
-                    // 标准版 3 个页签各一条栈；长辈版一条栈、没有底栏（§8.4）。切换模式时新模式从首页开始（Q9）
-                    UiModeNavHost(
-                        uiMode = shell.uiMode,
-                        standard = {
-                            TrackrNavApp(
-                                deepLink = deepLink,
-                                onDeepLinkConsumed = onDeepLinkConsumed,
-                                onAmapPrivacyAccepted = onAmapPrivacyAccepted
-                            )
-                        },
-                        elder = {
-                            ElderNavApp(
-                                deepLink = deepLink,
-                                onDeepLinkConsumed = onDeepLinkConsumed
-                            )
-                        }
-                    )
+        // TrackrTheme 内部已提供 ProvideCouiTopAppBarBlur(useComposeBlur = true)，此处不再重复嵌套；
+        // 对齐 COUI-Kit DemoHostActivity：isolateContent = false 避免日常滑动时整窗强制离屏渲染；
+        // 弹窗 / 菜单 / 面板打开时由 CouiBackdrop.RetainWhileComposed() 自动恢复离屏采样，显示效果完全一致。
+        ProvideCouiMenuBackdrop(isolateContent = false) { windowSource ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(CouiTheme.colorScheme.background)
+                    .then(windowSource)
+            ) {
+                // 原来在 NavDisplay 外取、跨页共享的 ViewModel（首页、搜索、规划 / 收藏）仍挂在这一层
+                val appViewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current) {
+                    "TrackrRoot 要放在有 ViewModelStoreOwner 的地方（如 Activity）"
                 }
-                // 申请定位与通知权限（Android：首次打开时弹说明再申请）。
-                // 说明对话框和系统权限弹窗都关掉后，系统字体 ≥ 1.3 倍时再提示一次「试试长辈版」，两个对话框不叠在一起
-                PermissionOnboarding {
-                    FontScalePrompt(
-                        dismissed = shell.fontScalePromptDismissed,
-                        onEnableElder = shellViewModel::enableElderFromPrompt,
-                        onDismiss = shellViewModel::dismissFontScalePrompt
-                    )
+                CompositionLocalProvider(LocalAppViewModelStoreOwner provides appViewModelStoreOwner) {
+                    // Android：地图会话（切页签不销毁地图）
+                    val amapKeys = koinInject<AmapKeyRepository>()
+                    val privacyConsent by amapKeys.privacyConsent.collectAsStateWithLifecycle()
+                    // 长辈版没有地图规划，不建地图会话
+                    PlatformHost(enabled = privacyConsent == true && shell.uiMode == UiMode.Standard) {
+                        // 标准版 3 个页签各一条栈；长辈版一条栈、没有底栏（§8.4）。切换模式时新模式从首页开始（Q9）
+                        UiModeNavHost(
+                            uiMode = shell.uiMode,
+                            standard = {
+                                TrackrNavApp(
+                                    deepLink = deepLink,
+                                    onDeepLinkConsumed = onDeepLinkConsumed,
+                                    onAmapPrivacyAccepted = onAmapPrivacyAccepted,
+                                    onOpenSecondaryPage = effectiveOpenSecondaryPage,
+                                )
+                            },
+                            elder = {
+                                ElderNavApp(
+                                    deepLink = deepLink,
+                                    onDeepLinkConsumed = onDeepLinkConsumed,
+                                    onOpenSecondaryPage = effectiveOpenSecondaryPage,
+                                )
+                            }
+                        )
+                    }
+                    // 申请定位与通知权限（Android：首次打开时弹说明再申请）。
+                    // 说明对话框和系统权限弹窗都关掉后，系统字体 ≥ 1.3 倍时再提示一次「试试长辈版」，两个对话框不叠在一起
+                    PermissionOnboarding {
+                        FontScalePrompt(
+                            dismissed = shell.fontScalePromptDismissed,
+                            onEnableElder = shellViewModel::enableElderFromPrompt,
+                            onDismiss = shellViewModel::dismissFontScalePrompt
+                        )
+                    }
                 }
             }
         }
@@ -135,7 +164,8 @@ fun TrackrRoot(
 private fun TrackrNavApp(
     deepLink: DeepLink?,
     onDeepLinkConsumed: () -> Unit,
-    onAmapPrivacyAccepted: () -> Unit
+    onAmapPrivacyAccepted: () -> Unit,
+    onOpenSecondaryPage: ((ScreenKey) -> Unit)? = null,
 ) {
     // 3 个页签各一条返回栈 + 当前页签，跨进程重建恢复（:core:navigation，重构计划 §3.3）
     val navigationState = rememberNavigationState()
@@ -160,6 +190,9 @@ private fun TrackrNavApp(
     val privacyConsent by amapKeys.privacyConsent.collectAsStateWithLifecycle()
     var showAmapPrivacyDialog by rememberSaveable { mutableStateOf(false) }
 
+    // 标准版首页顶栏内联搜索是否展开（长辈版仍走独立搜索页）
+    var isHomeSearching by rememberSaveable { mutableStateOf(false) }
+
     // 恢复到路线页但还没同意时回首页，并在用户主动进入路线页时再显示说明。
     LaunchedEffect(navigationState.topLevel, privacyConsent, hasMapKey) {
         if (hasMapKey && navigationState.topLevel == ScreenKey.RoutePlan && privacyConsent != true) {
@@ -178,6 +211,7 @@ private fun TrackrNavApp(
         val link = deepLink ?: return@LaunchedEffect
         when (link) {
             is DeepLink.Stack -> {
+                isHomeSearching = false
                 navigator.applyDeepLink(link)
                 // 冷启动时首帧先组合了首页，它的 entry 还没到 STARTED 就被线路页换掉，LifecycleStartEffect 不会跑 onStop，
                 // 首页 ViewModel 就一直开着默认的轮询。和上面首帧的判断一样：首页根页没显示就关掉。
@@ -254,38 +288,85 @@ private fun TrackrNavApp(
         navBarTranslationY * (navBarHeightPx - systemNavBarInsetPx).coerceAtLeast(0)
     }
 
-    // 仅在非滚动收起型底栏时才订阅 IME 高度，并用 derivedStateOf 折叠为布尔值，
-    // 避免 Android 软键盘动画期间每帧（60-120fps）触发根级全树重组。
+    // 仅在需要避让软键盘（非滚动收起型底栏，或标准版首页顶栏搜索展开时）才订阅 IME 高度，
+    // 并用 derivedStateOf 折叠为布尔值，避免软键盘动画期间每帧（60-120fps）触发根级全树重组。
+    // 参考 COUI-Kit DemoApp：首页搜索期间键盘弹出时隐藏底栏，键盘收起时原位回弹。
+    val homeSearchActive = isTopLevel && navigationState.topLevel == ScreenKey.Home && isHomeSearching
     val showTabBar = if (!isTopLevel) {
         false
-    } else if (tabBar.collapsesOnScroll) {
-        true
-    } else {
+    } else if (!tabBar.collapsesOnScroll || homeSearchActive) {
         val imeInsets = WindowInsets.ime
         val keyboardVisible by remember(density, systemNavBarInsetPx) {
             derivedStateOf { imeInsets.getBottom(density) > systemNavBarInsetPx }
         }
         !keyboardVisible
+    } else {
+        true
     }
-    val tabBarContentHeight = if (!showTabBar) 0.dp else if (navBarHeightPx == 0) {
+    // 底栏高度按实际测量值算，不跟着底栏显隐清零：各页签根页的列表底部留白（LocalBottomBarHeight）
+    // 都按这个高度预留；进子页时底栏收起隐藏，如果这时把高度改成 0，还留在转场里的根页会在同一帧
+    // 变矮一截，滚动位置被夹紧、内容整体跳动（滑到底再点子页最明显），返回后位置也对不上。
+    val tabBarContentHeight = if (navBarHeightPx == 0) {
         tabBar.initialContentHeight
     } else with(density) { (navBarHeightPx - systemNavBarInsetPx).coerceAtLeast(0).toDp() }
     val onSelectTab: (ScreenKey) -> Unit = { key ->
         if (key == ScreenKey.RoutePlan && privacyConsent != true) {
             showAmapPrivacyDialog = true
         } else {
+            if (isHomeSearching) isHomeSearching = false
             navigator.selectTab(key)
         }
     }
-    val navEntryProvider = remember(navigator) {
+
+    // 底栏右侧圆形浮动操作按钮（Demo 底栏 rightAction 同款）：
+    // 首页是「乘车码」（「设置」里可关掉），定时页是「新建定时」。
+    // 切到没有按钮的页签（路线 / 设置）时不传 null，而是保留配置只把 visible 置 false：
+    // COUI NavigationBar 才会把按钮柔和地融进底栏；切回有按钮的页签再从底栏融出。
+    // 注意：首页 uiState 的收集放在 bottomBar 的 composable lambda 里（见下），
+    // 否则首页每次轮询刷新都会让整个根布局（含 NavDisplay 和所有页面）跟着重组。
+    val remindersAddRequest = remember { mutableStateOf(false) }
+    val currentOpenSecondaryPage by rememberUpdatedState(onOpenSecondaryPage)
+    // 开启系统原生预测性返回时，非弹层的二级子页通过独立 SecondaryActivity 压栈，
+    // 由 ColorOS / Android 原生处理预测性返回手势转场；关闭或不支持时回落单 Activity NavDisplay。
+    val entryNavigator: TrackrNavigator = remember(navigator) {
+        object : TrackrNavigator {
+            override fun open(key: ScreenKey) {
+                val openSecondary = currentOpenSecondaryPage
+                if (openSecondary != null && key !is OverlayKey && !TopLevel.isTopLevel(key)) {
+                    openSecondary(key)
+                } else {
+                    navigator.open(key)
+                }
+            }
+
+            override fun popChildPage() = navigator.popChildPage()
+
+            override fun dismiss(key: ScreenKey) = navigator.dismiss(key)
+
+            override fun showInTab(tab: ScreenKey, key: ScreenKey) {
+                val openSecondary = currentOpenSecondaryPage
+                if (openSecondary != null && key !is OverlayKey && !TopLevel.isTopLevel(key)) {
+                    navigator.selectTab(tab)
+                    openSecondary(key)
+                } else {
+                    navigator.showInTab(tab, key)
+                }
+            }
+        }
+    }
+    val navEntryProvider = remember(entryNavigator) {
         entryProvider {
-            busEntries(navigator)
-            routeEntries(navigator)
-            searchEntries(navigator)
-            lineEntries(navigator)
-            stopEntries(navigator)
-            meEntries(navigator)
-            favoritesEntries(navigator)
+            standardBusHomeEntry(
+                navigator = entryNavigator,
+                isSearching = { isHomeSearching },
+                onSearchingChange = { isHomeSearching = it },
+            )
+            routeEntries(entryNavigator)
+            searchEntries(entryNavigator)
+            lineEntries(entryNavigator)
+            stopEntries(entryNavigator)
+            meEntries(entryNavigator)
+            favoritesEntries(entryNavigator)
         }
     }
 
@@ -293,17 +374,81 @@ private fun TrackrNavApp(
         LocalBottomBarCollapseOffset provides bottomBarCollapseOffset,
         LocalBottomBarHeight provides tabBarContentHeight,
         LocalBottomBarRevealer provides revealBottomBar,
+        LocalRemindersAddRequest provides remindersAddRequest,
     ) {
         Scaffold(
             modifier = Modifier.nestedScroll(nestedScrollConnection),
             contentWindowInsets = WindowInsets(0.dp),
             bottomBar = {
+                // 只订阅底栏真正依赖的两个开关布尔值，避免首页 3 秒轮询刷新把整个底栏拖着重组
+                val tabBarFlagsFlow = remember(homeViewModel) {
+                    homeViewModel.uiState
+                        .map { it.showBottomSearchButton to it.showTransitCodeButton }
+                        .distinctUntilChanged()
+                }
+                val initialFlags = remember(homeViewModel) {
+                    val v = homeViewModel.uiState.value
+                    v.showBottomSearchButton to v.showTransitCodeButton
+                }
+                val tabBarFlags by tabBarFlagsFlow.collectAsStateWithLifecycle(
+                    initialValue = initialFlags
+                )
+                val showBottomSearchButton = tabBarFlags.first
+                val showTransitCodeButton = tabBarFlags.second
+                val openHomeSearch = remember { { isHomeSearching = true } }
+                val openTransitCode = remember(homeViewModel) {
+                    { homeViewModel.onEvent(BusHomeEvent.TransitCodeClicked) }
+                }
+                val openAddReminder = remember(remindersAddRequest) {
+                    { remindersAddRequest.value = true }
+                }
+                val searchIcon = CouiIcons.Outlined.Search
+                val leftVisible = showBottomSearchButton && navigationState.topLevel == ScreenKey.Home && !isHomeSearching
+                // 底栏左侧无色透明玻璃搜索融球：由设置开关控制，仅在首页且未展开搜索时融出，切页签、展开搜索或关闭开关时柔和融入底栏
+                val leftAction = remember(searchIcon, leftVisible, openHomeSearch) {
+                    AppTabBarAction(
+                        icon = searchIcon,
+                        contentDescription = "搜索",
+                        onClick = openHomeSearch,
+                        visible = leftVisible,
+                    )
+                }
+                val rightAction: AppTabBarAction = remember(
+                    navigationState.topLevel,
+                    showTransitCodeButton,
+                    openTransitCode,
+                    openAddReminder,
+                ) {
+                    when (navigationState.topLevel) {
+                        ScreenKey.Home -> AppTabBarAction(
+                            icon = TrackrIcons.Qr,
+                            contentDescription = "乘车码",
+                            onClick = openTransitCode,
+                            visible = showTransitCodeButton,
+                        )
+                        ScreenKey.Reminders -> AppTabBarAction(
+                            icon = TrackrIcons.Plus,
+                            contentDescription = "新建定时",
+                            onClick = openAddReminder,
+                            visible = true,
+                        )
+                        // 路线 / 设置没有右侧动作：占位配置，visible=false 时 COUI 只把它收起、不绘制也不响应点击
+                        else -> AppTabBarAction(
+                            icon = TrackrIcons.Qr,
+                            contentDescription = "",
+                            onClick = {},
+                            visible = false,
+                        )
+                    }
+                }
                 val bar: @Composable () -> Unit = {
                     tabBar.Content(
                         tabs = visibleTabs,
                         selected = navigationState.topLevel,
                         onSelect = onSelectTab,
                         modifier = Modifier.onSizeChanged { navBarHeightPx = it.height },
+                        leftAction = leftAction,
+                        rightAction = rightAction,
                     )
                 }
                 if (tabBar.collapsesOnScroll) {
@@ -319,16 +464,14 @@ private fun TrackrNavApp(
                 }
             }
         ) { _ ->
-            NavDisplay(
+            PredictiveBackNavDisplay(
                 // 只显示当前页签的栈（和第 16 步之前一样）：非首页页签根页按返回交给系统，切页签走横向滑动
                 entries = navigationState.toDecoratedEntries(startUnderneath = true, entryProvider = navEntryProvider),
+                preset = CouiBackPreset.CHATGPT,
                 onBack = { navigator.back() },
                 modifier = Modifier.fillMaxSize(),
                 // 弹层型目的地（§3.7）：entry 带 BottomSheetSceneStrategy.bottomSheet() 就叠在上一页上；其余照常单页
                 sceneStrategies = remember { listOf(BottomSheetSceneStrategy<NavKey>()) },
-                transitionSpec = TrackrTransitions.push,
-                popTransitionSpec = TrackrTransitions.pop,
-                predictivePopTransitionSpec = TrackrTransitions.predictivePop
             )
         }
     }

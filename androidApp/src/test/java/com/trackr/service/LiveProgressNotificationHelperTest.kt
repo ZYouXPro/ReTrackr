@@ -426,6 +426,7 @@ class LiveProgressNotificationHelperTest {
         assertEquals(android.content.Intent.ACTION_VIEW, intent.action)
         assertTrue(intent.dataString, intent.dataString.orEmpty().startsWith("trackr://transit-code?provider="))
         assertEquals("com.trackr.MainActivity", intent.component?.className)
+        @Suppress("DEPRECATION")
         assertTrue(org.robolectric.Shadows.shadowOf(transitCode).isActivityIntent)
     }
 

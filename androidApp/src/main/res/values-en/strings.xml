@@ -7,5 +7,4 @@
     <string name="shortcut_alipay_transit_code_long">Open Alipay Transit Code</string>
     <string name="shortcut_unionpay_transit_code_short">UnionPay Code</string>
     <string name="shortcut_unionpay_transit_code_long">Open UnionPay Transit Code</string>
-    <string name="transit_code_quick_access">Transit Code</string>
 </resources>

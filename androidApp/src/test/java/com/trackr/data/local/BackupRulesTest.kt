@@ -39,7 +39,7 @@ class BackupRulesTest {
             when (parser.name) {
                 "full-backup-content", "cloud-backup", "device-transfer" -> {
                     section = parser.name
-                    result.getOrPut(section) { mutableListOf() }
+                    if (section !in result) result[section] = mutableListOf()
                 }
                 "include", "exclude" -> result.getValue(section) += Rule(
                     tag = parser.name,

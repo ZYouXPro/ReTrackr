@@ -1,8 +1,6 @@
 package com.trackr.core.designsystem.theme
 
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -18,7 +16,6 @@ import androidx.compose.ui.unit.sp
  * - 配色：黑字白底 / 白字黑底，正文对背景 ≥ 7:1；品牌蓝、go、warn 加深（深色里提亮）；
  * - 字号：eta 56sp，item 22sp，正文 20sp，最小 18sp（都用 sp，系统字体放大再叠加）；
  * - 触控：最小 64dp（LocalMinimumInteractiveComponentSize 跟着变，M3 组件自动放大点击区）；
- * - 动效：MotionScheme.standard()，少弹跳。
  */
 
 internal val ElderLightTrackrColors = TrackrColors(
@@ -144,7 +141,6 @@ internal val ElderDimens = StandardDimens.copy(
     minTouchTarget = 64.dp,
 )
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 internal object ElderTokens : ThemeTokens {
     override fun colorScheme(darkTheme: Boolean) = if (darkTheme) ElderDarkColorScheme else ElderLightColorScheme
     override fun colors(darkTheme: Boolean) = if (darkTheme) ElderDarkTrackrColors else ElderLightTrackrColors
@@ -153,5 +149,4 @@ internal object ElderTokens : ThemeTokens {
     // 圆角同级，按钮靠 64dp 触控变高
     override val shapes = StandardShapes
     override val dimens = ElderDimens
-    override val motion = MotionScheme.standard()
 }

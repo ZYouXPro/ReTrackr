@@ -7,7 +7,9 @@ import android.widget.FrameLayout
 import androidx.compose.runtime.mutableStateOf
 import com.amap.api.maps.AMap
 import com.amap.api.maps.TextureMapView
+import com.amap.api.maps.model.Marker
 import com.amap.api.maps.model.MyLocationStyle
+import com.amap.api.maps.model.Polyline
 import com.trackr.data.remote.amap.AmapSdkManager
 import com.trackr.core.domain.platform.ignoreFailure
 
@@ -58,6 +60,34 @@ class AmapMapSession(private val activity: Activity) {
     var hasCenteredOnce = false
     var centeredWithMyLocation = false
     var handledRecenterTrigger = 0
+
+    /** 按图层分别持有的覆盖物引用，独立更新、切页签回来也不残留重复标记 */
+    private val schemePolylines = mutableListOf<Polyline>()
+    private val schemeMarkers = mutableListOf<Marker>()
+    private val nearbyStopMarkers = mutableListOf<Marker>()
+
+    internal fun replaceSchemeOverlays(polylines: List<Polyline>, markers: List<Marker>) {
+        clearSchemeOverlays()
+        schemePolylines.addAll(polylines)
+        schemeMarkers.addAll(markers)
+    }
+
+    internal fun clearSchemeOverlays() {
+        schemePolylines.forEach { try { it.remove() } catch (_: Throwable) {} }
+        schemePolylines.clear()
+        schemeMarkers.forEach { try { it.remove() } catch (_: Throwable) {} }
+        schemeMarkers.clear()
+    }
+
+    internal fun replaceNearbyStopMarkers(markers: List<Marker>) {
+        clearNearbyStopMarkers()
+        nearbyStopMarkers.addAll(markers)
+    }
+
+    internal fun clearNearbyStopMarkers() {
+        nearbyStopMarkers.forEach { try { it.remove() } catch (_: Throwable) {} }
+        nearbyStopMarkers.clear()
+    }
 
     init {
         container.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
@@ -180,6 +210,9 @@ class AmapMapSession(private val activity: Activity) {
         hasCenteredOnce = false
         centeredWithMyLocation = false
         handledRecenterTrigger = 0
+        schemePolylines.clear()
+        schemeMarkers.clear()
+        nearbyStopMarkers.clear()
     }
 
     private fun applyMapType() {

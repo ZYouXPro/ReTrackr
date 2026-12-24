@@ -46,7 +46,7 @@ class LiveUpdatePromotionTest {
     }
 
     @Test
-    fun testBuildNotification_usesLauncherIconAsSmallIcon() {
+    fun testBuildNotification_usesBusTabIconAsSmallIcon() {
         val state = TrackingSessionState(
             isActive = true,
             lineName = "49路",
@@ -59,8 +59,8 @@ class LiveUpdatePromotionTest {
         )
 
         val notification = liveNotifier.buildNotification(context, state)
-        // 流体云里的小图标直接用 App 启动图标原图，不改黑白剪影
-        assertEquals(R.mipmap.ic_launcher, notification.smallIcon.resId)
+        // 流体云里的 App 图标用 App 公交页的图标（与底栏「公交」页签同款）
+        assertEquals(R.drawable.ic_stat_bus, notification.smallIcon.resId)
     }
 
     @Test

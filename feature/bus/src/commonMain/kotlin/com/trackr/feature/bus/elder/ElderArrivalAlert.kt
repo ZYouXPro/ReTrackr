@@ -17,11 +17,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import com.trackr.core.designsystem.coui.Button
+import com.trackr.core.designsystem.coui.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.coui.OutlinedButton
+import com.trackr.core.designsystem.coui.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -66,11 +66,17 @@ internal object ElderArrivalAlertTags {
 fun ElderArrivalAlertHost(viewModel: ArrivalAlertViewModel = koinViewModel()) {
     val alert by viewModel.alert.collectAsStateWithLifecycle()
     val sheetOpen by viewModel.transitCodeSheetOpen.collectAsStateWithLifecycle()
+    val showTransitCodeButton by viewModel.showTransitCodeButton.collectAsStateWithLifecycle()
+    val preferredTransitCodeProvider by viewModel.preferredTransitCodeProvider.collectAsStateWithLifecycle()
     alert?.let { ElderArrivalAlert(alert = it, onEvent = viewModel::onEvent) }
     if (sheetOpen) {
         TransitCodeChooserSheet(
             onDismiss = { viewModel.onEvent(ArrivalAlertEvent.DismissTransitCodeSheet) },
-            onSelect = { provider, save -> viewModel.onEvent(ArrivalAlertEvent.PickTransitCode(provider, save)) }
+            onSelect = { provider, save -> viewModel.onEvent(ArrivalAlertEvent.PickTransitCode(provider, save)) },
+            showTransitCodeButton = showTransitCodeButton,
+            onShowTransitCodeButtonChange = { viewModel.onEvent(ArrivalAlertEvent.SetShowTransitCodeButton(it)) },
+            preferredTransitCodeProvider = preferredTransitCodeProvider,
+            onPreferredTransitCodeProviderChange = { viewModel.onEvent(ArrivalAlertEvent.SetPreferredTransitCodeProvider(it)) },
         )
     }
 }

@@ -1,5 +1,6 @@
 package com.trackr.ui.components
 
+import com.itos.coui.theme.CouiTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,20 +13,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import com.trackr.core.designsystem.coui.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import com.trackr.core.designsystem.coui.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.coui.Surface
+import com.trackr.core.designsystem.coui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberTimePickerState
+import com.trackr.core.designsystem.coui.TextButton
+import com.trackr.core.designsystem.coui.TimePicker
+import com.trackr.core.designsystem.coui.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,13 +39,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.trackr.core.designsystem.component.HapticSwitch
 import com.trackr.core.designsystem.component.rememberToggleHaptic
 import com.trackr.core.designsystem.resources.Res
 import com.trackr.core.designsystem.resources.action_cancel
 import com.trackr.core.designsystem.resources.action_confirm
 import com.trackr.core.designsystem.resources.ic_chevron_right
 import com.trackr.core.model.ScheduledReminder
+import com.trackr.ui.components.arrival.LineBadge
 import com.trackr.core.ui.resources.Res as UiRes
 import com.trackr.core.ui.resources.ui_reminder_auto_track
 import com.trackr.core.ui.resources.ui_reminder_auto_track_desc
@@ -57,6 +60,9 @@ import com.trackr.core.ui.resources.ui_reminder_title
 import com.trackr.core.ui.resources.ui_reminder_workdays
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
+
+private val ReminderCardShape = RoundedCornerShape(16.dp)
+private val ReminderTimeShape = RoundedCornerShape(20.dp)
 
 /** 新建定时提醒弹窗里的线路/站点展示信息 */
 data class ReminderDialogTarget(
@@ -145,11 +151,7 @@ fun ScheduledReminderDialog(
     AlertDialog(
         onDismissRequest = onDismissRequest,
         title = {
-            Text(
-                text = stringResource(UiRes.string.ui_reminder_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
+            Text(text = stringResource(UiRes.string.ui_reminder_title))
         },
         text = {
             Column(
@@ -161,7 +163,7 @@ fun ScheduledReminderDialog(
                 // 线路与站点信息卡片
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = ReminderCardShape,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -174,20 +176,10 @@ fun ScheduledReminderDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer
-                            ) {
-                                Text(
-                                    text = target.badge,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
+                            LineBadge(
+                                name = target.badge,
+                                modifier = Modifier.widthIn(max = 180.dp)
+                            )
                             if (target.direction.isNotBlank()) {
                                 Text(
                                     text = target.direction,
@@ -234,7 +226,7 @@ fun ScheduledReminderDialog(
                 Surface(
                     onClick = { showStartTimePicker = true },
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    shape = RoundedCornerShape(20.dp)
+                    shape = ReminderTimeShape
                 ) {
                     Text(
                         text = formattedStart,
@@ -264,9 +256,9 @@ fun ScheduledReminderDialog(
                             },
                             shape = CircleShape,
                             color = if (isSelected) {
-                                MaterialTheme.colorScheme.primaryContainer
+                                CouiTheme.colorScheme.accentOnSurface.copy(alpha = 0.12f)
                             } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
+                                CouiTheme.colorScheme.container
                             },
                             modifier = Modifier.size(34.dp)
                         ) {
@@ -278,9 +270,9 @@ fun ScheduledReminderDialog(
                                     text = label,
                                     style = MaterialTheme.typography.labelMedium,
                                     color = if (isSelected) {
-                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                        CouiTheme.colorScheme.accentOnSurface
                                     } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                        CouiTheme.colorScheme.onSurfaceVariant
                                     },
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                                 )
@@ -303,18 +295,18 @@ fun ScheduledReminderDialog(
                             onClick = { selectedDays = days },
                             shape = CircleShape,
                             color = if (selected) {
-                                MaterialTheme.colorScheme.primary
+                                CouiTheme.colorScheme.accentOnSurface.copy(alpha = 0.12f)
                             } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
+                                CouiTheme.colorScheme.container
                             }
                         ) {
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = if (selected) {
-                                    MaterialTheme.colorScheme.onPrimary
+                                    CouiTheme.colorScheme.accentOnSurface
                                 } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                    CouiTheme.colorScheme.onSurfaceVariant
                                 },
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                             )
@@ -328,7 +320,7 @@ fun ScheduledReminderDialog(
                 if (!supportsAutoStart) Text("到点发送通知，打开追客后可开始追踪")
                 if (supportsAutoStart) Surface(
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = ReminderCardShape,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column {
@@ -357,7 +349,7 @@ fun ScheduledReminderDialog(
                                 )
                             }
                             Spacer(modifier = Modifier.width(8.dp))
-                            HapticSwitch(
+                            Switch(
                                 checked = autoStartTracking,
                                 onCheckedChange = { autoStartTracking = it }
                             )
@@ -397,7 +389,7 @@ fun ScheduledReminderDialog(
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(8.dp))
-                                HapticSwitch(
+                                Switch(
                                     checked = endTimeEnabled,
                                     onCheckedChange = { next ->
                                         if (next && !endTimeEnabled) {

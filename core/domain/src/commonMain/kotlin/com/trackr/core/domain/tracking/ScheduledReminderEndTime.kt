@@ -5,6 +5,8 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
@@ -25,7 +27,7 @@ object ScheduledReminderEndTime {
     fun calculateEndAtMillis(
         reminder: ScheduledReminder,
         nowMillis: Long,
-        timeZone: TimeZone = TimeZone.currentSystemDefault()
+        timeZone: TimeZone = TimeZoneContext.System.currentTimeZone()
     ): Long? {
         val endHour = reminder.endHour ?: return null
         val endMinute = reminder.endMinute ?: return null
@@ -45,7 +47,7 @@ object ScheduledReminderEndTime {
         endHour: Int,
         endMinute: Int,
         nowMillis: Long,
-        timeZone: TimeZone = TimeZone.currentSystemDefault()
+        timeZone: TimeZone = TimeZoneContext.System.currentTimeZone()
     ): Long? {
         val startTotal = startHour * 60 + startMinute
         val endTotal = endHour * 60 + endMinute
@@ -54,7 +56,7 @@ object ScheduledReminderEndTime {
         val nowLocal = Instant.fromEpochMilliseconds(nowMillis).toLocalDateTime(timeZone)
         val today = nowLocal.date
         val endTime = LocalTime(endHour.coerceIn(0, 23), endMinute.coerceIn(0, 59))
-        val endTodayMillis = LocalDateTime(today, endTime).toInstant(timeZone).toEpochMilliseconds()
+        val endTodayMillis = LocalDateTime(today, endTime).toInstant(timeZone, TransitionHandler.USE_OFFSET_BEFORE).toEpochMilliseconds()
 
         return if (endTotal > startTotal) {
             // 同一天时段
@@ -65,7 +67,7 @@ object ScheduledReminderEndTime {
             when {
                 nowMillis < endTodayMillis -> endTodayMillis
                 nowTotal >= (startTotal - EARLY_TRIGGER_TOLERANCE_MINUTES).coerceAtLeast(0) ->
-                    LocalDateTime(today.plus(1, DateTimeUnit.DAY), endTime).toInstant(timeZone).toEpochMilliseconds()
+                    LocalDateTime(today.plus(1, DateTimeUnit.DAY), endTime).toInstant(timeZone, TransitionHandler.USE_OFFSET_BEFORE).toEpochMilliseconds()
                 else -> null
             }
         }

@@ -11,6 +11,7 @@ import com.trackr.core.model.ProvinceCityCatalog
 import com.trackr.core.model.TrackingSession
 import com.trackr.core.model.TrackingSessionState
 import com.trackr.core.model.TransitCity
+import com.trackr.core.model.TransitCodeProvider
 import com.trackr.core.model.isLenzOnlyCity
 import com.trackr.ui.components.arrival.ArrivalUi
 
@@ -72,8 +73,12 @@ data class BusHomeUiState(
     val isLoadingCityLines: Boolean = false,
     /** 「每次询问」时点乘车码弹出的平台选择 */
     val isTransitCodeSheetOpen: Boolean = false,
+    /** 首页悬浮底栏左侧搜索按钮显不显示（「设置」里可关掉，默认开） */
+    val showBottomSearchButton: Boolean = true,
     /** 右下角「乘车码」悬浮按钮显不显示（「我的」里可以关掉，用 NFC 的嫌它挡列表） */
     val showTransitCodeButton: Boolean = true,
+    /** 当前默认乘车码平台（乘车码面板右上角 More 子菜单展示勾选状态用） */
+    val preferredTransitCodeProvider: TransitCodeProvider = TransitCodeProvider.ASK_ALWAYS,
     /** 附近站卡片里的线按到站先后排（issue #56）；关时按线路名大小排。和站点页同一个开关，切了会记住 */
     val sortNearbyByArrival: Boolean = false,
     /** 收藏栏仅显示当前城市的收藏（issue #61）；切了会记住 */

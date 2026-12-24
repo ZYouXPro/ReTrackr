@@ -52,6 +52,9 @@ sealed interface AboutEvent {
 /** 项目主页 */
 const val PROJECT_URL: String = "https://github.com/5151561/Trackr"
 
+/** COUI-Kit UI 库主页 */
+const val COUI_KIT_URL: String = "https://github.com/ItosEO/COUI-Kit"
+
 /**
  * @param updateChecker 应用内更新检查；为 null 时页面不显示「检查更新」
  * @param versionProvider 当前安装包的版本号（code to name）；Koin 里由 `AppVersionInfo` 给出

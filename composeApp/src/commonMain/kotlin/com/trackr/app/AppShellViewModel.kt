@@ -22,6 +22,7 @@ data class AppShellState(
     val fontScalePromptDismissed: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.System,
     val themeColors: ThemeColors = ThemeColors(),
+    val nativePredictiveBack: Boolean = true,
 )
 
 /**
@@ -32,12 +33,24 @@ data class AppShellState(
  */
 class AppShellViewModel(private val settings: SettingsRepository) : ViewModel() {
 
-    val shell: StateFlow<AppShellState> = combine(settings.uiMode, settings.fontScalePromptDismissed, settings.themeMode, settings.themeColors) { mode, dismissed, theme, colors ->
-        AppShellState(mode, dismissed, theme, colors)
+    val shell: StateFlow<AppShellState> = combine(
+        settings.uiMode,
+        settings.fontScalePromptDismissed,
+        settings.themeMode,
+        settings.themeColors,
+        settings.nativePredictiveBack,
+    ) { mode, dismissed, theme, colors, nativeBack ->
+        AppShellState(mode, dismissed, theme, colors, nativeBack)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
-        initialValue = AppShellState(settings.uiMode.value, settings.fontScalePromptDismissed.value, settings.themeMode.value, settings.themeColors.value)
+        initialValue = AppShellState(
+            settings.uiMode.value,
+            settings.fontScalePromptDismissed.value,
+            settings.themeMode.value,
+            settings.themeColors.value,
+            settings.nativePredictiveBack.value,
+        )
     )
 
     /** 提示里点「打开长辈版」：切过去，提示也算点过 */

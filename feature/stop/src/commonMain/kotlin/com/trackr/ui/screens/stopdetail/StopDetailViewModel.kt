@@ -209,6 +209,10 @@ class StopDetailViewModel(
             StopDetailEvent.OpenTransitCode -> openTransitCode()
             StopDetailEvent.DismissTransitCodeSheet -> _uiState.update { it.copy(isTransitCodeSheetOpen = false) }
             is StopDetailEvent.PickTransitCode -> pickTransitCode(event.provider, event.saveAsDefault)
+            is StopDetailEvent.SetShowTransitCodeButton -> settings.setShowTransitCodeButton(event.visible)
+            is StopDetailEvent.SetPreferredTransitCodeProvider -> viewModelScope.launch {
+                settings.setPreferredTransitCodeProvider(event.provider)
+            }
             StopDetailEvent.OpenExternalMap -> openExternalMap()
             StopDetailEvent.DismissMapChooser -> {
                 pendingMapTarget = null

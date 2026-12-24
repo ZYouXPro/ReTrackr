@@ -8,10 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,6 +17,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.theme.CouiTheme
+import com.trackr.core.designsystem.coui.Button
+import com.trackr.core.designsystem.coui.Card
+import com.trackr.core.designsystem.coui.CardDefaults
+import com.trackr.core.designsystem.coui.CircularProgressIndicator
 import com.trackr.core.designsystem.resources.Res
 import com.trackr.core.designsystem.resources.action_retry
 import com.trackr.core.designsystem.resources.ic_warning
@@ -28,7 +30,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 
 /**
- * 全屏居中加载视图
+ * 全屏居中加载视图（COUI 强调色圆形进度）
  */
 @Composable
 fun FullscreenLoadingView(
@@ -41,7 +43,7 @@ fun FullscreenLoadingView(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             CircularProgressIndicator(
-                color = MaterialTheme.colorScheme.primary,
+                color = CouiTheme.colorScheme.accent,
                 strokeWidth = 3.dp
             )
             if (!message.isNullOrBlank()) {
@@ -49,7 +51,7 @@ fun FullscreenLoadingView(
                 Text(
                     text = message,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = CouiTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
             }
@@ -80,14 +82,14 @@ fun FullscreenErrorView(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
+                tint = CouiTheme.colorScheme.accent,
                 modifier = Modifier.size(48.dp)
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = errorMessage,
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = CouiTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
             if (onRetry != null) {
@@ -101,7 +103,7 @@ fun FullscreenErrorView(
 }
 
 /**
- * 卡片样式的空数据占位组件
+ * 卡片样式的空数据占位组件（COUI 分组卡片）
  */
 @Composable
 fun EmptyStateCard(
@@ -116,9 +118,9 @@ fun EmptyStateCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(16.dp),
-        shape = MaterialTheme.shapes.medium,
+        shape = CouiShape(24.dp, 3f),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            containerColor = CouiTheme.colorScheme.card
         )
     ) {
         Column(
@@ -132,14 +134,14 @@ fun EmptyStateCard(
                     imageVector = icon,
                     contentDescription = null,
                     modifier = Modifier.size(36.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                    tint = CouiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                 )
                 Spacer(modifier = Modifier.height(10.dp))
             }
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = CouiTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
             if (!subMessage.isNullOrBlank()) {
@@ -147,7 +149,7 @@ fun EmptyStateCard(
                 Text(
                     text = subMessage,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    color = CouiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     textAlign = TextAlign.Center
                 )
             }
@@ -155,7 +157,7 @@ fun EmptyStateCard(
                 Spacer(modifier = Modifier.height(12.dp))
                 Button(
                     onClick = onAction,
-                    shape = MaterialTheme.shapes.medium
+                    shape = CouiShape(999.dp, 2f)
                 ) {
                     Text(actionText)
                 }
@@ -188,14 +190,14 @@ fun EmptyStateView(
                     imageVector = icon,
                     contentDescription = null,
                     modifier = Modifier.size(48.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                    tint = CouiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                 )
                 Spacer(modifier = Modifier.height(12.dp))
             }
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = CouiTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
             if (!subMessage.isNullOrBlank()) {
@@ -203,7 +205,7 @@ fun EmptyStateView(
                 Text(
                     text = subMessage,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    color = CouiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     textAlign = TextAlign.Center
                 )
             }

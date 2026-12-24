@@ -15,11 +15,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CircularProgressIndicator
+import com.trackr.core.designsystem.coui.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.coui.Scaffold
+import com.trackr.core.designsystem.coui.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -177,7 +177,11 @@ fun ElderStopDetailScreen(
     if (state.isTransitCodeSheetOpen) {
         TransitCodeChooserSheet(
             onDismiss = { onEvent(StopDetailEvent.DismissTransitCodeSheet) },
-            onSelect = { provider, save -> onEvent(StopDetailEvent.PickTransitCode(provider, save)) }
+            onSelect = { provider, save -> onEvent(StopDetailEvent.PickTransitCode(provider, save)) },
+            showTransitCodeButton = state.showTransitCodeButton,
+            onShowTransitCodeButtonChange = { onEvent(StopDetailEvent.SetShowTransitCodeButton(it)) },
+            preferredTransitCodeProvider = state.preferredTransitCodeProvider,
+            onPreferredTransitCodeProviderChange = { onEvent(StopDetailEvent.SetPreferredTransitCodeProvider(it)) },
         )
     }
 }

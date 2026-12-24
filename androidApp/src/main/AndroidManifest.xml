@@ -11,6 +11,9 @@
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Android 13+：定时提醒是核心功能，声明 USE_EXACT_ALARM 后系统安装即授予精确闹钟能力，
+         不再像 Android 14+ 默认拒绝 SCHEDULE_EXACT_ALARM 那样退化成不准时的普通闹钟 -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
@@ -77,6 +80,11 @@
             android:name="com.amap.api.v2.apikey"
             android:value="${AMAP_ANDROID_KEY}" />
         <service android:name="com.amap.api.location.APSService" />
+
+        <activity
+            android:name=".SecondaryActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- trackr:// 链接只用显式 Intent 发给 MainActivity（小组件、快捷方式、通知），不注册对应的 intent-filter，
              避免对外暴露（重构计划 §3.6）。外部传进来的链接由 DeepLinkParser 校验 -->

@@ -17,6 +17,7 @@ import com.trackr.core.model.UiMode
 import com.trackr.data.repository.IScheduledReminderRepository
 import com.trackr.ui.platform.LiveUpdateAccess
 import com.trackr.ui.platform.LiveUpdateStatus
+import com.trackr.ui.platform.NativePredictiveBackAccess
 import com.trackr.ui.platform.NotificationHealth
 import com.trackr.ui.platform.NotificationHealthAccess
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,6 +45,7 @@ import kotlinx.coroutines.launch
 data class MeUiState(
     val engineMode: EngineMode = EngineMode.MYGOLBS,
     val preferredTransitCode: TransitCodeProvider = TransitCodeProvider.ASK_ALWAYS,
+    val showBottomSearchButton: Boolean = true,
     val showTransitCodeButton: Boolean = true,
     val autoStopAfterBoarding: Boolean = true,
     /** 首页「自动刷新定位」（issue #71）：关掉后首页不再定时刷新附近站 */
@@ -67,6 +69,8 @@ data class MeUiState(
     val elderMode: Boolean = false,
     val railMode: RailMode = RailMode.Horizontal,
     val themeMode: ThemeMode = ThemeMode.System,
+    val nativePredictiveBackSupported: Boolean = false,
+    val nativePredictiveBack: Boolean = true,
     val userMessages: List<UserMessage> = emptyList()
 )
 
@@ -74,6 +78,7 @@ data class MeUiState(
 sealed interface MeEvent {
     data class SetEngineMode(val mode: EngineMode) : MeEvent
     data class SetTransitCode(val provider: TransitCodeProvider) : MeEvent
+    data class SetShowBottomSearchButton(val visible: Boolean) : MeEvent
     data class SetShowTransitCodeButton(val visible: Boolean) : MeEvent
     data class SetAutoStopAfterBoarding(val enabled: Boolean) : MeEvent
     data class SetAutoRefreshLocation(val enabled: Boolean) : MeEvent
@@ -94,6 +99,7 @@ sealed interface MeEvent {
     data class SetElderMode(val enabled: Boolean) : MeEvent
     data class SetRailMode(val mode: RailMode) : MeEvent
     data class SetThemeMode(val mode: ThemeMode) : MeEvent
+    data class SetNativePredictiveBack(val enabled: Boolean) : MeEvent
     data class MessageShown(val id: Long) : MeEvent
 
     data class OpenReminder(val id: String) : MeEvent
@@ -117,7 +123,8 @@ class MeViewModel(
     private val versionName: String? = null,
     private val notificationHealthAccess: NotificationHealthAccess? = null,
     private val boardingTrace: BoardingTraceLog? = null,
-    private val locationSource: LocationSource? = null
+    private val locationSource: LocationSource? = null,
+    private val nativePredictiveBackAccess: NativePredictiveBackAccess? = null
 ) : ViewModel() {
 
     private val liveUpdateStatus = MutableStateFlow(liveUpdateAccess?.status())
@@ -140,6 +147,7 @@ class MeViewModel(
         settings.isLiveNotificationEnabled,
         settings.showOnLockScreen
     ) { engine, code, stops, live, lock -> SettingsPart(engine, code, stops, live, lock) }
+        .combine(settings.showBottomSearchButton) { part, visible -> part.copy(showBottomSearchButton = visible) }
         .combine(settings.showTransitCodeButton) { part, visible -> part.copy(showTransitCodeButton = visible) }
         .combine(settings.autoStopAfterBoarding) { part, enabled -> part.copy(autoStopAfterBoarding = enabled) }
         .combine(settings.voiceAlerts) { part, enabled -> part.copy(voiceAlerts = enabled) }
@@ -148,6 +156,7 @@ class MeViewModel(
         .combine(settings.themeMode) { part, mode -> part.copy(themeMode = mode) }
         .combine(settings.autoRefreshLocation) { part, enabled -> part.copy(autoRefreshLocation = enabled) }
         .combine(settings.nearbyLocationPolicy) { part, policy -> part.copy(nearbyLocationPolicy = policy) }
+        .combine(settings.nativePredictiveBack) { part, enabled -> part.copy(nativePredictiveBack = enabled) }
 
     private val mapKeyStatus = combine(amapKeys.hasMapKey, amapKeys.canShowMap) { has, canShow ->
         amapKeyStatusText(has, canShow)
@@ -171,6 +180,7 @@ class MeViewModel(
                 alertThresholdStops = settings.alertThresholdStops.value,
                 liveNotification = settings.isLiveNotificationEnabled.value,
                 showOnLockScreen = settings.showOnLockScreen.value,
+                showBottomSearchButton = settings.showBottomSearchButton.value,
                 showTransitCodeButton = settings.showTransitCodeButton.value,
                 elderMode = settings.uiMode.value == UiMode.Elder,
                 railMode = settings.railMode.value,
@@ -178,7 +188,8 @@ class MeViewModel(
                 themeMode = settings.themeMode.value,
                 voiceAlerts = settings.voiceAlerts.value,
                 autoRefreshLocation = settings.autoRefreshLocation.value,
-                nearbyLocationPolicy = settings.nearbyLocationPolicy.value
+                nearbyLocationPolicy = settings.nearbyLocationPolicy.value,
+                nativePredictiveBack = settings.nativePredictiveBack.value
             ),
             reminderRepository.reminders.value,
             PlatformStatus(liveUpdateStatus.value, notificationHealthStatus.value, backgroundLocationGranted.value),
@@ -200,6 +211,7 @@ class MeViewModel(
                 settings.setPreferredTransitCodeProvider(event.provider)
             }
             is MeEvent.SetAlertThresholdStops -> settings.setAlertThresholdStops(event.stops)
+            is MeEvent.SetShowBottomSearchButton -> settings.setShowBottomSearchButton(event.visible)
             is MeEvent.SetShowTransitCodeButton -> settings.setShowTransitCodeButton(event.visible)
             is MeEvent.SetAutoStopAfterBoarding -> settings.setAutoStopAfterBoarding(event.enabled)
             is MeEvent.SetAutoRefreshLocation -> settings.setAutoRefreshLocation(event.enabled)
@@ -224,6 +236,7 @@ class MeViewModel(
             is MeEvent.SetElderMode -> settings.setUiMode(if (event.enabled) UiMode.Elder else UiMode.Standard)
             is MeEvent.SetRailMode -> settings.setRailMode(event.mode)
             is MeEvent.SetThemeMode -> settings.setThemeMode(event.mode)
+            is MeEvent.SetNativePredictiveBack -> settings.setNativePredictiveBack(event.enabled)
             is MeEvent.MessageShown -> notices.consume(event.id)
             // 导航与系统权限申请由 Route 处理
             is MeEvent.OpenReminder,
@@ -250,6 +263,7 @@ class MeViewModel(
     ) = MeUiState(
         engineMode = part.engineMode,
         preferredTransitCode = part.transitCode,
+        showBottomSearchButton = part.showBottomSearchButton,
         showTransitCodeButton = part.showTransitCodeButton,
         autoStopAfterBoarding = part.autoStopAfterBoarding,
         autoRefreshLocation = part.autoRefreshLocation,
@@ -265,6 +279,8 @@ class MeViewModel(
         elderMode = part.elderMode,
         railMode = part.railMode,
         themeMode = part.themeMode,
+        nativePredictiveBackSupported = nativePredictiveBackAccess?.isSupported == true,
+        nativePredictiveBack = part.nativePredictiveBack,
         // 和原来一样：实时通知关着时不显示胶囊权限
         liveUpdate = platform.liveUpdate?.takeIf { part.liveNotification },
         // 只在真有问题时出现，正常时那一行不该占地方
@@ -286,6 +302,7 @@ class MeViewModel(
         val alertThresholdStops: Int,
         val liveNotification: Boolean,
         val showOnLockScreen: Boolean,
+        val showBottomSearchButton: Boolean = true,
         val showTransitCodeButton: Boolean = true,
         val elderMode: Boolean = false,
         val railMode: RailMode = RailMode.Horizontal,
@@ -293,6 +310,7 @@ class MeViewModel(
         val themeMode: ThemeMode = ThemeMode.System,
         val voiceAlerts: Boolean = false,
         val autoRefreshLocation: Boolean = true,
-        val nearbyLocationPolicy: NearbyLocationPolicy = NearbyLocationPolicy.DEFAULT
+        val nearbyLocationPolicy: NearbyLocationPolicy = NearbyLocationPolicy.DEFAULT,
+        val nativePredictiveBack: Boolean = true
     )
 }

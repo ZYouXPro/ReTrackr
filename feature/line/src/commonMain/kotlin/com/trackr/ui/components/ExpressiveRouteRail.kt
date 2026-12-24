@@ -1,12 +1,15 @@
 package com.trackr.ui.components
 
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.theme.CouiColor
+import com.itos.coui.theme.CouiPresets
+import com.itos.coui.theme.CouiTheme
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,9 +30,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Accessible
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.coui.Surface
+import com.trackr.core.designsystem.coui.tapThroughWhileScrolling
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -54,12 +61,15 @@ import com.trackr.core.designsystem.rail.drawVerticalRailTrack
 import com.trackr.core.designsystem.resources.Res
 import com.trackr.core.designsystem.resources.ic_bus
 import com.trackr.core.designsystem.theme.BusSemanticColors
+import com.trackr.core.designsystem.theme.TrackrTheme
 import com.trackr.core.designsystem.theme.busColors
 import com.trackr.core.designsystem.theme.extendedColors
 import com.trackr.core.model.BusStop
 import com.trackr.core.model.LiveBus
 import com.trackr.core.model.MetroTransfer
+import com.trackr.core.model.SegmentTrafficLevel
 import com.trackr.core.model.sanitizePlateOrFleetNo
+import com.trackr.ui.components.common.BusCrowdDot
 import com.trackr.feature.line.resources.Res as LineRes
 import com.trackr.feature.line.resources.line_arrived
 import com.trackr.feature.line.resources.line_rail_bus
@@ -130,7 +140,8 @@ fun ExpressiveRouteRail(
     selectedBusId: String? = null,
     onSelectStop: (BusStop) -> Unit,
     onSelectBus: (LiveBus) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    segmentTrafficByFromOrder: Map<Int, SegmentTrafficLevel> = emptyMap()
 ) {
     if (stops.isEmpty()) return
 
@@ -152,7 +163,8 @@ fun ExpressiveRouteRail(
                 selectedOrder = selectedStop?.order,
                 selectedBusId = selectedBusId,
                 onSelectStop = onSelectStop,
-                onSelectBus = onSelectBus
+                onSelectBus = onSelectBus,
+                segmentTrafficByFromOrder = segmentTrafficByFromOrder
             )
         }
     }
@@ -171,7 +183,8 @@ fun LazyListScope.routeRailItems(
     selectedOrder: Int?,
     selectedBusId: String?,
     onSelectStop: (BusStop) -> Unit,
-    onSelectBus: (LiveBus) -> Unit
+    onSelectBus: (LiveBus) -> Unit,
+    segmentTrafficByFromOrder: Map<Int, SegmentTrafficLevel> = emptyMap()
 ) {
     items(
         count = stops.size,
@@ -187,6 +200,7 @@ fun LazyListScope.routeRailItems(
             selectedBusId = selectedBusId,
             onSelectStop = onSelectStop,
             onSelectBus = onSelectBus,
+            segmentTrafficByFromOrder = segmentTrafficByFromOrder,
             modifier = Modifier.padding(
                 start = 16.dp,
                 end = 16.dp,
@@ -219,9 +233,14 @@ private fun RouteRailStopItem(
     selectedBusId: String?,
     onSelectStop: (BusStop) -> Unit,
     onSelectBus: (LiveBus) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    segmentTrafficByFromOrder: Map<Int, SegmentTrafficLevel> = emptyMap()
 ) {
     val busColors = MaterialTheme.busColors
+    val trafficColors = rememberTrafficColors()
+    val hasTraffic = remember(segmentTrafficByFromOrder) {
+        segmentTrafficByFromOrder.hasKnownTraffic()
+    }
     val stop = stops[index]
     val currentSelectedOrder = selectedOrder ?: 1
     val isSelected = stop.order == selectedOrder
@@ -231,12 +250,27 @@ private fun RouteRailStopItem(
 
     // 计算该站点上方和下方轨道的连贯颜色，保证相邻站点接缝处颜色严格一致
     val topTrackColor = if (index > 0) {
-        getRouteSegmentColor(stops[index - 1].order, stop.order, currentSelectedOrder, busColors)
+        val prev = stops[index - 1]
+        getRouteSegmentColor(
+            fromOrder = prev.order,
+            toOrder = stop.order,
+            currentSelectedOrder = currentSelectedOrder,
+            busColors = busColors,
+            trafficLevel = segmentTrafficByFromOrder[prev.order] ?: SegmentTrafficLevel.UNKNOWN,
+            trafficColors = trafficColors
+        )
     } else {
         busColors.routeTrackActive
     }
     val bottomTrackColor = if (!isLast) {
-        getRouteSegmentColor(stop.order, stops[index + 1].order, currentSelectedOrder, busColors)
+        getRouteSegmentColor(
+            fromOrder = stop.order,
+            toOrder = stops[index + 1].order,
+            currentSelectedOrder = currentSelectedOrder,
+            busColors = busColors,
+            trafficLevel = segmentTrafficByFromOrder[stop.order] ?: SegmentTrafficLevel.UNKNOWN,
+            trafficColors = trafficColors
+        )
     } else {
         busColors.routeTrackActive
     }
@@ -263,6 +297,7 @@ private fun RouteRailStopItem(
             // 查找停靠或正在接近本站的在途车辆：O(1) Map 查找
             stationBuses = stationBuses,
             selectedBusId = selectedBusId,
+            hasTraffic = hasTraffic,
             onSelectStop = { onSelectStop(stop) },
             onSelectBus = onSelectBus
         )
@@ -273,6 +308,7 @@ private fun RouteRailStopItem(
                 segmentColor = bottomTrackColor,
                 transitBuses = transitBuses,
                 selectedBusId = selectedBusId,
+                hasTraffic = hasTraffic,
                 onSelectBus = onSelectBus
             )
         }
@@ -280,27 +316,34 @@ private fun RouteRailStopItem(
 }
 
 /**
- * 候车站高亮呼吸脉冲光晕子组件（仅在 isSelected == true 时实例化与运行动画，隔离动画开销）
+ * 候车站高亮呼吸脉冲光晕子组件（仅在 isSelected == true 时实例化；窗口失焦/被 Sheet 覆盖时自动暂停动画，
+ * 避免后台持续重绘主窗口触发跨窗口 11-pass Kawase 模糊风暴）。
  */
 @Composable
 private fun SelectedStationPulseHalo() {
-    val pulseTransition = rememberInfiniteTransition(label = "node_pulse")
-    val pulseScale by pulseTransition.animateFloat(
-        initialValue = 1.0f,
-        targetValue = 1.25f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(900, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulse_scale"
-    )
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    val pulseScaleState = if (windowFocused) {
+        val pulseTransition = rememberInfiniteTransition(label = "node_pulse")
+        pulseTransition.animateFloat(
+            initialValue = 1.0f,
+            targetValue = 1.25f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(900, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "pulse_scale"
+        )
+    } else {
+        null
+    }
 
     Box(
         modifier = Modifier
             .size(22.dp)
             .graphicsLayer {
-                scaleX = pulseScale
-                scaleY = pulseScale
+                val scale = pulseScaleState?.value ?: 1f
+                scaleX = scale
+                scaleY = scale
             }
             .background(
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
@@ -355,7 +398,7 @@ internal fun metroChipColors(transfer: MetroTransfer): Pair<Color, Color> {
 internal fun MetroTransferChip(transfer: MetroTransfer, modifier: Modifier = Modifier) {
     val (background, foreground) = metroChipColors(transfer)
     Surface(
-        shape = RoundedCornerShape(3.dp),
+        shape = CouiShape(3.dp, 2.5f),
         color = background,
         modifier = modifier
     ) {
@@ -385,7 +428,8 @@ internal fun StationNode(
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
-            ) { onClick() },
+            ) { onClick() }
+            .tapThroughWhileScrolling { onClick() },
         contentAlignment = Alignment.Center
     ) {
         if (isSelected) {
@@ -434,21 +478,122 @@ internal fun StationNode(
  * 计算两个连续站点之间的轨道颜色：
  * 保证整段轨道在相邻 Station 之间颜色统一，不会在中间出现截断或突变
  */
+/** 站间路况语义色：畅通=绿、缓行=橙、拥堵=红 */
+data class TrafficColors(
+    val smooth: Color,
+    val slow: Color,
+    val congested: Color,
+)
+
+@Composable
+fun rememberTrafficColors(): TrafficColors = TrafficColors(
+    smooth = TrackrTheme.colors.go,
+    slow = TrackrTheme.colors.warn,
+    congested = MaterialTheme.colorScheme.error,
+)
+
+/** 是否已获取到有效的站间路况拥挤度数据（排除仅有 [SegmentTrafficLevel.UNKNOWN] 的情况） */
+internal fun Map<Int, SegmentTrafficLevel>.hasKnownTraffic(): Boolean =
+    values.any { it != SegmentTrafficLevel.UNKNOWN }
+
+/**
+ * 走向条轨道上「车在这里」位置箭头的颜色：
+ * - 获取到路途拥挤度数据时，未选中车辆改用 COUI 主题蓝（日间 `CouiColor.Day.BLUE` / 夜间 `CouiColor.Night.BLUE`），
+ *   避免原本的绿色箭头与「畅通」绿色路况轨道撞色；
+ * - 未获取到路况数据时保持原绿色，与默认蓝色轨道形成对比。
+ */
+internal fun resolveRailBusMarkerColor(
+    isSelected: Boolean,
+    hasTraffic: Boolean,
+    isDark: Boolean,
+    selectedAccentColor: Color,
+    defaultTransitColor: Color,
+): Color = when {
+    isSelected -> selectedAccentColor
+    hasTraffic -> if (isDark) CouiColor.Night.BLUE else CouiColor.Day.BLUE
+    else -> defaultTransitColor
+}
+
+/** 走向条上车牌胶囊标签的底色与文字/图标色 */
+internal data class RailBusChipColors(
+    val container: Color,
+    val content: Color,
+)
+
+/**
+ * 走向条车标胶囊颜色，与轨道位置箭头（[resolveRailBusMarkerColor]）保持同一套色系：
+ * - 获取到路途拥挤度数据时，未选中在途车标切换为 COUI 主题蓝浅底 + COUI 主题蓝字（已到站为 COUI 主题蓝实心底 + 白字），
+ *   与下方/左侧的 COUI 主题蓝箭头视觉统一；选中跟随的车辆改用强调色实心底 + 白字突出区分。
+ * - 未获取到路况数据时，维持原有绿色系与选中强调色浅底。
+ */
+internal fun resolveRailBusChipColors(
+    isSelected: Boolean,
+    isArrived: Boolean,
+    hasTraffic: Boolean,
+    isDark: Boolean,
+    selectedAccentColor: Color,
+    selectedControlAccentColor: Color,
+    selectedOnAccentColor: Color,
+    busColors: BusSemanticColors,
+): RailBusChipColors {
+    if (!hasTraffic) {
+        return when {
+            isSelected -> RailBusChipColors(
+                container = selectedAccentColor.copy(alpha = 0.12f),
+                content = selectedAccentColor,
+            )
+            isArrived -> RailBusChipColors(
+                container = busColors.busArrivingAmber,
+                content = Color.White,
+            )
+            else -> RailBusChipColors(
+                container = busColors.busChipContainer,
+                content = busColors.busChipContent,
+            )
+        }
+    }
+    val trafficBlue = if (isDark) CouiColor.Night.BLUE else CouiColor.Day.BLUE
+    val trafficBlueOnSurface = if (isDark) CouiPresets.Dark.accentOnSurface else CouiColor.Day.BLUE
+    return when {
+        isSelected -> RailBusChipColors(
+            container = selectedControlAccentColor,
+            content = selectedOnAccentColor,
+        )
+        isArrived -> RailBusChipColors(
+            container = trafficBlue,
+            content = Color.White,
+        )
+        else -> RailBusChipColors(
+            container = trafficBlue.copy(alpha = if (isDark) 0.22f else 0.12f),
+            content = trafficBlueOnSurface,
+        )
+    }
+}
+
 internal fun getRouteSegmentColor(
     fromOrder: Int,
     toOrder: Int,
     currentSelectedOrder: Int,
-    busColors: BusSemanticColors
+    busColors: BusSemanticColors,
+    trafficLevel: SegmentTrafficLevel = SegmentTrafficLevel.UNKNOWN,
+    trafficColors: TrafficColors? = null,
 ): Color {
-    // 初始状态（选中第一站或默认全览），整条轨道均为连续的活跃翡翠绿
-    if (currentSelectedOrder <= 1) {
-        return busColors.routeTrackActive
+    // 有站间路况数据时，按路况给活跃段上色（畅通绿 / 缓行橙 / 拥堵红）；没有就保持品牌主色
+    val trafficColor = when (trafficLevel) {
+        SegmentTrafficLevel.SMOOTH -> trafficColors?.smooth
+        SegmentTrafficLevel.SLOW -> trafficColors?.slow
+        SegmentTrafficLevel.CONGESTED -> trafficColors?.congested
+        SegmentTrafficLevel.UNKNOWN -> null
     }
-    // 候车站之前的区间（发车站到候车站之间的路段）渲染为已过站灰色，候车站出发及后续乘车区间为活跃绿
+    // 初始状态（选中第一站或默认全览），整条轨道均为连续的活跃段
+    if (currentSelectedOrder <= 1) {
+        return trafficColor ?: busColors.routeTrackActive
+    }
+    // 候车站之前的区间（发车站到候车站之间的路段）渲染为已过站灰色，候车站出发及后续乘车区间为活跃段
     return if (fromOrder < currentSelectedOrder) {
         busColors.busPassedGray
     } else {
-        busColors.routeTrackActive
+        trafficColor ?: busColors.routeTrackActive
     }
 }
 
@@ -500,11 +645,16 @@ private fun VerticalTimelineRow(
     bottomTrackColor: Color,
     stationBuses: List<LiveBus>,
     selectedBusId: String?,
+    hasTraffic: Boolean,
     onSelectStop: () -> Unit,
     onSelectBus: (LiveBus) -> Unit
 ) {
     val busColors = MaterialTheme.busColors
-    val rowBg = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else Color.Transparent
+    val isDark = CouiTheme.isDark
+    val couiScheme = CouiTheme.colorScheme
+    // 选中站行 / 站名 / 「候车中」统一用首页线路名 LineBadge 同款 COUI 选中态
+    val selectedColor = couiScheme.accentOnSurface
+    val rowBg = if (isSelected) selectedColor.copy(alpha = 0.12f) else Color.Transparent
 
     Row(
         modifier = Modifier
@@ -526,7 +676,7 @@ private fun VerticalTimelineRow(
             text = stop.order.toString().padStart(2, '0'),
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
-            color = if (isSelected) MaterialTheme.colorScheme.primary else busColors.busPassedGray,
+            color = if (isSelected) selectedColor else busColors.busPassedGray,
             modifier = Modifier.width(26.dp)
         )
 
@@ -560,7 +710,7 @@ private fun VerticalTimelineRow(
                     fontSize = if (isSelected) 15.sp else 14.sp,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                     color = when {
-                        isSelected -> MaterialTheme.colorScheme.primary
+                        isSelected -> selectedColor
                         isPassed -> busColors.busPassedGray
                         else -> MaterialTheme.colorScheme.onSurface
                     }
@@ -569,14 +719,14 @@ private fun VerticalTimelineRow(
                 if (isSelected) {
                     Spacer(modifier = Modifier.width(6.dp))
                     Surface(
-                        shape = MaterialTheme.shapes.extraSmall,
-                        color = MaterialTheme.colorScheme.primary
+                        shape = CouiShape(8.dp, 2.5f),
+                        color = selectedColor.copy(alpha = 0.12f)
                     ) {
                         Text(
                             text = stringResource(LineRes.string.line_rail_waiting),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary,
+                            color = selectedColor,
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
                         )
                     }
@@ -611,9 +761,19 @@ private fun VerticalTimelineRow(
 
         // 4. 到站车辆小标签
         stationBuses.forEach { bus ->
+            val chipColors = resolveRailBusChipColors(
+                isSelected = bus.busId == selectedBusId,
+                isArrived = bus.isArrived,
+                hasTraffic = hasTraffic,
+                isDark = isDark,
+                selectedAccentColor = couiScheme.accentOnSurface,
+                selectedControlAccentColor = couiScheme.controlAccent,
+                selectedOnAccentColor = couiScheme.onAccent,
+                busColors = busColors,
+            )
             Surface(
                 shape = MaterialTheme.shapes.small,
-                color = if (bus.isArrived) busColors.busArrivingAmber else busColors.busChipContainer,
+                color = chipColors.container,
                 onClick = { onSelectBus(bus) },
                 modifier = Modifier.padding(start = 4.dp)
             ) {
@@ -621,10 +781,15 @@ private fun VerticalTimelineRow(
                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val chipContent = chipColors.content
+                    if (bus.crowdLevel != com.trackr.core.model.BusCrowdLevel.UNKNOWN) {
+                        BusCrowdDot(level = bus.crowdLevel, size = 5.dp)
+                        Spacer(modifier = Modifier.width(3.dp))
+                    }
                     Icon(
                         imageVector = vectorResource(Res.drawable.ic_bus),
                         contentDescription = stringResource(LineRes.string.line_rail_bus),
-                        tint = if (bus.isArrived) Color.White else busColors.busChipContent,
+                        tint = chipContent,
                         modifier = Modifier.size(13.dp)
                     )
                     Spacer(modifier = Modifier.width(3.dp))
@@ -633,8 +798,17 @@ private fun VerticalTimelineRow(
                         text = if (bus.isArrived) stringResource(LineRes.string.line_arrived) else shortPlate,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (bus.isArrived) Color.White else busColors.busChipContent
+                        color = chipContent
                     )
+                    if (bus.isAccessible) {
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Accessible,
+                            contentDescription = "无障碍车辆",
+                            tint = chipContent,
+                            modifier = Modifier.size(12.dp)
+                        )
+                    }
                 }
             }
         }
@@ -652,14 +826,29 @@ private fun VerticalTrackSegment(
     segmentColor: Color,
     transitBuses: List<LiveBus>,
     selectedBusId: String?,
+    hasTraffic: Boolean,
     onSelectBus: (LiveBus) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val busColors = MaterialTheme.busColors
     val haloColor = MaterialTheme.colorScheme.background
-    // 主题色要在组合期读出来：drawBehind 的 lambda 不是 @Composable，里面读不了 MaterialTheme
-    val selectedMarkerColor = MaterialTheme.colorScheme.primary
-    val transitMarkerColor = busColors.busChipContent
+    val isDark = CouiTheme.isDark
+    val selectedAccent = CouiTheme.colorScheme.accentOnSurface
+    // 主题色要在组合期读出来：drawBehind 的 lambda 不是 @Composable，里面读不了 MaterialTheme / CouiTheme
+    val selectedMarkerColor = resolveRailBusMarkerColor(
+        isSelected = true,
+        hasTraffic = hasTraffic,
+        isDark = isDark,
+        selectedAccentColor = selectedAccent,
+        defaultTransitColor = busColors.busChipContent,
+    )
+    val transitMarkerColor = resolveRailBusMarkerColor(
+        isSelected = false,
+        hasTraffic = hasTraffic,
+        isDark = isDark,
+        selectedAccentColor = selectedAccent,
+        defaultTransitColor = busColors.busChipContent,
+    )
     val height = if (transitBuses.isEmpty()) RailSegmentHeight else RailSegmentWithBusHeight
 
     Row(
@@ -709,6 +898,7 @@ private fun VerticalTrackSegment(
                         progress = bus.segmentProgress,
                         segmentHeight = height,
                         isSelected = bus.busId == selectedBusId,
+                        hasTraffic = hasTraffic,
                         onClick = { onSelectBus(bus) }
                     )
                 }
@@ -729,27 +919,29 @@ private fun RailTransitBusChip(
     progress: Float,
     segmentHeight: Dp,
     isSelected: Boolean,
+    hasTraffic: Boolean,
     onClick: () -> Unit
 ) {
     val density = LocalDensity.current
     val busColors = MaterialTheme.busColors
-    val containerColor = if (isSelected) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        busColors.busChipContainer
-    }
-    val contentColor = if (isSelected) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        busColors.busChipContent
-    }
+    val isDark = CouiTheme.isDark
+    val couiScheme = CouiTheme.colorScheme
+    val chipColors = resolveRailBusChipColors(
+        isSelected = isSelected,
+        isArrived = false,
+        hasTraffic = hasTraffic,
+        isDark = isDark,
+        selectedAccentColor = couiScheme.accentOnSurface,
+        selectedControlAccentColor = couiScheme.controlAccent,
+        selectedOnAccentColor = couiScheme.onAccent,
+        busColors = busColors,
+    )
 
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(9.dp),
-        color = containerColor,
-        contentColor = contentColor,
-        border = if (isSelected) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
+        shape = CouiShape(9.dp, 2.5f),
+        color = chipColors.container,
+        contentColor = chipColors.content,
         modifier = Modifier
             .offset {
                 val segmentPx = with(density) { segmentHeight.toPx() }
@@ -767,6 +959,10 @@ private fun RailTransitBusChip(
                 .padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (bus.crowdLevel != com.trackr.core.model.BusCrowdLevel.UNKNOWN) {
+                BusCrowdDot(level = bus.crowdLevel, size = 5.dp)
+                Spacer(modifier = Modifier.width(3.dp))
+            }
             Icon(
                 imageVector = vectorResource(Res.drawable.ic_bus),
                 contentDescription = stringResource(LineRes.string.line_rail_bus),
@@ -780,6 +976,14 @@ private fun RailTransitBusChip(
                 fontWeight = FontWeight.Bold,
                 maxLines = 1
             )
+            if (bus.isAccessible) {
+                Spacer(modifier = Modifier.width(2.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Accessible,
+                    contentDescription = "无障碍车辆",
+                    modifier = Modifier.size(10.dp)
+                )
+            }
         }
     }
 }

@@ -1,5 +1,9 @@
 package com.trackr.feature.bus.home
 
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,58 +13,65 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.coui.CouiCollapsingSearchTopAppBar
+import com.trackr.core.designsystem.coui.Scaffold
+import com.trackr.core.designsystem.coui.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import com.trackr.core.designsystem.coui.TextButton
+import com.trackr.core.designsystem.coui.PullToRefreshBox
+import com.trackr.core.designsystem.coui.rememberCouiCollapsingSearchState
+import com.trackr.core.designsystem.coui.rememberPullToRefreshState
 import com.trackr.ui.bottombar.LocalBottomBarHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.trackr.ui.components.message.HostMessage
 import com.trackr.ui.components.message.UserMessageHost
 import com.trackr.core.designsystem.resources.Res
-import com.trackr.core.designsystem.resources.ic_arrow_drop_down
+import com.trackr.core.designsystem.resources.action_cancel
+import com.trackr.core.designsystem.resources.action_clear
 import com.trackr.core.designsystem.resources.ic_my_location
-import com.trackr.core.designsystem.resources.ic_search
 import com.trackr.core.designsystem.component.TrackrPullToRefreshIndicator
 import com.trackr.core.designsystem.component.SectionTitle
-import com.trackr.core.designsystem.theme.TrackrShape
 import com.trackr.core.designsystem.theme.TrackrTheme
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.topappbar.CouiCollapsingAppBarDefaults
 import com.trackr.feature.bus.citypicker.CityPickerBottomSheet
 import com.trackr.feature.bus.resources.Res as BusRes
 import com.trackr.feature.bus.resources.bus_home_search_hint
 import com.trackr.feature.bus.resources.bus_home_switch_city
 import com.trackr.ui.components.transitcode.TransitCodeChooserSheet
-import com.trackr.ui.components.transitcode.TransitCodeFab
-import com.trackr.ui.components.transitcode.rememberTransitCodeFabState
-import com.trackr.ui.bottombar.LocalBottomBarCollapseOffset
-import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 
@@ -97,46 +108,74 @@ internal object BusHomeTags {
 }
 
 /**
- * 公交首页（无状态）：Expressive 大标题城市名、搜索条、追踪 Hero 卡、
- * 收藏（车和路线一个列表 + 分组 chips）、附近站，右下角「乘车码」悬浮按钮（往下滑缩小、往上滑展开）。下拉刷新。
+ * 标准版首页顶栏内联搜索（COUI-Kit `CollapsingTopAppBar` + `SearchBar` 同款）：
+ * 取消独立搜索页，展开时原地覆盖显示搜索历史与实时结果。
+ */
+@Immutable
+data class HomeInlineSearch(
+    val expanded: Boolean,
+    val query: String,
+    val onExpandedChange: (Boolean) -> Unit,
+    val onQueryChange: (String) -> Unit,
+    val onSearch: () -> Unit = {},
+    val content: @Composable (PaddingValues) -> Unit,
+)
+
+/**
+ * 公交首页（无状态）：COUI-Kit 大标题折叠城市名 + 顶栏常驻悬浮搜索条（原地展开搜索历史与结果）、
+ * 追踪 Hero 卡、收藏（车和路线一个列表 + 分组 chips）、附近站。下拉刷新。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BusHomeScreen(
     state: BusHomeUiState,
     onEvent: (BusHomeEvent) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    inlineSearch: HomeInlineSearch? = null,
 ) {
-    val fabState = rememberTransitCodeFabState()
-    // 底栏（页签）收起时，「乘车码」跟着一起往下走；底栏是根布局画的，这里只读它滑下去的距离
-    val bottomBarCollapseOffset = LocalBottomBarCollapseOffset.current
-    // 标题栏和「我的」页一样，用 Material3 原生的滚动折叠：往下滑收成一条，往上滑展开
-    val topBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val listState = rememberLazyListState()
+    val searchExpanded = inlineSearch?.expanded == true
+    val topBarState = rememberCouiCollapsingSearchState(scrollState = listState, expanded = searchExpanded)
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val pageColors = CouiPageDefaults.themeColors()
+
+    // 搜索展开时优先由返回键收起顶栏搜索，不直接退出应用
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = searchExpanded,
+        onBackCompleted = { inlineSearch?.onExpandedChange(false) },
+    )
 
     Scaffold(
         modifier = modifier
-            .nestedScroll(fabState.nestedScrollConnection)
-            .nestedScroll(topBarScrollBehavior.nestedScrollConnection),
-        contentWindowInsets = WindowInsets.safeDrawing,
+            .nestedScroll(topBarState.nestedScrollConnection),
+        // 与 COUI Scaffold 默认值一致：仅含系统栏与刘海，不含 IME；
+        // 搜索层单独通过 imePadding() 避让软键盘，避免 safeDrawing + imePadding 双重扣除导致历史记录被压扁遮挡。
+        contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         topBar = {
-            BusHomeTopBar(
-                cityName = state.currentCity.cityName,
-                onCityClick = { onEvent(BusHomeEvent.OpenCityPicker) },
-                scrollBehavior = topBarScrollBehavior
+            CouiCollapsingSearchTopAppBar(
+                state = topBarState,
+                title = state.currentCity.cityName,
+                onTitleClick = { onEvent(BusHomeEvent.OpenCityPicker) },
+                titleActive = state.isCityPickerOpen,
+                titleTag = BusHomeTags.CITY_TITLE,
+                titleActionDescription = stringResource(BusRes.string.bus_home_switch_city),
+                query = inlineSearch?.query.orEmpty(),
+                onQueryChange = { q -> inlineSearch?.onQueryChange(q) },
+                onExpandedChange = { target ->
+                    if (inlineSearch != null) {
+                        inlineSearch.onExpandedChange(target)
+                    } else if (target) {
+                        onEvent(BusHomeEvent.OpenSearch)
+                    }
+                },
+                onSearch = { inlineSearch?.onSearch?.invoke() },
+                placeholder = stringResource(BusRes.string.bus_home_search_hint, state.currentCity.cityName),
+                cancelText = stringResource(Res.string.action_cancel),
+                clearDescription = stringResource(Res.string.action_clear),
+                searchTag = BusHomeTags.SEARCH,
             )
-        },
-        floatingActionButton = {
-            // 「我的」里关掉了就不显示（用 NFC 刷卡的人嫌它挡住列表最后几条）
-            if (state.showTransitCodeButton) {
-                TransitCodeFab(
-                    expanded = fabState.expanded,
-                    onClick = { onEvent(BusHomeEvent.TransitCodeClicked) },
-                    // 底栏（页签）盖在页面上面，按钮要让开它；底栏收起时再把它挪到系统导航栏上方
-                    modifier = Modifier
-                        .padding(bottom = LocalBottomBarHeight.current)
-                        .offset { IntOffset(0, bottomBarCollapseOffset().roundToInt()) }
-                )
-            }
         },
         // 一次性消息：一条一条显示，显示完回报
         snackbarHost = {
@@ -148,65 +187,130 @@ fun BusHomeScreen(
         }
     ) { innerPadding ->
         val pullState = rememberPullToRefreshState()
-        val layoutDirection = LocalLayoutDirection.current
-        PullToRefreshBox(
-            isRefreshing = state.isRefreshing,
-            onRefresh = { onEvent(BusHomeEvent.Refresh) },
-            state = pullState,
-            modifier = Modifier.fillMaxSize(),
-            indicator = {
-                TrackrPullToRefreshIndicator(
-                    state = pullState,
-                    isRefreshing = state.isRefreshing,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = innerPadding.calculateTopPadding())
-                )
-            }
-        ) {
-            LazyColumn(
+        val homePadding = remember(topBarState, innerPadding, density) {
+            topBarState.contentPadding(innerPadding, density)
+        }
+        val searchActive = topBarState.active && inlineSearch != null
+
+        Box(modifier = Modifier.fillMaxSize()) {
+            // 底层首页列表：搜索展开时随 COUI 弹簧淡出并隔离交互与语义，退出搜索后无缝恢复且保留滚动位置
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .testTag(BusHomeTags.LIST),
-                contentPadding = PaddingValues(
-                    start = innerPadding.calculateStartPadding(layoutDirection),
-                    end = innerPadding.calculateEndPadding(layoutDirection),
-                    top = innerPadding.calculateTopPadding(),
-                    // 留出底栏和悬浮按钮的高度，最后一个站不被挡住（按钮关掉了就不用留）
-                    bottom = innerPadding.calculateBottomPadding() + LocalBottomBarHeight.current +
-                        if (state.showTransitCodeButton) FAB_CLEARANCE else 0.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(TrackrTheme.dimens.spaceS)
+                    .graphicsLayer { alpha = topBarState.contentAlpha }
+                    .then(if (searchExpanded) Modifier.clearAndSetSemantics {} else Modifier),
             ) {
-                // 同时追多项时一项一张卡（一起等的每条线也各一张），各自点进自己的线路页
-                state.trackingCards.forEach { card ->
-                    item(key = card.key, contentType = "tracking") {
-                        TrackingCard(
-                            card = card,
-                            onOpen = { onEvent(BusHomeEvent.OpenLine(card.open)) },
-                            onStop = { onEvent(BusHomeEvent.StopTracking(card.sessionId, card.watchLineId)) }
+                PullToRefreshBox(
+                    isRefreshing = state.isRefreshing && !searchActive,
+                    onRefresh = { if (!searchActive) onEvent(BusHomeEvent.Refresh) },
+                    state = pullState,
+                    modifier = Modifier.fillMaxSize(),
+                    indicator = {
+                        TrackrPullToRefreshIndicator(
+                            state = pullState,
+                            isRefreshing = state.isRefreshing && !searchActive,
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = homePadding.calculateTopPadding())
                         )
                     }
-                }
+                ) {
+                    LazyColumn(
+                        state = listState,
+                        userScrollEnabled = !searchActive,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .consumeWindowInsets(innerPadding)
+                            .testTag(BusHomeTags.LIST),
+                        contentPadding = PaddingValues(
+                            start = homePadding.calculateStartPadding(layoutDirection),
+                            end = homePadding.calculateEndPadding(layoutDirection),
+                            top = homePadding.calculateTopPadding(),
+                            // 留出底栏高度，最后一个站不被挡住（乘车码按钮已经移到右侧底栏动作位）
+                            bottom = homePadding.calculateBottomPadding() + LocalBottomBarHeight.current + 16.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(TrackrTheme.dimens.spaceS)
+                    ) {
+                        // 同时追多项时一项一张卡（一起等的每条线也各一张），各自点进自己的线路页
+                        state.trackingCards.forEach { card ->
+                            item(key = card.key, contentType = "tracking") {
+                                TrackingCard(
+                                    card = card,
+                                    onOpen = { onEvent(BusHomeEvent.OpenLine(card.open)) },
+                                    onStop = { onEvent(BusHomeEvent.StopTracking(card.sessionId, card.watchLineId)) }
+                                )
+                            }
+                        }
 
-                item(key = "search", contentType = "search") {
-                    SearchEntry(
-                        cityName = state.currentCity.cityName,
-                        onClick = { onEvent(BusHomeEvent.OpenSearch) }
-                    )
-                }
+                        state.locationIssue?.let { issue ->
+                            item(key = "location_hint", contentType = "location_hint") {
+                                LocationHint(issue = issue, onEvent = onEvent)
+                            }
+                        }
 
-                state.locationIssue?.let { issue ->
-                    item(key = "location_hint", contentType = "location_hint") {
-                        LocationHint(issue = issue, onEvent = onEvent)
+                        favoritesSection(state = state, onEvent = onEvent)
+
+                        cityLinesSection(state = state, onEvent = onEvent)
+
+                        nearbySection(state = state, onEvent = onEvent)
                     }
                 }
+            }
 
-                favoritesSection(state = state, onEvent = onEvent)
+            // 顶栏搜索覆盖层：原地承接最近搜索与实时结果，不跳转独立搜索页
+            val activeInlineSearch = if (topBarState.active) inlineSearch else null
+            if (activeInlineSearch != null) {
+                val imeInsets = WindowInsets.ime
+                val navBarInsets = WindowInsets.navigationBars
+                val keyboardVisible by remember(density) {
+                    derivedStateOf { imeInsets.getBottom(density) > navBarInsets.getBottom(density) }
+                }
+                val bottomBarHeight = LocalBottomBarHeight.current
+                val searchPadding = remember(innerPadding, keyboardVisible, bottomBarHeight) {
+                    object : PaddingValues {
+                        override fun calculateLeftPadding(layoutDirection: LayoutDirection) =
+                            innerPadding.calculateLeftPadding(layoutDirection)
 
-                cityLinesSection(state = state, onEvent = onEvent)
+                        override fun calculateTopPadding() = innerPadding.calculateTopPadding()
 
-                nearbySection(state = state, onEvent = onEvent)
+                        override fun calculateRightPadding(layoutDirection: LayoutDirection) =
+                            innerPadding.calculateRightPadding(layoutDirection)
+
+                        // 键盘弹出时由外层 imePadding() 避让且底栏已隐藏，不再重复叠加底部留白；
+                        // 键盘收起后底栏回弹，预留底栏高度避免末行被底栏挡住。
+                        override fun calculateBottomPadding() = if (keyboardVisible) {
+                            0.dp
+                        } else {
+                            innerPadding.calculateBottomPadding() + bottomBarHeight
+                        }
+                    }
+                }
+                val startOffsetPx = with(density) { CouiCollapsingAppBarDefaults.resultsStartOffset.toPx() }
+                // 将 resultsAlpha 读取延迟到绘制与图层阶段，避免搜索展开 / 收起动画每帧重组整个搜索结果树
+                val overlayBgColor = pageColors.background
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .drawBehind {
+                            val alpha = topBarState.resultsAlpha.coerceIn(0f, 1f)
+                            if (alpha > 0f) drawRect(overlayBgColor.copy(alpha = alpha))
+                        }
+                        .imePadding()
+                        .then(if (searchExpanded) Modifier else Modifier.clearAndSetSemantics {})
+                        .pointerInput(Unit) {},
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                val a = topBarState.resultsAlpha
+                                alpha = a
+                                translationY = startOffsetPx * (1f - a)
+                            },
+                    ) {
+                        activeInlineSearch.content(searchPadding)
+                    }
+                }
             }
         }
     }
@@ -230,106 +334,12 @@ fun BusHomeScreen(
     if (state.isTransitCodeSheetOpen) {
         TransitCodeChooserSheet(
             onDismiss = { onEvent(BusHomeEvent.TransitCodeSheetDismissed) },
-            onSelect = { provider, save -> onEvent(BusHomeEvent.TransitCodeChosen(provider, save)) }
+            onSelect = { provider, save -> onEvent(BusHomeEvent.TransitCodeChosen(provider, save)) },
+            showTransitCodeButton = state.showTransitCodeButton,
+            onShowTransitCodeButtonChange = { onEvent(BusHomeEvent.SetShowTransitCodeButton(it)) },
+            preferredTransitCodeProvider = state.preferredTransitCodeProvider,
+            onPreferredTransitCodeProviderChange = { onEvent(BusHomeEvent.SetPreferredTransitCodeProvider(it)) },
         )
-    }
-}
-
-/** 顶栏：大标题是城市名，点它换城市；往下滑收成一条（M3 Expressive 大标题的折叠行为） */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun BusHomeTopBar(
-    cityName: String,
-    onCityClick: () -> Unit,
-    scrollBehavior: TopAppBarScrollBehavior
-) {
-    LargeTopAppBar(
-        title = {
-            Surface(
-                onClick = onCityClick,
-                shape = TrackrShape.pill,
-                // 透明底：展开 / 收起时都让标题栏自己的底色透出来，只保留点击涟漪
-                color = Color.Transparent,
-                // 胶囊是 CircleShape，左端是半圆：标题原来贴着胶囊左边，首字的左上 / 左下角会被
-                // 圆形裁剪切掉。这里给胶囊内部留出 12dp 再整体左移 12dp，文字仍与下方内容左对齐。
-                modifier = Modifier
-                    .offset(x = (-12).dp)
-                    .testTag(BusHomeTags.CITY_TITLE)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(start = 12.dp, end = 6.dp)
-                ) {
-                    Text(
-                        text = cityName,
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHighest, TrackrShape.pill),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = vectorResource(Res.drawable.ic_arrow_drop_down),
-                            contentDescription = stringResource(BusRes.string.bus_home_switch_city),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-            }
-        },
-        expandedHeight = 132.dp,
-        scrollBehavior = scrollBehavior,
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background,
-            scrolledContainerColor = MaterialTheme.colorScheme.background
-        )
-    )
-}
-
-/**
- * 搜索入口：Expressive 搜索条 —— 56dp 高的胶囊、`surfaceContainerHigh` 底、左侧品牌色放大镜。
- * 不用真输入框（点开才是搜索页），只做「看起来可以输入」的容器。
- */
-@Composable
-private fun SearchEntry(cityName: String, onClick: () -> Unit) {
-    val dimens = TrackrTheme.dimens
-    Surface(
-        onClick = onClick,
-        shape = TrackrShape.pill,
-        // 白底：背景压深之后 surfaceContainerHigh 和背景几乎同色，搜索条会「消失」
-        color = TrackrTheme.cardContainer,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = dimens.screenPadding)
-            .testTag(BusHomeTags.SEARCH)
-    ) {
-        Row(
-            modifier = Modifier
-                .heightIn(min = 56.dp)
-                .padding(horizontal = dimens.spaceL, vertical = dimens.spaceM),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = vectorResource(Res.drawable.ic_search),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp)
-            )
-            Spacer(modifier = Modifier.width(dimens.spaceM))
-            Text(
-                // 提示里带上当前选中的城市，一眼知道搜的是哪的线
-                text = stringResource(BusRes.string.bus_home_search_hint, cityName),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
     }
 }
 
@@ -390,6 +400,3 @@ internal fun SectionHeader(
         }
     )
 }
-
-/** 悬浮按钮的高度 + 间距 */
-private val FAB_CLEARANCE = 72.dp

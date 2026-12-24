@@ -160,7 +160,9 @@ data class BusLineDirection(
     val price: String = "",
     val source: DataSourceType = DataSourceType.CHELAILE,
     val mygolbsCityCode: String = "",
-    val mygolbsCityName: String = ""
+    val mygolbsCityName: String = "",
+    /** 线路级标签（如「敬老专线」）：车来了 lineDisplayTags / 掌上公交按线路名识别 */
+    val lineTags: List<String> = emptyList()
 )
 
 /**
@@ -274,6 +276,40 @@ data class BusStop(
 }
 
 /**
+ * 车内拥挤度（两个数据源归一后的语义等级）。
+ *
+ * 掌上公交 CMD=104 `list[].crowdStatus`：0=不拥挤、1=适中、2=拥挤、3=满载、空=未知；
+ * 车来了 `capacity` / `busTagList` 的「拥挤度_N」：1=不拥挤、2=适中、3=拥挤。
+ */
+@Serializable
+enum class BusCrowdLevel(val label: String) {
+    UNKNOWN(""),
+    COMFORTABLE("不拥挤"),
+    MODERATE("适中"),
+    CROWDED("拥挤"),
+    FULL("满载")
+}
+
+/** 站间路段路况（掌上公交 CMD=104 `speedlist[].co`：green / orange / red） */
+@Serializable
+enum class SegmentTrafficLevel(val label: String) {
+    UNKNOWN(""),
+    SMOOTH("畅通"),
+    SLOW("缓行"),
+    CONGESTED("拥堵")
+}
+
+/** 一段站间路况：从 [fromOrder] 站到 [toOrder] 站 */
+@Serializable
+data class RouteSegmentTraffic(
+    val fromOrder: Int,
+    val toOrder: Int,
+    val level: SegmentTrafficLevel = SegmentTrafficLevel.UNKNOWN,
+    val speedKmh: Double? = null,
+    val distanceMeters: Int? = null
+)
+
+/**
  * 实时在途公交车实体
  * @param order 正在接近（或已停靠）的目标站点 1-based 站序
  * @param segmentProgress 车辆在 (order-1) -> order 之间的插值比例 [0.0, 1.0]；已到站时恒为 1.0
@@ -290,12 +326,20 @@ data class LiveBus(
     val wgsLat: Double = 0.0,
     val wgsLng: Double = 0.0,
     val speedKmh: Double = 0.0,
-    val capacityLevel: Int = 0, // 0=舒适, 1=适中, 2=拥挤, -1=未知
+    val capacityLevel: Int = 0, // 0=舒适, 1=适中, 2=拥挤, -1=未知（旧字段，保留兼容）
     val distanceToTargetMeters: Int? = null,
     val etaSeconds: Int = -1,
     val expectedArrivalTimeText: String? = null, // 如 "21:03"
-    val nextStopName: String? = null
+    val nextStopName: String? = null,
+    /** 车内拥挤度（归一后的语义等级；UNKNOWN 不展示） */
+    val crowdLevel: BusCrowdLevel = BusCrowdLevel.UNKNOWN,
+    /** 车辆标签：无障碍 / 铛铛车 / 空调 等（上游原始标签文案） */
+    val vehicleTags: List<String> = emptyList()
 ) {
+    /** 无障碍车辆 */
+    val isAccessible: Boolean
+        get() = vehicleTags.any { it.contains("无障碍") }
+
     /**
      * 过滤系统内部机器哈希（如 40 位 SHA-1）后的友好展示名称
      */
@@ -346,7 +390,9 @@ data class BusLineDetail(
     val statusDescription: String = "",
     val nextDepartureFromStart: String? = null,
     val targetOrder: Int = 0,
-    val updatedAtMillis: Long = defaultNowMillis()
+    val updatedAtMillis: Long = defaultNowMillis(),
+    /** 站间路况分段（掌上公交 CMD=104 speedlist/dislist；车来了暂无，为空） */
+    val segmentTraffic: List<RouteSegmentTraffic> = emptyList()
 )
 
 /**

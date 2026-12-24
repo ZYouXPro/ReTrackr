@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.coui.Scaffold
+import com.trackr.core.designsystem.coui.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -181,7 +181,11 @@ fun ElderLineDetailScreen(
             onDismiss = { onEvent(LineDetailEvent.DismissTransitCodeSheet) },
             onSelectProvider = { provider, saveAsDefault ->
                 onEvent(LineDetailEvent.PickTransitCode(provider, saveAsDefault))
-            }
+            },
+            showTransitCodeButton = state.showTransitCodeButton,
+            onShowTransitCodeButtonChange = { onEvent(LineDetailEvent.SetShowTransitCodeButton(it)) },
+            preferredTransitCodeProvider = state.preferredTransitCodeProvider,
+            onPreferredTransitCodeProviderChange = { onEvent(LineDetailEvent.SetPreferredTransitCodeProvider(it)) },
         )
     }
 }

@@ -59,6 +59,8 @@ sealed interface ArrivalAlertEvent {
     data object OpenTransitCode : ArrivalAlertEvent
     data object DismissTransitCodeSheet : ArrivalAlertEvent
     data class PickTransitCode(val provider: TransitCodeProvider, val saveAsDefault: Boolean) : ArrivalAlertEvent
+    data class SetShowTransitCodeButton(val visible: Boolean) : ArrivalAlertEvent
+    data class SetPreferredTransitCodeProvider(val provider: TransitCodeProvider) : ArrivalAlertEvent
 
     /** 「我上车了」：长辈版上车就结束追踪（设计稿第 4 节，不追下车站） */
     data object Boarded : ArrivalAlertEvent
@@ -88,6 +90,9 @@ class ArrivalAlertViewModel(
     private val _transitCodeSheetOpen = MutableStateFlow(false)
     val transitCodeSheetOpen: StateFlow<Boolean> = _transitCodeSheetOpen.asStateFlow()
 
+    val showTransitCodeButton: StateFlow<Boolean> = settings.showTransitCodeButton
+    val preferredTransitCodeProvider: StateFlow<TransitCodeProvider> = settings.preferredTransitCodeProvider
+
     fun onEvent(event: ArrivalAlertEvent) {
         when (event) {
             ArrivalAlertEvent.OpenTransitCode -> when (val provider = settings.preferredTransitCodeProvider.value) {
@@ -100,6 +105,10 @@ class ArrivalAlertViewModel(
                 if (event.provider == TransitCodeProvider.ASK_ALWAYS) return
                 if (event.saveAsDefault) viewModelScope.launch { settings.setPreferredTransitCodeProvider(event.provider) }
                 transitCodeLauncher.open(event.provider)
+            }
+            is ArrivalAlertEvent.SetShowTransitCodeButton -> settings.setShowTransitCodeButton(event.visible)
+            is ArrivalAlertEvent.SetPreferredTransitCodeProvider -> viewModelScope.launch {
+                settings.setPreferredTransitCodeProvider(event.provider)
             }
             ArrivalAlertEvent.Boarded -> {
                 val current = alert.value

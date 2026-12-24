@@ -458,4 +458,17 @@ class SearchViewModelTest {
 
         assertEquals(listOf(shanghai, beijing), realtime.searchCalls.map { it.city })
     }
+
+    @Test
+    fun typingWithDebounce_doesNotAutoAddSearchHistory() = runTest(main.dispatcher) {
+        val viewModel = createViewModel()
+
+        searchAndWait(viewModel, "7")
+        searchAndWait(viewModel, "71")
+        searchAndWait(viewModel, "71路")
+
+        assertEquals(listOf("7", "71", "71路"), realtime.searchCalls.map { it.keyword })
+        assertTrue(history.searchHistory.value.isEmpty())
+        assertTrue(viewModel.uiState.value.searchHistory.isEmpty())
+    }
 }

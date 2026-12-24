@@ -75,6 +75,26 @@ internal fun navBackStackSaver(configuration: SavedStateConfiguration): Saver<Na
 }
 
 /**
+ * 二级 Activity 宿主使用的单页返回栈：栈底固定为 [initialKey]，仅用于在其上方临时叠加 [OverlayKey] 弹层。
+ * 跨配置变更与进程重建自动保存恢复。
+ */
+@Composable
+fun rememberSinglePageBackStack(
+    initialKey: ScreenKey,
+    configuration: SavedStateConfiguration = TrackrSavedStateConfiguration,
+): NavBackStack<NavKey> {
+    val saver = remember(configuration) { navBackStackSaver(configuration) }
+    val stack = rememberSaveable(initialKey, saver = saver) { NavBackStack<NavKey>(initialKey) }
+    remember(stack, initialKey) {
+        if (stack.firstOrNull() != initialKey) {
+            stack.clear()
+            stack.add(initialKey)
+        }
+    }
+    return stack
+}
+
+/**
  * 导航状态本身（不含 Compose 槽位），[Navigator] 只改它；单元测试可以直接 new。
  *
  * @param stacks 顶层页签 -> 该页签的返回栈（栈底就是页签自己）。

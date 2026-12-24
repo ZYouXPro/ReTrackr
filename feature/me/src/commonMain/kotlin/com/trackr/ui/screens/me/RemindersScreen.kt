@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -24,24 +23,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,19 +37,42 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.trackr.core.designsystem.component.HapticSwitch
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.layout.Divider
+import com.itos.coui.layout.Footer
+import com.itos.coui.layout.Group
+import com.itos.coui.layout.Item
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as CouiText
+import com.itos.coui.theme.CouiTheme
+import com.trackr.core.designsystem.component.CouiPill
+import com.trackr.core.designsystem.component.ExpressiveCard
+import com.trackr.core.designsystem.component.TrackrPage
+import com.trackr.core.designsystem.coui.HorizontalDivider
+import com.trackr.core.designsystem.coui.LargeTopAppBar
+import com.trackr.core.designsystem.coui.ModalBottomSheet
+import com.trackr.core.designsystem.coui.Scaffold
+import com.trackr.core.designsystem.coui.SheetValue
+import com.trackr.core.designsystem.coui.Surface
+import com.trackr.core.designsystem.coui.Switch
+import com.trackr.core.designsystem.coui.TextButton
+import com.trackr.core.designsystem.coui.TopAppBarDefaults
+import com.trackr.core.designsystem.coui.rememberBottomSheetState
 import com.trackr.core.designsystem.resources.Res
 import com.trackr.core.designsystem.resources.ic_chevron_right
 import com.trackr.core.designsystem.resources.ic_clock
 import com.trackr.core.designsystem.resources.ic_plus
 import com.trackr.core.designsystem.resources.ic_warning
+import com.trackr.core.designsystem.theme.TrackrShape
+import com.trackr.ui.components.LocalRemindersAddRequest
 import com.trackr.core.designsystem.theme.TrackrTheme
 import com.trackr.core.model.ScheduledReminder
 import com.trackr.feature.me.resources.Res as MeRes
@@ -86,11 +96,12 @@ import com.trackr.feature.me.resources.reminders_next_tomorrow
 import com.trackr.feature.me.resources.reminders_next_weekday
 import com.trackr.feature.me.resources.reminders_none_active
 import com.trackr.feature.me.resources.reminders_notify_only_chip
+import com.trackr.feature.me.resources.reminders_notify_permission_body
+import com.trackr.feature.me.resources.reminders_notify_permission_title
 import com.trackr.feature.me.resources.reminders_picker_empty
 import com.trackr.feature.me.resources.reminders_picker_title
 import com.trackr.feature.me.resources.reminders_section_all
 import com.trackr.feature.me.resources.reminders_title
-import com.trackr.ui.bottombar.LocalBottomBarCollapseOffset
 import com.trackr.ui.bottombar.LocalBottomBarHeight
 import com.trackr.ui.components.ReminderDialogTarget
 import com.trackr.ui.components.ScheduledReminderDialog
@@ -102,13 +113,14 @@ internal object RemindersTags {
     const val LIST = "reminders_list"
     const val HERO_CARD = "reminders_hero"
     const val EXACT_ALARM_BANNER = "reminders_exact_alarm_banner"
+    const val NOTIFY_PERMISSION_BANNER = "reminders_notify_permission_banner"
     const val FAB_ADD = "reminders_fab_add"
     const val EMPTY = "reminders_empty"
     fun card(id: String) = "reminder_card_$id"
 }
 
 /**
- * 「定时」一级页签（类似系统闹钟，服务于日常通勤定时提醒 / 自动追踪）。
+ * 「定时」一级页签（COUI Demo 风格）：大标题折叠顶栏、COUI 卡片列表、COUI 悬浮按钮。
  */
 @Composable
 fun RemindersScreen(
@@ -119,22 +131,30 @@ fun RemindersScreen(
     var showTargetPicker by rememberSaveable { mutableStateOf(false) }
     var pendingTarget by remember { mutableStateOf<QuickReminderTarget?>(null) }
 
+    // 底栏右侧的圆形「新建定时」动作：置位后打开目标选择弹层并复位
+    val remindersAddRequest = LocalRemindersAddRequest.current
+    val addRequested = remindersAddRequest?.value == true
+    LaunchedEffect(addRequested) {
+        if (addRequested) {
+            remindersAddRequest.value = false
+            showTargetPicker = true
+        }
+    }
+
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val bottomBarCollapseOffset = LocalBottomBarCollapseOffset.current
     val layoutDirection = LocalLayoutDirection.current
+    val pageColors = CouiPageDefaults.themeColors()
 
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         contentWindowInsets = WindowInsets.safeDrawing,
+        containerColor = pageColors.background,
         snackbarHost = {
             MeMessageHost(
                 messages = state.userMessages,
                 modifier = Modifier.padding(bottom = LocalBottomBarHeight.current)
             ) { onEvent(RemindersEvent.MessageShown(it)) }
         },
-        // 页面底色也用 background（和顶栏一致、和设置页一致）。
-        // 不写的话 Scaffold 用主题默认值，跟顶栏差一档就会在标题上方露一条色带。
-        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             LargeTopAppBar(
                 title = {
@@ -144,63 +164,41 @@ fun RemindersScreen(
                     ) {
                         Text(
                             text = stringResource(MeRes.string.reminders_title),
-                            fontWeight = FontWeight.Bold
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         if (state.reminders.isNotEmpty()) {
-                            Surface(
-                                shape = CircleShape,
-                                color = if (state.enabledCount > 0) {
-                                    MaterialTheme.colorScheme.primaryContainer
+                            CouiPill(
+                                text = if (state.enabledCount > 0) {
+                                    stringResource(MeRes.string.reminders_active_count, state.enabledCount)
                                 } else {
-                                    MaterialTheme.colorScheme.surfaceContainerHighest
-                                }
-                            ) {
-                                Text(
-                                    text = if (state.enabledCount > 0) {
-                                        stringResource(MeRes.string.reminders_active_count, state.enabledCount)
-                                    } else {
-                                        stringResource(MeRes.string.reminders_none_active)
-                                    },
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = if (state.enabledCount > 0) {
-                                        MaterialTheme.colorScheme.onPrimaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
+                                    stringResource(MeRes.string.reminders_none_active)
+                                },
+                                containerColor = if (state.enabledCount > 0) {
+                                    CouiTheme.colorScheme.accent.copy(alpha = 0.14f)
+                                } else {
+                                    CouiTheme.colorScheme.container
+                                },
+                                contentColor = if (state.enabledCount > 0) {
+                                    CouiTheme.colorScheme.accent
+                                } else {
+                                    CouiTheme.colorScheme.onSurfaceVariant
+                                },
+                                textKind = CouiTextKind.ItemSummary,
+                            )
                         }
                     }
                 },
                 scrollBehavior = scrollBehavior,
-                // 和设置页一样用 background：Scaffold 的底色也是 background，
-                // 顶栏写 surface 就会在页面上方露出一块颜色不同的横条（展开时最明显）
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background
+                    containerColor = pageColors.background,
+                    scrolledContainerColor = pageColors.background,
+                    titleContentColor = pageColors.title,
+                    navigationIconContentColor = pageColors.title,
+                    actionIconContentColor = pageColors.title,
                 )
             )
         },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { showTargetPicker = true },
-                icon = {
-                    Icon(
-                        imageVector = vectorResource(Res.drawable.ic_plus),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                },
-                text = { Text(stringResource(MeRes.string.reminders_fab_add)) },
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier
-                    .padding(bottom = LocalBottomBarHeight.current)
-                    .offset { IntOffset(0, bottomBarCollapseOffset().roundToInt()) }
-                    .testTag(RemindersTags.FAB_ADD)
-            )
-        }
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
@@ -208,17 +206,31 @@ fun RemindersScreen(
                 .consumeWindowInsets(innerPadding)
                 .testTag(RemindersTags.LIST),
             contentPadding = PaddingValues(
-                start = innerPadding.calculateStartPadding(layoutDirection) + 16.dp,
-                top = innerPadding.calculateTopPadding() + 8.dp,
-                end = innerPadding.calculateEndPadding(layoutDirection) + 16.dp,
-                bottom = innerPadding.calculateBottomPadding() + LocalBottomBarHeight.current + 88.dp
+                start = innerPadding.calculateStartPadding(layoutDirection),
+                top = innerPadding.calculateTopPadding(),
+                end = innerPadding.calculateEndPadding(layoutDirection),
+                bottom = innerPadding.calculateBottomPadding() + LocalBottomBarHeight.current + 24.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.Top
         ) {
+            if (!state.notificationsEnabled) {
+                item(key = "notify_permission_banner", contentType = "banner") {
+                    WarningBanner(
+                        title = stringResource(MeRes.string.reminders_notify_permission_title),
+                        body = stringResource(MeRes.string.reminders_notify_permission_body),
+                        onOpenSettings = { onEvent(RemindersEvent.OpenNotificationSettings) },
+                        testTag = RemindersTags.NOTIFY_PERMISSION_BANNER
+                    )
+                }
+            }
+
             if (state.showExactAlarmBanner) {
                 item(key = "exact_alarm_banner", contentType = "banner") {
-                    ExactAlarmBanner(
-                        onOpenSettings = { onEvent(RemindersEvent.OpenExactAlarmSettings) }
+                    WarningBanner(
+                        title = stringResource(MeRes.string.reminders_exact_alarm_title),
+                        body = stringResource(MeRes.string.reminders_exact_alarm_body),
+                        onOpenSettings = { onEvent(RemindersEvent.OpenExactAlarmSettings) },
+                        testTag = RemindersTags.EXACT_ALARM_BANNER
                     )
                 }
             }
@@ -241,12 +253,19 @@ fun RemindersScreen(
                 }
 
                 item(key = "section_header", contentType = "section_header") {
-                    Text(
-                        text = stringResource(MeRes.string.reminders_section_all),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(start = 4.dp, top = 4.dp)
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 32.dp, end = 32.dp, top = 16.dp, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CouiText(
+                            text = stringResource(MeRes.string.reminders_section_all),
+                            kind = CouiTextKind.GroupTitle,
+                            color = pageColors.summary,
+                            textAlign = TextAlign.Start,
+                        )
+                    }
                 }
 
                 items(
@@ -329,13 +348,19 @@ fun RemindersScreen(
 }
 
 @Composable
-private fun ExactAlarmBanner(onOpenSettings: () -> Unit) {
+private fun WarningBanner(
+    title: String,
+    body: String,
+    onOpenSettings: () -> Unit,
+    testTag: String
+) {
     Surface(
-        shape = MaterialTheme.shapes.large,
+        shape = CouiPageDefaults.shape,
         color = TrackrTheme.colors.warnContainer,
         modifier = Modifier
             .fillMaxWidth()
-            .testTag(RemindersTags.EXACT_ALARM_BANNER)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .testTag(testTag)
     ) {
         Row(
             modifier = Modifier
@@ -351,17 +376,18 @@ private fun ExactAlarmBanner(onOpenSettings: () -> Unit) {
             )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(MeRes.string.reminders_exact_alarm_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+                CouiText(
+                    text = title,
+                    kind = CouiTextKind.ItemTitle,
+                    color = CouiTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Start,
                 )
-                Text(
-                    text = stringResource(MeRes.string.reminders_exact_alarm_body),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp)
+                CouiText(
+                    text = body,
+                    kind = CouiTextKind.ItemSummary,
+                    color = CouiTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                    textAlign = TextAlign.Start,
                 )
             }
             Spacer(Modifier.width(8.dp))
@@ -369,7 +395,6 @@ private fun ExactAlarmBanner(onOpenSettings: () -> Unit) {
                 Text(
                     text = stringResource(MeRes.string.me_reminder_go_settings),
                     color = TrackrTheme.colors.warn,
-                    fontWeight = FontWeight.SemiBold
                 )
             }
         }
@@ -382,20 +407,18 @@ private fun NextTriggerHeroCard(
     onClick: () -> Unit
 ) {
     val reminder = info.reminder
-    Card(
+    val pageColors = CouiPageDefaults.themeColors()
+    ExpressiveCard(
         onClick = onClick,
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer
-        ),
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
             .testTag(RemindersTags.HERO_CARD)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 18.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
@@ -410,42 +433,37 @@ private fun NextTriggerHeroCard(
                     Icon(
                         imageVector = vectorResource(Res.drawable.ic_clock),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        tint = pageColors.accent,
                         modifier = Modifier.size(16.dp)
                     )
-                    Text(
+                    CouiText(
                         text = stringResource(MeRes.string.reminders_next_label),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                        kind = CouiTextKind.GroupTitle,
+                        color = pageColors.accent,
+                        textAlign = TextAlign.Start,
                     )
                 }
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.12f)
-                ) {
-                    Text(
-                        text = formatCountdown(info.minutesUntil),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
+                CouiPill(
+                    text = formatCountdown(info.minutesUntil),
+                    containerColor = CouiTheme.colorScheme.accent.copy(alpha = 0.14f),
+                    contentColor = CouiTheme.colorScheme.accent,
+                    textKind = CouiTextKind.ItemSummary,
+                )
             }
 
             Text(
                 text = formatNextDayAndTime(info),
                 style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
+                color = CouiTheme.colorScheme.onSurface
             )
 
-            Text(
+            CouiText(
                 text = buildReminderTargetSummary(reminder),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                kind = CouiTextKind.ItemSummary,
+                color = CouiTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Start,
             )
         }
     }
@@ -459,20 +477,18 @@ private fun ReminderCard(
     onClick: () -> Unit
 ) {
     val contentAlpha = if (reminder.enabled) 1f else 0.52f
-    Card(
+    val pageColors = CouiPageDefaults.themeColors()
+    ExpressiveCard(
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
             .testTag(RemindersTags.card(reminder.id))
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 16.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(
@@ -488,38 +504,30 @@ private fun ReminderCard(
                     Text(
                         text = reminder.formatTime(),
                         style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = CouiTheme.colorScheme.onSurface
                     )
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (reminder.enabled) {
-                            MaterialTheme.colorScheme.secondaryContainer
+                    CouiPill(
+                        text = shortRepeatText(reminder.daysOfWeek),
+                        containerColor = if (reminder.enabled) {
+                            CouiTheme.colorScheme.accent.copy(alpha = 0.14f)
                         } else {
-                            MaterialTheme.colorScheme.surfaceContainerHighest
-                        }
-                    ) {
-                        Text(
-                            text = shortRepeatText(reminder.daysOfWeek),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Medium,
-                            color = if (reminder.enabled) {
-                                MaterialTheme.colorScheme.onSecondaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
-                    }
+                            CouiTheme.colorScheme.container
+                        },
+                        contentColor = if (reminder.enabled) {
+                            CouiTheme.colorScheme.accent
+                        } else {
+                            CouiTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
                 }
 
-                Text(
+                CouiText(
                     text = buildReminderLineTitle(reminder),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    kind = CouiTextKind.ItemTitle,
+                    color = CouiTheme.colorScheme.onSurface,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Start,
                 )
 
                 Row(
@@ -527,16 +535,17 @@ private fun ReminderCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     if (reminder.targetStopName.isNotBlank()) {
-                        Text(
+                        CouiText(
                             text = if (reminder.isRouteReminder) {
                                 "${reminder.targetStopName} 候车"
                             } else {
                                 "${reminder.targetStopName} 上车"
                             },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            kind = CouiTextKind.ItemSummary,
+                            color = CouiTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Start,
                         )
                     }
                     if (supportsAutoStart) {
@@ -548,31 +557,25 @@ private fun ReminderCard(
                             else ->
                                 stringResource(MeRes.string.reminders_notify_only_chip)
                         }
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = if (reminder.autoStartLiveTracking) {
+                        CouiPill(
+                            text = chipText,
+                            containerColor = if (reminder.autoStartLiveTracking) {
                                 TrackrTheme.colors.goContainer
                             } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
-                            }
-                        ) {
-                            Text(
-                                text = chipText,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (reminder.autoStartLiveTracking) {
-                                    TrackrTheme.colors.go
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
+                                CouiTheme.colorScheme.container
+                            },
+                            contentColor = if (reminder.autoStartLiveTracking) {
+                                TrackrTheme.colors.go
+                            } else {
+                                CouiTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
                     }
                 }
             }
 
             Spacer(Modifier.width(12.dp))
-            HapticSwitch(
+            Switch(
                 checked = reminder.enabled,
                 onCheckedChange = onToggle
             )
@@ -585,6 +588,7 @@ private fun EmptyRemindersContent(
     quickTargets: List<QuickReminderTarget>,
     onPickTarget: (QuickReminderTarget) -> Unit
 ) {
+    val pageColors = CouiPageDefaults.themeColors()
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -594,69 +598,61 @@ private fun EmptyRemindersContent(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+            shape = CouiShape(32.dp, 3f),
+            color = CouiTheme.colorScheme.container,
             modifier = Modifier.size(64.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = vectorResource(Res.drawable.ic_clock),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = pageColors.accent,
                     modifier = Modifier.size(32.dp)
                 )
             }
         }
 
-        Text(
+        CouiText(
             text = stringResource(MeRes.string.reminders_empty_title),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
+            kind = CouiTextKind.ItemTitle,
+            color = pageColors.title,
+            textAlign = TextAlign.Center,
         )
 
-        Text(
+        CouiText(
             text = stringResource(MeRes.string.reminders_empty_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            kind = CouiTextKind.ItemSummary,
+            color = pageColors.summary,
+            textAlign = TextAlign.Center,
         )
 
         if (quickTargets.isNotEmpty()) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
+                CouiText(
                     text = stringResource(MeRes.string.reminders_empty_from_favorites),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 4.dp)
+                    kind = CouiTextKind.GroupTitle,
+                    color = pageColors.summary,
+                    modifier = Modifier.padding(horizontal = 32.dp),
+                    textAlign = TextAlign.Start,
                 )
-                Card(
-                    shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                Group {
                     quickTargets.take(4).forEachIndexed { index, target ->
-                        if (index > 0) {
-                            HorizontalDivider(
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                            )
-                        }
+                        if (index > 0) Divider()
                         QuickTargetRow(target = target, onClick = { onPickTarget(target) })
                     }
                 }
             }
         } else {
-            Text(
+            CouiText(
                 text = stringResource(MeRes.string.reminders_picker_empty),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp)
+                kind = CouiTextKind.ItemSummary,
+                color = pageColors.summary,
+                modifier = Modifier.padding(top = 4.dp),
+                textAlign = TextAlign.Center,
             )
         }
     }
@@ -668,30 +664,22 @@ private fun PickFavoriteForReminderSheet(
     onDismiss: () -> Unit,
     onSelectTarget: (QuickReminderTarget) -> Unit
 ) {
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-    )
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-        ) {
-            Text(
-                text = stringResource(MeRes.string.reminders_picker_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.height(12.dp))
-        }
+    val pageColors = CouiPageDefaults.themeColors()
+    com.trackr.core.designsystem.component.TrackrBottomSheet(
+        onDismissRequest = onDismiss,
+        title = stringResource(MeRes.string.reminders_picker_title),
+    ) {
+        // 必须在面板内容里取，才能拿到面板提供的退场动画入口
+        val dismissThen = com.trackr.core.designsystem.coui.rememberSheetDismissThen()
+        Spacer(Modifier.height(4.dp))
 
         if (targets.isEmpty()) {
-            Text(
+            CouiText(
                 text = stringResource(MeRes.string.reminders_picker_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp)
+                kind = CouiTextKind.ItemSummary,
+                color = pageColors.summary,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
+                textAlign = TextAlign.Start,
             )
         } else {
             LazyColumn(
@@ -700,15 +688,8 @@ private fun PickFavoriteForReminderSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(items = targets, key = { it.key }) { target ->
-                    Card(
-                        onClick = { onSelectTarget(target) },
-                        shape = MaterialTheme.shapes.large,
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        QuickTargetRow(target = target)
+                    Group {
+                        QuickTargetRow(target = target, onClick = { dismissThen { onSelectTarget(target) } })
                     }
                 }
             }
@@ -721,41 +702,41 @@ private fun QuickTargetRow(
     target: QuickReminderTarget,
     onClick: (() -> Unit)? = null
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
+    val colors = CouiPageDefaults.themeColors()
+    val dark = CouiTheme.isDark
+    Item(
+        onClick = onClick,
+        title = {
+            CouiText(
                 text = target.title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface,
+                kind = CouiTextKind.ItemTitle,
+                color = colors.title,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Start,
             )
-            if (target.subtitle.isNotBlank()) {
-                Text(
-                    text = target.subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+        },
+        summary = target.subtitle.takeIf { it.isNotBlank() }?.let { text ->
+            @Composable {
+                CouiText(
+                    text = text,
+                    kind = CouiTextKind.ItemSummary,
+                    color = colors.summary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp)
+                    textAlign = TextAlign.Start,
                 )
             }
-        }
-        Spacer(Modifier.width(8.dp))
-        Icon(
-            imageVector = vectorResource(Res.drawable.ic_chevron_right),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp)
-        )
-    }
+        },
+        trailing = {
+            Icon(
+                imageVector = vectorResource(Res.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = Color(if (dark) 0x4DFFFFFF else 0x42000000),
+                modifier = Modifier.size(20.dp)
+            )
+        },
+    )
 }
 
 @Composable

@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-
 package com.trackr.ui.screens.me
 
 import androidx.compose.foundation.clickable
@@ -26,24 +24,32 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeTopAppBar
+import com.itos.coui.icon.Icon as CouiIcon
+import com.itos.coui.icons.CouiIcons
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.layout.Divider as CouiDivider
+import com.itos.coui.layout.Item
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as CouiText
+import com.itos.coui.theme.CouiTheme
+import com.trackr.core.designsystem.coui.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuPopup
-import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.SelectableDropdownMenuItem
+import com.trackr.core.designsystem.coui.DropdownMenuGroup
+import com.trackr.core.designsystem.coui.DropdownMenuPopup
+import com.trackr.core.designsystem.coui.MenuDefaults
+import com.trackr.core.designsystem.coui.SelectableDropdownMenuItem
 import com.trackr.core.designsystem.component.TrackrMenuTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.coui.ModalBottomSheet
+import com.trackr.core.designsystem.coui.Scaffold
+import com.trackr.core.designsystem.coui.SheetValue
+import com.trackr.core.designsystem.coui.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberBottomSheetState
+import com.trackr.core.designsystem.coui.TopAppBarDefaults
+import com.trackr.core.designsystem.coui.rememberBottomSheetState
 import com.trackr.ui.bottombar.LocalBottomBarHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -68,11 +75,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import com.trackr.core.designsystem.component.CouiPill
+import com.trackr.core.designsystem.component.CouiPopupPreference
+import com.trackr.core.designsystem.component.CouiSwitchPreference
 import com.trackr.core.designsystem.component.LocalSegmentedShape
 import com.trackr.core.designsystem.component.SegmentedGroup
 import com.trackr.core.designsystem.component.SegmentedGroupScope
 import com.trackr.core.designsystem.component.TrackrSwitch
-import com.trackr.core.designsystem.component.rememberToggleHaptic
 import com.trackr.core.designsystem.component.clipContentTo
 import com.trackr.core.designsystem.resources.Res
 import com.trackr.core.designsystem.resources.ic_arrow_drop_down
@@ -119,6 +128,8 @@ import com.trackr.feature.me.resources.me_elder_mode_desc
 import com.trackr.feature.me.resources.me_group_display
 import com.trackr.feature.me.resources.me_rail_mode
 import com.trackr.feature.me.resources.me_rail_mode_desc
+import com.trackr.feature.me.resources.me_native_predictive_back
+import com.trackr.feature.me.resources.me_native_predictive_back_desc
 import com.trackr.feature.me.resources.me_group_map
 import com.trackr.feature.me.resources.me_group_notify
 import com.trackr.feature.me.resources.me_group_travel
@@ -139,6 +150,8 @@ import com.trackr.feature.me.resources.me_status_chip_on
 import com.trackr.feature.me.resources.me_status_chip_settings
 import com.trackr.feature.me.resources.me_status_chip_unsupported
 import com.trackr.feature.me.resources.me_title
+import com.trackr.feature.me.resources.me_bottom_search_button
+import com.trackr.feature.me.resources.me_bottom_search_button_desc
 import com.trackr.feature.me.resources.me_transit_code_button
 import com.trackr.feature.me.resources.me_transit_code_button_desc
 import com.trackr.feature.me.resources.me_version
@@ -176,15 +189,17 @@ fun MeScreen(
                 title = {
                     Text(
                         text = stringResource(MeRes.string.me_title),
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
-                expandedHeight = 132.dp,
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background
+                    containerColor = CouiTheme.colorScheme.background,
+                    scrolledContainerColor = CouiTheme.colorScheme.background,
+                    titleContentColor = CouiTheme.colorScheme.onSurface,
+                    navigationIconContentColor = CouiTheme.colorScheme.onSurface,
+                    actionIconContentColor = CouiTheme.colorScheme.onSurface
                 )
             )
         }
@@ -194,12 +209,12 @@ fun MeScreen(
                 .fillMaxSize()
                 .consumeWindowInsets(innerPadding),
             contentPadding = PaddingValues(
-                start = innerPadding.calculateStartPadding(layoutDirection) + 16.dp,
-                top = innerPadding.calculateTopPadding() + 8.dp,
-                end = innerPadding.calculateEndPadding(layoutDirection) + 16.dp,
-                bottom = innerPadding.calculateBottomPadding() + LocalBottomBarHeight.current + 24.dp
+                start = innerPadding.calculateStartPadding(layoutDirection),
+                top = innerPadding.calculateTopPadding(),
+                end = innerPadding.calculateEndPadding(layoutDirection),
+                bottom = innerPadding.calculateBottomPadding() + LocalBottomBarHeight.current + 16.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            verticalArrangement = Arrangement.Top
         ) {
             // 长辈版开关（SettingsRepository.uiMode）
             item(key = "group_display", contentType = "settings_group") {
@@ -228,6 +243,14 @@ fun MeScreen(
                             title = stringResource(MeRes.string.theme_title),
                             value = themeModeLabels.getValue(state.themeMode),
                             onClick = { onEvent(MeEvent.OpenThemeSettings) }
+                        )
+                    }
+                    item(visible = state.nativePredictiveBackSupported) {
+                        SwitchRow(
+                            title = stringResource(MeRes.string.me_native_predictive_back),
+                            subtitle = stringResource(MeRes.string.me_native_predictive_back_desc),
+                            checked = state.nativePredictiveBack,
+                            onCheckedChange = { onEvent(MeEvent.SetNativePredictiveBack(it)) }
                         )
                     }
                 }
@@ -265,6 +288,14 @@ fun MeScreen(
                             selected = state.nearbyLocationPolicy,
                             label = ::nearbyLocationPolicyLabel,
                             onSelect = { onEvent(MeEvent.SetNearbyLocationPolicy(it)) }
+                        )
+                    }
+                    item {
+                        SwitchRow(
+                            title = stringResource(MeRes.string.me_bottom_search_button),
+                            subtitle = stringResource(MeRes.string.me_bottom_search_button_desc),
+                            checked = state.showBottomSearchButton,
+                            onCheckedChange = { onEvent(MeEvent.SetShowBottomSearchButton(it)) }
                         )
                     }
                     item {
@@ -497,11 +528,8 @@ private val ENGINE_MODE_CHOICES = listOf(
 )
 
 /**
- * 一组设置：小号主色组标题 + 一组「切开的卡片」。
- * 组内每项之间只有 2dp、首尾外圆角、中间内圆角（见 [SegmentedGroup]），
- * 读完是一整块板子，而不是一叠各自独立的白卡。
- *
- * @param value 组标题右侧的当前值，套一圈 `secondaryContainer` 胶囊——和行右侧的值同一套取色
+ * 一组设置（COUI Demo 风格）：卡片上方 GroupTitle + 24dp 连续曲率分组卡片，
+ * 组内条目用细分隔线隔开，水平边距 / 组间距沿用 COUI `CouiPageDefaults`。
  */
 @Composable
 internal fun SettingsGroup(
@@ -509,39 +537,50 @@ internal fun SettingsGroup(
     value: String? = null,
     content: SegmentedGroupScope.() -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val items = SegmentedGroupScope().apply(content).items
+    val colors = CouiPageDefaults.themeColors()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = CouiPageDefaults.groupSpacing)
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 8.dp, end = 8.dp),
+                .padding(horizontal = 32.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
+            CouiText(
                 text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f)
+                kind = CouiTextKind.GroupTitle,
+                color = colors.summary,
+                modifier = Modifier.weight(1f),
+                textAlign = TextAlign.Start,
             )
             if (value != null) {
-                Surface(
-                    shape = TrackrShape.pill,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                ) {
-                    Text(
-                        text = value,
-                        style = MaterialTheme.typography.labelSmall,
-                        maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
-                    )
-                }
+                CouiPill(
+                    text = value,
+                    containerColor = colors.card,
+                    contentColor = colors.accent,
+                )
             }
         }
-        SegmentedGroup(content = content)
+        Column(
+            modifier = Modifier
+                .padding(horizontal = CouiPageDefaults.horizontalMargin)
+                .fillMaxWidth()
+                .clip(CouiPageDefaults.shape)
+                .background(colors.card)
+        ) {
+            items.forEachIndexed { index, item ->
+                item()
+                if (index != items.lastIndex) CouiDivider()
+            }
+        }
     }
 }
 
-/** 行的左边：标题 + 可选副标题 */
+/** 行的左边：标题 + 可选副标题（COUI 列表项排版） */
 @Composable
 internal fun RowTexts(
     title: String,
@@ -549,24 +588,27 @@ internal fun RowTexts(
     modifier: Modifier = Modifier,
     subtitleModifier: Modifier = Modifier
 ) {
+    val colors = CouiPageDefaults.themeColors()
     Column(modifier = modifier) {
-        Text(
+        CouiText(
             text = title,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface
+            kind = CouiTextKind.ItemTitle,
+            color = colors.title,
+            textAlign = TextAlign.Start,
         )
         if (subtitle != null) {
-            Text(
+            CouiText(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = subtitleModifier.padding(top = 2.dp)
+                kind = CouiTextKind.ItemSummary,
+                color = colors.summary,
+                modifier = subtitleModifier.padding(top = 2.dp),
+                textAlign = TextAlign.Start,
             )
         }
     }
 }
 
-/** 可点的行：标题、副标题，右边值 + 箭头（[trailing] 给了就整块换掉右侧内容） */
+/** 可点的行：COUI 列表项（标题、摘要、右侧值 + 跳转 / 下拉箭头） */
 @Composable
 internal fun SettingRow(
     title: String,
@@ -579,66 +621,58 @@ internal fun SettingRow(
     dropdown: Boolean = false,
     trailing: (@Composable () -> Unit)? = null
 ) {
-    Surface(
+    val dark = CouiTheme.isDark
+    val colors = CouiPageDefaults.themeColors(dark)
+    Item(
+        modifier = modifier,
         onClick = onClick,
-        shape = LocalSegmentedShape.current,
-        color = TrackrTheme.cardContainer,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            RowTexts(
-                title = title,
-                subtitle = subtitle,
-                modifier = Modifier.weight(1f),
-                subtitleModifier = subtitleModifier
+        title = {
+            CouiText(
+                text = title,
+                kind = CouiTextKind.ItemTitle,
+                color = colors.title,
+                textAlign = TextAlign.Start,
             )
+        },
+        summary = subtitle?.let { text ->
+            @Composable {
+                CouiText(
+                    text = text,
+                    kind = CouiTextKind.ItemSummary,
+                    color = colors.summary,
+                    modifier = subtitleModifier,
+                    textAlign = TextAlign.Start,
+                )
+            }
+        },
+        trailing = {
             if (trailing != null) {
-                Spacer(Modifier.width(12.dp))
                 trailing()
             } else {
                 if (value != null) {
-                    Spacer(Modifier.width(12.dp))
-                    // 值套一圈胶囊：和收藏栏「全部」chip 同一套取色（secondaryContainer），
-                    // 一眼能看出「这里是个可选的值」，也不再是一行飘着的蓝字
-                    Surface(
-                        shape = TrackrShape.pill,
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = valueColor ?: MaterialTheme.colorScheme.onSecondaryContainer,
-                    ) {
-                        Text(
-                            text = value,
-                            style = MaterialTheme.typography.labelLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.End,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                        )
-                    }
-                }
-                // 下拉行不画箭头：值本身就是「这里可以点」，和 KernelSU 一致；只有跳页的行才留 >
-                if (!dropdown) {
-                    Spacer(Modifier.width(4.dp))
-                    Icon(
-                        imageVector = vectorResource(Res.drawable.ic_chevron_right),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
+                    CouiText(
+                        text = value,
+                        kind = CouiTextKind.ItemValue,
+                        color = valueColor ?: colors.summary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.padding(start = 16.dp),
                     )
                 }
+                CouiIcon(
+                    modifier = Modifier.padding(start = 4.dp).size(width = if (dropdown) 14.dp else 12.dp, height = 24.dp),
+                    imageVector = if (dropdown) CouiIcons.Outlined.Popup else CouiIcons.Filled.Next,
+                    contentDescription = null,
+                    tint = Color(if (dark) 0x4DFFFFFF else 0x42000000),
+                )
             }
-        }
-    }
+        },
+    )
 }
 
 /**
- * 选项行 + 就地下拉菜单：点行弹出，选中即写回并关闭，当前项打勾。
- * 菜单的锚点跟着手指走：按下那一刻的位置就是菜单左上角，而不是固定在行尾或屏幕某个角落。
+ * 选项行 + 就地下拉菜单：点击弹出 COUI `Menu`（贴着触点弹出），选中即写回并关闭，当前项带选中态。
  */
 @Composable
 private fun <T> DropdownSettingRow(
@@ -651,79 +685,19 @@ private fun <T> DropdownSettingRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    var tap by remember { mutableStateOf(Offset.Zero) }
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            // 只「看」不「吃」指针事件：Initial 阶段记下按下的位置，行本身的点击照常触发
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull()
-                            ?: continue
-                        if (change.pressed && !change.previousPressed) tap = change.position
-                    }
-                }
-            }
-    ) {
-        SettingRow(
-            title = title,
-            subtitle = subtitle,
-            value = value,
-            dropdown = true,
-            onClick = { expanded = true }
-        )
-        // 零尺寸盒子放在点击处当锚点，菜单就从手指下面弹出
-        Box(modifier = Modifier.offset { IntOffset(tap.x.roundToInt(), tap.y.roundToInt()) }) {
-            // 菜单三处圆角压回 M3 默认（容器 16 / 选中项 12 / 未选中项 4）= KernelSU 的取值。
-            // 我们的形状阶梯整体放大过一档，直接套会比 KernelSU 圆一大圈，所以只在这里覆盖。
-            TrackrMenuTheme {
-                // 照 KernelSU 的结构：Popup 本身不画底（没有描边、没有内边距），
-                // 容器交给 DropdownMenuGroup，选项的圆角跟容器共用同一套 MenuDefaults 形状，
-                // 所以第一项/最后一项的选中色块正好贴着菜单的上下圆角，不会「糊在一起」。
-                DropdownMenuPopup(
-                    expanded = expanded,
-                    onDismissRequest = { expanded = false },
-                ) {
-                    DropdownMenuGroup(
-                        shapes = MenuDefaults.groupShape(index = 0, count = 1),
-                        modifier = Modifier.verticalScroll(rememberScrollState()),
-                    ) {
-                        options.forEachIndexed { index, option ->
-                            val isSelected = option == selected
-                            SelectableDropdownMenuItem(
-                                selected = isSelected,
-                                onClick = {
-                                    expanded = false
-                                    if (!isSelected) onSelect(option)
-                                },
-                                text = { Text(text = label(option)) },
-                                shapes = MenuDefaults.itemShape(index = index, count = options.size),
-                                // 选中底色用 secondaryContainer（跟首页 chip、开关选中态同一套），
-                                // 不用默认的 tertiaryContainer——蓝种子下那是粉紫，跟整页不搭
-                                colors = MenuDefaults.selectableItemColors(
-                                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                ),
-                                // 只有选中项前面有勾：没选中的文字和勾的左沿对齐，和 KernelSU 一致
-                                selectedLeadingIcon = {
-                                    Icon(
-                                        imageVector = TrackrIcons.Check,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(MenuDefaults.LeadingIconSize),
-                                    )
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
+    CouiPopupPreference(
+        title = title,
+        value = value,
+        options = options,
+        selected = selected,
+        optionLabel = label,
+        onSelect = onSelect,
+        modifier = modifier.fillMaxWidth(),
+        summary = subtitle,
+    )
 }
 
-/** 开关行：整行可点 */
+/** 开关行（COUI Demo 风格）：整行可点 + 右侧 COUI 开关 */
 @Composable
 private fun SwitchRow(
     title: String,
@@ -732,33 +706,11 @@ private fun SwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // 底色用 background 而不是 Surface：Surface 会套一层 clip，
-    // 圆角一变成非等角（首尾 16dp、中间 4dp）行内的 toggleable 就收不到点击了。
-    // 但 background 自己不裁水波纹，必须补一层「只裁绘制、不裁命中」的裁剪，否则涟漪会从圆角外溢。
-    val shape = LocalSegmentedShape.current
-    // 整行可点时由行自己给触感（行里的 TrackrSwitch 不接收点击）
-    val toggleHaptic = rememberToggleHaptic()
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(TrackrTheme.cardContainer, shape)
-            .clipContentTo(shape)
-            .toggleable(
-                value = checked,
-                role = Role.Switch,
-                onValueChange = { next ->
-                    toggleHaptic(next)
-                    onCheckedChange(next)
-                },
-            )
-            .heightIn(min = 56.dp)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        RowTexts(title = title, subtitle = subtitle, modifier = Modifier.weight(1f))
-        Spacer(Modifier.width(12.dp))
-        TrackrSwitch(checked = checked, onCheckedChange = null)
-    }
+    CouiSwitchPreference(
+        title = title,
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = modifier.fillMaxWidth(),
+        summary = subtitle,
+    )
 }
-
-

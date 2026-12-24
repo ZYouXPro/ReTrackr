@@ -40,7 +40,7 @@ internal object ElderLayoutChecks {
         val rootWidth = rule.onRoot().fetchSemanticsNode().size.width.toFloat()
         textNodes.forEach { node ->
             val results = mutableListOf<TextLayoutResult>()
-            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results).let { }
             val result = results.singleOrNull() ?: return@forEach
             val text = result.layoutInput.text
             // 不用 hasVisualOverflow：Column 里的 Text 会先按内容宽量一次，它对没裁的字也报 true（截图里字是完整的）。

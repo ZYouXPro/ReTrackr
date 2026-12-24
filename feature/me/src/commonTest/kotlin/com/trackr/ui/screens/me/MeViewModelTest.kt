@@ -16,6 +16,7 @@ import com.trackr.core.testing.MainDispatcherHolder
 import com.trackr.data.repository.FakeScheduledReminderRepository
 import com.trackr.ui.platform.LiveUpdateAccess
 import com.trackr.ui.platform.LiveUpdateStatus
+import com.trackr.ui.platform.NativePredictiveBackAccess
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
@@ -56,7 +57,8 @@ class MeViewModelTest {
         liveUpdateAccess: LiveUpdateAccess? = liveUpdate,
         versionName: String? = "0.0.3",
         boardingTrace: BoardingTraceLog? = null,
-        locationSource: LocationSource? = null
+        locationSource: LocationSource? = null,
+        nativePredictiveBackAccess: NativePredictiveBackAccess? = null
     ) = MeViewModel(
         settings = settings,
         reminderRepository = reminders,
@@ -65,7 +67,8 @@ class MeViewModelTest {
         liveUpdateAccess = liveUpdateAccess,
         versionName = versionName,
         boardingTrace = boardingTrace,
-        locationSource = locationSource
+        locationSource = locationSource,
+        nativePredictiveBackAccess = nativePredictiveBackAccess
     )
 
     /** 假的判定记录：[shareResult] 是分享面板开没开成 */
@@ -206,6 +209,22 @@ class MeViewModelTest {
         viewModel.onEvent(MeEvent.SetTransitCode(TransitCodeProvider.UNIONPAY))
         testScheduler.advanceUntilIdle()
         assertEquals(TransitCodeProvider.UNIONPAY, viewModel.uiState.value.preferredTransitCode)
+    }
+
+    @Test
+    fun bottomSearchButton_switchWritesSetting_andDefaultsOn() = runTest(main.dispatcher) {
+        val viewModel = createViewModel()
+        // 默认开启
+        assertTrue(viewModel.uiState.value.showBottomSearchButton)
+
+        viewModel.onEvent(MeEvent.SetShowBottomSearchButton(false))
+        testScheduler.advanceUntilIdle()
+        assertFalse(settings.showBottomSearchButton.value)
+        assertFalse(viewModel.uiState.value.showBottomSearchButton)
+
+        viewModel.onEvent(MeEvent.SetShowBottomSearchButton(true))
+        testScheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.showBottomSearchButton)
     }
 
     @Test
@@ -427,6 +446,34 @@ class MeViewModelTest {
         assertEquals("周末", shortRepeatText(setOf(6, 7)))
         assertEquals("周一、三", shortRepeatText(setOf(3, 1)))
         assertEquals("工作日 07:05 · 325", reminderSummary(reminder("a", hour = 7, minute = 5, lineName = "325")))
+    }
+
+    @Test
+    fun nativePredictiveBack_respectsSupport_defaultsOn_andPersists() = runTest(main.dispatcher) {
+        val unsupported = createViewModel(
+            nativePredictiveBackAccess = object : NativePredictiveBackAccess {
+                override val isSupported: Boolean = false
+            }
+        )
+        assertFalse(unsupported.uiState.value.nativePredictiveBackSupported)
+
+        val supported = createViewModel(
+            nativePredictiveBackAccess = object : NativePredictiveBackAccess {
+                override val isSupported: Boolean = true
+            }
+        )
+        assertTrue(supported.uiState.value.nativePredictiveBackSupported)
+        assertTrue(supported.uiState.value.nativePredictiveBack)
+
+        supported.onEvent(MeEvent.SetNativePredictiveBack(false))
+        testScheduler.advanceUntilIdle()
+        assertFalse(settings.nativePredictiveBack.value)
+        assertFalse(supported.uiState.value.nativePredictiveBack)
+
+        supported.onEvent(MeEvent.SetNativePredictiveBack(true))
+        testScheduler.advanceUntilIdle()
+        assertTrue(settings.nativePredictiveBack.value)
+        assertTrue(supported.uiState.value.nativePredictiveBack)
     }
 
     @Test

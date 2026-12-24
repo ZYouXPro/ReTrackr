@@ -1,5 +1,6 @@
 package com.trackr.ui.screens.linedetail.components
 
+import com.trackr.core.designsystem.coui.tapThroughWhileScrolling
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.trackr.core.designsystem.component.TrackrBottomSheet
+import com.trackr.core.designsystem.coui.rememberSheetDismissThen
 import com.trackr.core.designsystem.resources.Res
 import com.trackr.core.designsystem.resources.group_none
 import com.trackr.core.designsystem.resources.ic_check
@@ -42,16 +44,16 @@ fun FavoriteGroupPickerSheet(
     onPick: (String?) -> Unit,
     onDismiss: () -> Unit
 ) {
-    TrackrBottomSheet(onDismissRequest = onDismiss) {
-        Text(
-            text = stringResource(LineRes.string.line_group_pick_title),
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
-        )
-        GroupRow(name = stringResource(Res.string.group_none), selected = currentGroupId == null, onClick = { onPick(null) })
+    TrackrBottomSheet(
+        onDismissRequest = onDismiss,
+        title = stringResource(LineRes.string.line_group_pick_title),
+    ) {
+        // 必须在面板内容里取，才能拿到面板提供的退场动画入口
+        val dismissThen = rememberSheetDismissThen()
+        Spacer(modifier = Modifier.height(4.dp))
+        GroupRow(name = stringResource(Res.string.group_none), selected = currentGroupId == null, onClick = { dismissThen { onPick(null) } })
         groups.forEach { group ->
-            GroupRow(name = group.name, selected = currentGroupId == group.id, onClick = { onPick(group.id) })
+            GroupRow(name = group.name, selected = currentGroupId == group.id, onClick = { dismissThen { onPick(group.id) } })
         }
         Spacer(modifier = Modifier.height(16.dp))
     }
@@ -63,6 +65,7 @@ private fun GroupRow(name: String, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
+            .tapThroughWhileScrolling(onClick = onClick)
             .padding(horizontal = 24.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

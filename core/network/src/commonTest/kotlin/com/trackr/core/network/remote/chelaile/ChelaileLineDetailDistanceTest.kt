@@ -1,5 +1,6 @@
 package com.trackr.core.network.remote.chelaile
 
+import com.trackr.core.model.BusCrowdLevel
 import com.trackr.core.network.testing.MockReply
 import com.trackr.core.network.testing.mockHttpClient
 import com.trackr.core.network.testing.mockResponse
@@ -188,5 +189,60 @@ class ChelaileLineDetailDistanceTest {
         val detail = client.getLineDetail(cityId = "0577", lineId = "b6_line", targetOrder = 30)
 
         assertEquals(4800, detail.buses.first { it.busId == "bus_approaching" }.distanceToTargetMeters)
+    }
+
+    @Test
+    fun getLineDetail_parsesBusTagListAndCapacityIntoBadges() = runBlocking {
+        val body = """
+            {
+              "jsonr": {
+                "data": {
+                  "line": {
+                    "lineId": "010-1-0",
+                    "name": "1",
+                    "lineNo": "1",
+                    "direction": 0,
+                    "startSn": "A",
+                    "endSn": "B",
+                    "lineDisplayTags": [{"name": "敬老专线"}]
+                  },
+                  "stations": [
+                    {"sId": "s1", "sn": "A", "order": 1, "wgsLat": 39.90, "wgsLng": 116.15},
+                    {"sId": "s2", "sn": "B", "order": 2, "wgsLat": 39.91, "wgsLng": 116.16}
+                  ],
+                  "buses": [
+                    {
+                      "busId": "bus1", "licence": "京A00001", "order": 2, "lat": 39.905, "lng": 116.155,
+                      "capacity": 3,
+                      "busTagList": [
+                        {"title": "拥挤", "imageUrlKey": "拥挤度_3"},
+                        {"title": "无障碍", "imageUrlKey": "无障碍"}
+                      ],
+                      "busDescList": ["无障碍"]
+                    },
+                    {
+                      "busId": "bus2", "licence": "京A00002", "order": 1, "lat": 39.901, "lng": 116.151,
+                      "capacity": 1,
+                      "busTagList": [
+                        {"title": "不拥挤", "imageUrlKey": "拥挤度_1"},
+                        {"title": "空调", "imageUrlKey": "空调"}
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+        """.trimIndent()
+        val client = ChelaileApiClient(mockHttpClient { request -> mockResponse(request, body) })
+
+        val detail = client.getLineDetail(cityId = "027", lineId = "010-1-0", targetOrder = null)
+
+        assertEquals(listOf("敬老专线"), detail.line.lineTags)
+        val crowded = detail.buses.first { it.busId == "bus1" }
+        assertEquals(BusCrowdLevel.CROWDED, crowded.crowdLevel)
+        assertEquals(listOf("无障碍"), crowded.vehicleTags)
+        val comfortable = detail.buses.first { it.busId == "bus2" }
+        assertEquals(BusCrowdLevel.COMFORTABLE, comfortable.crowdLevel)
+        assertEquals(listOf("空调"), comfortable.vehicleTags)
     }
 }

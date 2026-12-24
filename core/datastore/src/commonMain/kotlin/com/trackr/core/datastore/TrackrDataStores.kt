@@ -40,6 +40,9 @@ object SettingsKeys {
     val ENGINE_MODE = stringPreferencesKey("engine_mode")
     val PREFERRED_TRANSIT_CODE_PROVIDER = stringPreferencesKey("preferred_transit_code_provider")
 
+    /** 首页悬浮底栏左侧的搜索融球按钮；没有 = 显示 */
+    val SHOW_BOTTOM_SEARCH_BUTTON = booleanPreferencesKey("show_bottom_search_button")
+
     /** 首页右下角的「乘车码」悬浮按钮（用 NFC 刷卡的关掉，免得挡住列表）；没有 = 显示 */
     val SHOW_TRANSIT_CODE_BUTTON = booleanPreferencesKey("show_transit_code_button")
     val NEARBY_STOPS_COUNT = intPreferencesKey("nearby_stops_count")
@@ -82,6 +85,9 @@ object SettingsKeys {
 
     /** 线路详情走向条样式（`RailMode` 的名字）；没有或认不出 = 横排 */
     val RAIL_MODE = stringPreferencesKey("rail_mode")
+
+    /** 系统原生预测性返回动画（Android 14+ 多 Activity 原生转场）；没有 = 开 */
+    val NATIVE_PREDICTIVE_BACK = booleanPreferencesKey("native_predictive_back")
 
     /** 深浅色偏好（`ThemeMode` 的名字）；没有或认不出 = 跟随系统 */
     val THEME_MODE = stringPreferencesKey("theme_mode")

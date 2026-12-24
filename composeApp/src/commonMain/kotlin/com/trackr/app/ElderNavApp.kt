@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.EntryProviderScope
@@ -14,11 +16,13 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.runtime.result.rememberResultEventBus
 import androidx.navigation3.runtime.result.rememberResultEventBusNavEntryDecorator
-import androidx.navigation3.ui.NavDisplay
+import com.itos.coui.navigation3.CouiBackPreset
+import com.itos.coui.navigation3.PredictiveBackNavDisplay
 import com.trackr.core.navigation.ElderNavigator
 import com.trackr.core.navigation.ElderRoutes
+import com.trackr.core.navigation.OverlayKey
 import com.trackr.core.navigation.ScreenKey
-import com.trackr.core.navigation.TrackrTransitions
+import com.trackr.core.navigation.TrackrNavigator
 import com.trackr.core.navigation.deeplink.DeepLink
 import com.trackr.core.navigation.rememberElderBackStack
 import com.trackr.core.navigation.scene.BottomSheetSceneStrategy
@@ -48,9 +52,36 @@ internal const val ELDER_UNSUPPORTED_NOTICE = "长辈版不支持此功能，可
 internal fun ElderNavApp(
     deepLink: DeepLink?,
     onDeepLinkConsumed: () -> Unit,
+    onOpenSecondaryPage: ((ScreenKey) -> Unit)? = null,
 ) {
     val stack = rememberElderBackStack()
     val navigator = remember(stack) { ElderNavigator(stack) }
+    val currentOpenSecondaryPage by rememberUpdatedState(onOpenSecondaryPage)
+    val entryNavigator: TrackrNavigator = remember(navigator) {
+        object : TrackrNavigator {
+            override fun open(key: ScreenKey) {
+                val openSecondary = currentOpenSecondaryPage
+                if (openSecondary != null && ElderRoutes.isSupported(key) && key != ElderRoutes.root && key !is OverlayKey) {
+                    openSecondary(key)
+                } else {
+                    navigator.open(key)
+                }
+            }
+
+            override fun popChildPage() = navigator.popChildPage()
+
+            override fun dismiss(key: ScreenKey) = navigator.dismiss(key)
+
+            override fun showInTab(tab: ScreenKey, key: ScreenKey) {
+                val openSecondary = currentOpenSecondaryPage
+                if (openSecondary != null && ElderRoutes.isSupported(key) && key != ElderRoutes.root && key !is OverlayKey) {
+                    openSecondary(key)
+                } else {
+                    navigator.showInTab(tab, key)
+                }
+            }
+        }
+    }
 
     // 和标准版一样先取 Activity 级的首页 ViewModel；恢复到子页时首页 Route 不组合，先关掉它默认开着的轮询
     val homeViewModel = koinViewModel<BusHomeViewModel>(viewModelStoreOwner = LocalAppViewModelStoreOwner.current)
@@ -85,18 +116,16 @@ internal fun ElderNavApp(
             rememberViewModelStoreNavEntryDecorator(),
             rememberResultEventBusNavEntryDecorator(resultEventBus),
         ),
-        entryProvider = entryProvider { elderEntries(navigator) },
+        entryProvider = entryProvider { elderEntries(entryNavigator) },
     )
     Box(modifier = Modifier.fillMaxSize()) {
-        NavDisplay(
+        PredictiveBackNavDisplay(
             entries = entries,
+            preset = CouiBackPreset.CHATGPT,
             // 单栈：首页按返回交给系统退出
             onBack = { navigator.back() },
             modifier = Modifier.fillMaxSize(),
             sceneStrategies = remember { listOf(BottomSheetSceneStrategy<NavKey>()) },
-            transitionSpec = TrackrTransitions.push,
-            popTransitionSpec = TrackrTransitions.pop,
-            predictivePopTransitionSpec = TrackrTransitions.predictivePop
         )
         // 车到站（单线路「车快到时叫我」）：App 在前台时整屏变绿，盖在哪一页上都行（第 34 步）
         ElderArrivalAlertHost()
@@ -114,7 +143,7 @@ internal fun ElderNavApp(
  * 长辈版能打开的页面（§8.4）：长辈版首页（第 32 步，右上角「设置」）、长辈版搜索（第 34 步）、长辈版线路页（第 32 步）、长辈版站点页（第 34 步）和「上了哪辆？」、路线详情、「我的」及其子页。
  * 规划、编辑收藏、编辑提醒不支持，[ElderNavigator] 不会把它们压栈；`routeEntries` 里的规划页 entry 用不到。
  */
-private fun EntryProviderScope<NavKey>.elderEntries(navigator: ElderNavigator) {
+private fun EntryProviderScope<NavKey>.elderEntries(navigator: TrackrNavigator) {
     elderBusEntries(navigator)
     elderSearchEntries(navigator)
     elderLineEntries(navigator)

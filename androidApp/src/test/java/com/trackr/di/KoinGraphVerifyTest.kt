@@ -77,6 +77,7 @@ class KoinGraphVerifyTest {
     )
 
     /** 静态校验某个模块：别的模块的定义也算可用绑定 */
+    @OptIn(org.koin.core.annotation.KoinExperimentalAPI::class)
     private fun verifyModule(target: Module) {
         val others = appModules.filter { it !== target }
         module { includes(listOf(target) + others) }.verify(extraTypes = extraTypes)

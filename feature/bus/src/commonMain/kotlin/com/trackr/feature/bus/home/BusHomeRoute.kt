@@ -20,14 +20,16 @@ import com.trackr.core.navigation.ScreenKey
 fun BusHomeRoute(
     viewModel: BusHomeViewModel,
     navigator: TrackrNavigator,
+    inlineSearch: HomeInlineSearch? = null,
+    pollingEnabled: Boolean = true,
     screen: @Composable (state: BusHomeUiState, onEvent: (BusHomeEvent) -> Unit) -> Unit = { state, onEvent ->
-        BusHomeScreen(state = state, onEvent = onEvent)
+        BusHomeScreen(state = state, onEvent = onEvent, inlineSearch = inlineSearch)
     }
 ) {
-    // 首页轮询只在 App 前台、首页显示着时进行（重构计划 §4.4）：首页 entry 在组合里就是「首页页签 + 在栈顶」，
-    // 进详情 / 切页签时 entry 离开组合即停；STARTED 这一档沿用原来 shouldPollHome 的口径
-    LifecycleStartEffect(viewModel) {
-        viewModel.setPollingActive(true)
+    // 首页轮询只在 App 前台、首页显示着且未展开顶栏搜索时进行（重构计划 §4.4）：
+    // 首页 entry 离开组合（进详情 / 切页签）或展开顶栏搜索时停轮询，收起搜索/返回首页时按冷却时间决定是否补刷。
+    LifecycleStartEffect(viewModel, pollingEnabled) {
+        viewModel.setPollingActive(pollingEnabled)
         onStopOrDispose { viewModel.setPollingActive(false) }
     }
 

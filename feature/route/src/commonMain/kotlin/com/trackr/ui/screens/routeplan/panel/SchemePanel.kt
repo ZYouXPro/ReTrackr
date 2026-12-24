@@ -1,5 +1,7 @@
 package com.trackr.ui.screens.routeplan.panel
 
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.theme.CouiTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,11 +17,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import com.trackr.core.designsystem.coui.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.coui.OutlinedButton
+import com.trackr.core.designsystem.coui.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -43,7 +45,7 @@ import com.trackr.feature.route.resources.Res as RouteRes
 import com.trackr.feature.route.resources.route_leg_n
 import com.trackr.feature.route.resources.route_minutes
 import com.trackr.feature.route.resources.route_scheme_or
-import com.trackr.ui.screens.favoritesgroup.components.legLineColor
+import com.trackr.ui.components.arrival.LineBadge
 import com.trackr.ui.screens.routeplan.SchemeTabUi
 import com.trackr.ui.screens.routeplan.departArriveText
 import com.trackr.ui.screens.routeplan.planSegments
@@ -197,16 +199,15 @@ private fun SchemeTab(
     modifier: Modifier = Modifier
 ) {
     val scheme = tab.scheme
-    val subColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+    // 选中态对齐 COUI 选中菜单项 / 首页线路名 LineBadge：强调色 12% 底 + 强调色文字（无描边）
+    val selectedColor = CouiTheme.colorScheme.accentOnSurface
+    val subColor = if (selected) selectedColor.copy(alpha = 0.75f) else CouiTheme.colorScheme.onSurfaceVariant
     Surface(
         onClick = onClick,
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            1.dp,
-            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-        )
+        shape = CouiShape(12.dp, 2.5f),
+        color = if (selected) selectedColor.copy(alpha = 0.12f) else CouiTheme.colorScheme.card,
+        border = if (selected) null else BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant)
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
@@ -215,7 +216,7 @@ private fun SchemeTab(
             Text(
                 text = tab.label,
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary,
+                color = if (selected) selectedColor else MaterialTheme.colorScheme.primary,
                 maxLines = 2,
                 textAlign = TextAlign.Center,
                 overflow = TextOverflow.Ellipsis,
@@ -224,7 +225,7 @@ private fun SchemeTab(
             Text(
                 text = stringResource(RouteRes.string.route_minutes, scheme.durationMinutes),
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                color = if (selected) selectedColor else CouiTheme.colorScheme.onSurface,
                 maxLines = 1
             )
             Text(
@@ -265,23 +266,12 @@ private fun SchemeDetails(
                 )
                 leg.candidateLines.forEachIndexed { lineIndex, line ->
                     val isMain = lineIndex == 0
-                    Surface(
+                    // 线路名统一用首页线路名 LineBadge 同款样式（强调色 12% 底 + 强调色文字）
+                    LineBadge(
+                        name = if (isMain) line.lineName else stringResource(RouteRes.string.route_scheme_or, line.lineName),
                         onClick = { onLineClick(line) },
-                        shape = MaterialTheme.shapes.small,
-                        color = if (isMain) legLineColor(legIndex) else MaterialTheme.colorScheme.surfaceContainerHighest,
                         modifier = Modifier.testTag("scheme_line_chip_${line.lineName}")
-                    ) {
-                        Text(
-                            text = if (isMain) line.lineName else stringResource(RouteRes.string.route_scheme_or, line.lineName),
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = when {
-                                !isMain -> MaterialTheme.colorScheme.onSurfaceVariant
-                                legIndex == 0 -> MaterialTheme.colorScheme.onPrimary
-                                else -> MaterialTheme.colorScheme.surface
-                            },
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
-                    }
+                    )
                 }
             }
         }

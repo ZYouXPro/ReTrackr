@@ -29,6 +29,7 @@ sealed interface ThemeSettingsEvent {
     data class SetSystemSeed(val seed: SystemThemeSeed) : ThemeSettingsEvent
     data class SetFollowSystem(val follow: Boolean) : ThemeSettingsEvent
     data class SetCustomColor(val rgb: Int) : ThemeSettingsEvent
+    data class SetUseMaterialColors(val enabled: Boolean) : ThemeSettingsEvent
 }
 
 class ThemeSettingsViewModel(private val settings: SettingsRepository) : ViewModel() {
@@ -54,6 +55,7 @@ class ThemeSettingsViewModel(private val settings: SettingsRepository) : ViewMod
             is ThemeSettingsEvent.SetCustomColor -> if (event.rgb in 0..0xFFFFFF) {
                 settings.setThemeColors(colors.copy(customRgb = event.rgb))
             }
+            is ThemeSettingsEvent.SetUseMaterialColors -> settings.setThemeColors(colors.copy(useMaterialColors = event.enabled))
         }
     }
 }

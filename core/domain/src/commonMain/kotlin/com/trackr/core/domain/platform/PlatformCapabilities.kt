@@ -7,6 +7,7 @@ import com.trackr.core.model.TransitCodeProvider
 import com.trackr.core.model.UpdateCheckResult
 import com.trackr.core.model.UserFix
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlin.time.TimeSource
 
 /*
@@ -186,6 +187,13 @@ interface LocationSource {
      * 一个定位也拿不到（issue #34 就是这种情况）。Android：`LocationManagerCompat.isLocationEnabled`。
      */
     fun isLocationEnabled(): Boolean = true
+
+    /**
+     * 系统「位置信息」总开关的变化：先发一次当前状态，之后每次拨动开关再发。
+     * 定位服务重新打开后系统首定位可能要等一会儿，界面需要靠它及时重试，而不是干等用户手动刷新。
+     * 默认实现只发一次当前状态。
+     */
+    fun locationEnabledChanges(): Flow<Boolean> = flowOf(isLocationEnabled())
 
     /** 各定位来源（Android：fused / network / gps / passive）缓存的最近定位，各一个；默认只有 [lastKnown] */
     fun lastKnownFixes(): List<UserFix> = listOfNotNull(lastKnown())

@@ -1,11 +1,13 @@
 package com.trackr.feature.search
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -19,6 +21,7 @@ import com.trackr.feature.search.elder.ElderSearchScreen
 import com.trackr.core.navigation.ScreenKey
 import com.trackr.ui.screens.search.SearchEvent
 import com.trackr.ui.components.transitcode.TransitCodeChooserSheet
+import com.trackr.ui.screens.search.SearchResultsBody
 import com.trackr.ui.screens.search.SearchScreen
 import com.trackr.ui.screens.search.SearchUiState
 import com.trackr.ui.screens.search.SearchViewModel
@@ -61,6 +64,8 @@ fun EntryProviderScope<NavKey>.elderSearchEntries(navigator: TrackrNavigator) {
             )
         }
         if (chooserOpen) {
+            val showTransitCodeButton by settings.showTransitCodeButton.collectAsStateWithLifecycle()
+            val preferredTransitCodeProvider by settings.preferredTransitCodeProvider.collectAsStateWithLifecycle()
             TransitCodeChooserSheet(
                 onDismiss = { chooserOpen = false },
                 onSelect = { provider, saveAsDefault ->
@@ -69,7 +74,13 @@ fun EntryProviderScope<NavKey>.elderSearchEntries(navigator: TrackrNavigator) {
                         if (saveAsDefault) scope.launch { settings.setPreferredTransitCodeProvider(provider) }
                         transitCodeLauncher.open(provider)
                     }
-                }
+                },
+                showTransitCodeButton = showTransitCodeButton,
+                onShowTransitCodeButtonChange = { settings.setShowTransitCodeButton(it) },
+                preferredTransitCodeProvider = preferredTransitCodeProvider,
+                onPreferredTransitCodeProviderChange = { provider ->
+                    scope.launch { settings.setPreferredTransitCodeProvider(provider) }
+                },
             )
         }
     }
@@ -119,50 +130,105 @@ fun SearchRoute(
         // 不再 `state.copy(searchQuery = …)` 覆盖状态：两份真值会让「输入框文字」和「上一次真正发起的搜索词」混成一个字段。
         viewModel.queryText,
         { event ->
-            when (event) {
-                is SearchEvent.QueryChanged -> viewModel.updateSearchQuery(event.query)
-                SearchEvent.Submit -> rememberQuery()
-                is SearchEvent.HistoryClicked -> {
-                    viewModel.updateSearchQuery(event.query)
-                    viewModel.addSearchHistory(event.query)
-                }
-                is SearchEvent.RemoveHistory -> viewModel.removeSearchHistory(event.query)
-                SearchEvent.ClearHistory -> viewModel.clearSearchHistory()
-                is SearchEvent.LineClicked -> {
-                    rememberQuery()
-                    val direction = event.direction
-                    whenResumed {
-                        navigator.open(
-                            ScreenKey.LineDetail(
-                                cityId = viewModel.uiState.value.currentCity.cityId,
-                                lineId = direction.lineId,
-                                targetOrder = 1,
-                                stopId = "",
-                                source = direction.source,
-                                lineName = direction.name
-                            )
-                        )
-                    }
-                }
-                is SearchEvent.StopClicked -> {
-                    rememberQuery()
-                    val stop = event.stop
-                    whenResumed {
-                        navigator.open(
-                            ScreenKey.StopDetail(
-                                cityId = viewModel.uiState.value.currentCity.cityId,
-                                stopId = stop.stopId,
-                                stopName = stop.name,
-                                physicalStId = stop.physicalStId.orEmpty(),
-                                namesakeStId = stop.namesakeStId.orEmpty(),
-                                lat = stop.wgsLat,
-                                lng = stop.wgsLng
-                            )
-                        )
-                    }
-                }
-                SearchEvent.Back -> whenResumed { navigator.popChildPage() }
-            }
+            handleSearchEvent(
+                event = event,
+                viewModel = viewModel,
+                navigator = navigator,
+                whenResumed = ::whenResumed,
+                rememberQuery = ::rememberQuery,
+            )
         }
     )
+}
+
+/**
+ * 标准版首页顶栏搜索的内联结果内容：复用 [SearchViewModel] 与 [SearchResultsBody]，
+ * 点击线路/车站直接压入详情页，不离开首页搜索态（返回首页时保留查询，对齐 COUI-Kit Demo）。
+ */
+@Composable
+fun InlineSearchResults(
+    viewModel: SearchViewModel,
+    navigator: TrackrNavigator,
+    innerPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    fun whenResumed(block: () -> Unit) {
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) block()
+    }
+    fun rememberQuery() {
+        val query = viewModel.uiState.value.searchQuery
+        if (query.isNotBlank()) viewModel.addSearchHistory(query.trim())
+    }
+
+    SearchResultsBody(
+        state = state,
+        queryText = viewModel.queryText,
+        innerPadding = innerPadding,
+        showProgress = true,
+        modifier = modifier,
+        onEvent = { event ->
+            handleSearchEvent(
+                event = event,
+                viewModel = viewModel,
+                navigator = navigator,
+                whenResumed = ::whenResumed,
+                rememberQuery = ::rememberQuery,
+            )
+        },
+    )
+}
+
+private fun handleSearchEvent(
+    event: SearchEvent,
+    viewModel: SearchViewModel,
+    navigator: TrackrNavigator,
+    whenResumed: (() -> Unit) -> Unit,
+    rememberQuery: () -> Unit,
+) {
+    when (event) {
+        is SearchEvent.QueryChanged -> viewModel.updateSearchQuery(event.query)
+        SearchEvent.Submit -> rememberQuery()
+        is SearchEvent.HistoryClicked -> {
+            viewModel.updateSearchQuery(event.query)
+            viewModel.addSearchHistory(event.query)
+        }
+        is SearchEvent.RemoveHistory -> viewModel.removeSearchHistory(event.query)
+        SearchEvent.ClearHistory -> viewModel.clearSearchHistory()
+        is SearchEvent.LineClicked -> {
+            rememberQuery()
+            val direction = event.direction
+            whenResumed {
+                navigator.open(
+                    ScreenKey.LineDetail(
+                        cityId = viewModel.uiState.value.currentCity.cityId,
+                        lineId = direction.lineId,
+                        targetOrder = 1,
+                        stopId = "",
+                        source = direction.source,
+                        lineName = direction.name
+                    )
+                )
+            }
+        }
+        is SearchEvent.StopClicked -> {
+            rememberQuery()
+            val stop = event.stop
+            whenResumed {
+                navigator.open(
+                    ScreenKey.StopDetail(
+                        cityId = viewModel.uiState.value.currentCity.cityId,
+                        stopId = stop.stopId,
+                        stopName = stop.name,
+                        physicalStId = stop.physicalStId.orEmpty(),
+                        namesakeStId = stop.namesakeStId.orEmpty(),
+                        lat = stop.wgsLat,
+                        lng = stop.wgsLng
+                    )
+                )
+            }
+        }
+        SearchEvent.Back -> whenResumed { navigator.popChildPage() }
+    }
 }

@@ -117,6 +117,45 @@ class RemindersViewModelTest {
     }
 
     @Test
+    fun exactAlarmBanner_showsForNotifyOnlyReminderToo() = runTest(main.dispatcher) {
+        alarms = FakeReminderAlarms(exactAllowed = false)
+        reminderRepo.saveReminder(
+            sampleReminder("r_notify", hour = 8, minute = 0, enabled = true, autoStart = false)
+        )
+        val vm = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.showExactAlarmBanner)
+    }
+
+    @Test
+    fun notificationDisabledBanner_showsAndOpensSystemNotificationSettings() = runTest(main.dispatcher) {
+        var opened = 0
+        val access = object : com.trackr.ui.platform.NotificationHealthAccess {
+            override fun status() = com.trackr.ui.platform.NotificationHealth(notificationsEnabled = false)
+            override fun openAlertChannelSettings() = Unit
+            override fun openAppNotificationSettings(): Boolean {
+                opened++
+                return true
+            }
+        }
+        val vm = RemindersViewModel(
+            reminderRepository = reminderRepo,
+            favoritesRepository = favoritesRepo,
+            settings = settings,
+            alarms = alarms,
+            notices = notices,
+            notificationHealthAccess = access,
+            nowProvider = { now }
+        )
+        testScheduler.advanceUntilIdle()
+        assertFalse(vm.uiState.value.notificationsEnabled)
+
+        vm.onEvent(RemindersEvent.OpenNotificationSettings)
+        assertEquals(1, opened)
+    }
+
+    @Test
     fun createFromFavoriteLineStop_savesReminderAndPostsNotice() = runTest(main.dispatcher) {
         val stop = FavoriteStationLine(
             id = "034_line325_5",

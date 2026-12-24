@@ -68,6 +68,9 @@ class FakeSettingsRepository(
     private val _preferredTransitCodeProvider = MutableStateFlow(initialTransitCodeProvider)
     override val preferredTransitCodeProvider: StateFlow<TransitCodeProvider> = _preferredTransitCodeProvider.asStateFlow()
 
+    private val _showBottomSearchButton = MutableStateFlow(true)
+    override val showBottomSearchButton: StateFlow<Boolean> = _showBottomSearchButton.asStateFlow()
+
     private val _showTransitCodeButton = MutableStateFlow(true)
     override val showTransitCodeButton: StateFlow<Boolean> = _showTransitCodeButton.asStateFlow()
 
@@ -106,6 +109,9 @@ class FakeSettingsRepository(
     private val _railMode = MutableStateFlow(RailMode.Horizontal)
     override val railMode: StateFlow<RailMode> = _railMode.asStateFlow()
 
+    private val _nativePredictiveBack = MutableStateFlow(true)
+    override val nativePredictiveBack: StateFlow<Boolean> = _nativePredictiveBack.asStateFlow()
+
     private val _themeColors = MutableStateFlow(ThemeColors())
     override val themeColors: StateFlow<ThemeColors> = _themeColors.asStateFlow()
 
@@ -125,6 +131,10 @@ class FakeSettingsRepository(
 
     override fun setRailMode(mode: RailMode) {
         _railMode.value = mode
+    }
+
+    override fun setNativePredictiveBack(enabled: Boolean) {
+        _nativePredictiveBack.value = enabled
     }
 
     override fun setThemeMode(mode: ThemeMode) {
@@ -149,6 +159,10 @@ class FakeSettingsRepository(
 
     override fun setShowOnLockScreen(enabled: Boolean) {
         _showOnLockScreen.value = enabled
+    }
+
+    override fun setShowBottomSearchButton(enabled: Boolean) {
+        _showBottomSearchButton.value = enabled
     }
 
     override fun setShowTransitCodeButton(enabled: Boolean) {
@@ -561,12 +575,20 @@ class FakeLocationRepository(
     /** 有没有定位权限；首页提示「没有定位权限」时置 false */
     var permissionGranted: Boolean = true
 
+    private val _systemLocationEnabled = MutableStateFlow(true)
+
     /** 系统「位置信息」总开关；首页提示「手机定位服务未开启」时置 false */
     var systemLocationEnabled: Boolean = true
+        set(value) {
+            field = value
+            _systemLocationEnabled.value = value
+        }
 
     override fun hasPermission(): Boolean = permissionGranted
 
     override fun isSystemLocationEnabled(): Boolean = systemLocationEnabled
+
+    override fun systemLocationEnabledChanges(): Flow<Boolean> = _systemLocationEnabled
 
     override fun fixes(tier: LocationCadence.Tier): Flow<UserFix> =
         if (tier == LocationCadence.Tier.OFF) emptyFlow() else live

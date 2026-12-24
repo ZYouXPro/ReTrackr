@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package com.trackr.ui.screens.me
 
 import androidx.compose.foundation.layout.Arrangement
@@ -7,29 +5,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,17 +25,29 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.trackr.core.designsystem.component.SegmentedCard
-import com.trackr.core.designsystem.component.TopBarIconButton
-import com.trackr.core.designsystem.theme.TrackrShape
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.layout.Divider
+import com.itos.coui.layout.Footer
+import com.itos.coui.layout.Group
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as CouiText
+import com.itos.coui.theme.CouiTheme
+import com.trackr.core.designsystem.component.CouiPill
+import com.trackr.core.designsystem.component.CouiPreference
+import com.trackr.core.designsystem.component.TrackrPage
+import com.trackr.core.designsystem.coui.AlertDialog
+import com.trackr.core.designsystem.coui.Button
+import com.trackr.core.designsystem.coui.CircularProgressIndicator
+import com.trackr.core.designsystem.coui.Surface
+import com.trackr.core.designsystem.coui.TextButton
 import com.trackr.core.designsystem.resources.Res
 import com.trackr.core.designsystem.resources.action_back
 import com.trackr.core.designsystem.resources.action_close
 import com.trackr.core.designsystem.resources.action_retry
-import com.trackr.core.designsystem.resources.ic_back
 import com.trackr.core.designsystem.resources.ic_bus
 import com.trackr.core.designsystem.resources.ic_check
 import com.trackr.core.designsystem.resources.ic_warning
+import com.trackr.core.designsystem.theme.TrackrShape
 import com.trackr.feature.me.resources.Res as MeRes
 import com.trackr.feature.me.resources.me_about_changelog
 import com.trackr.feature.me.resources.me_about_check_failed
@@ -79,10 +76,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 
 /**
- * 关于页（第 25 步从 `androidMain` 的旧页改成 commonMain）。
- *
- * 「检查更新」只有 Android 有（`AboutUiState.canCheckUpdates`，§2.9）。
- * 应用图标是设计系统里的公交图标，不读平台 Manifest。
+ * 关于页（COUI Demo 设置页风格）：大标题折叠顶栏 + 应用标识 + COUI `Group` 卡片分组。
  */
 @Composable
 fun AboutScreen(
@@ -91,139 +85,110 @@ fun AboutScreen(
     modifier: Modifier = Modifier
 ) {
     val uriHandler = LocalUriHandler.current
+    val pageColors = CouiPageDefaults.themeColors()
 
-    Scaffold(
+    TrackrPage(
+        title = stringResource(MeRes.string.me_about_title),
         modifier = modifier,
-        contentWindowInsets = WindowInsets.safeDrawing,
-        topBar = {
-            TopAppBar(
-                title = { Text(text = stringResource(MeRes.string.me_about_title), fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    TopBarIconButton(
-                        icon = vectorResource(Res.drawable.ic_back),
-                        contentDescription = stringResource(Res.string.action_back),
-                        onClick = { onEvent(AboutEvent.Back) },
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background
-                )
-            )
-        }
-    ) { paddingValues ->
+        onBack = { onEvent(AboutEvent.Back) },
+        backDescription = stringResource(Res.string.action_back),
+    ) {
+        // 应用标识：图标 + 名字 + 版本胶囊
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(paddingValues)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // 应用标识：图标 + 名字 + 版本胶囊，和设置页的分组标题保持同一套节奏
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp, bottom = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                // 图标就是启动遮罩那张矢量图（同一份几何），比原来大一圈：
-                // 点一下会震动 + 倒放启动动画并停住，再点一下震动 + 正放回来（见 AppIcon.kt）
-                AppIconBadge(size = 104.dp)
+            AppIconBadge(size = 104.dp)
 
-                Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-                Text(
-                    text = stringResource(MeRes.string.me_app_name),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+            Text(
+                text = stringResource(MeRes.string.me_app_name),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = CouiTheme.colorScheme.onSurface
+            )
 
-                Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(2.dp))
 
-                // 英文名跟在中文名下面，比标题小一档、颜色退一层，读起来是「主名 + 副名」而不是两个标题
-                Text(
-                    text = stringResource(MeRes.string.me_app_name_en),
-                    style = MaterialTheme.typography.bodyMedium,
-                    letterSpacing = 0.8.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            Text(
+                text = stringResource(MeRes.string.me_app_name_en),
+                style = MaterialTheme.typography.bodyMedium,
+                letterSpacing = 0.8.sp,
+                color = CouiTheme.colorScheme.onSurfaceVariant
+            )
 
-                Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-                Surface(
-                    shape = TrackrShape.pill,
-                    // 取色和设置页每行右侧的值胶囊一致（secondaryContainer + onSecondaryContainer），
-                    // 整页的「小胶囊」读起来是同一族
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                ) {
-                    Text(
-                        text = if (state.versionName.isBlank()) {
-                            stringResource(MeRes.string.me_about_version_unknown)
-                        } else {
-                            stringResource(MeRes.string.me_about_version, state.versionName)
-                        },
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                    )
-                }
+            CouiPill(
+                text = if (state.versionName.isBlank()) {
+                    stringResource(MeRes.string.me_about_version_unknown)
+                } else {
+                    stringResource(MeRes.string.me_about_version, state.versionName)
+                },
+                containerColor = CouiTheme.colorScheme.accent.copy(alpha = 0.14f),
+                contentColor = CouiTheme.colorScheme.accent,
+                textKind = CouiTextKind.ItemSummary,
+            )
+        }
+
+        Group(title = "应用信息") {
+            if (state.canCheckUpdates) {
+                UpdateRow(state = state, onClick = { onEvent(AboutEvent.CheckForUpdates) })
+                Divider()
             }
+            CouiPreference(title = "ReTrackr", value = "zyoux")
+            Divider()
+            LinkRow(
+                title = "UI",
+                value = "ItosEO/COUI-Kit",
+                onClick = { uriHandler.openUri(COUI_KIT_URL) }
+            )
+            Divider()
+            LinkRow(
+                title = "GitHub",
+                value = "5151561/Trackr",
+                badge = "原作者",
+                onClick = { uriHandler.openUri(PROJECT_URL) }
+            )
+            Divider()
+            CouiPreference(title = "友情提醒", value = "完全免费")
+        }
 
-            SettingsGroup(title = "应用信息") {
-                if (state.canCheckUpdates) {
-                    item { UpdateRow(state = state, onClick = { onEvent(AboutEvent.CheckForUpdates) }) }
-                }
-                // 紧跟「检查新版本」之后，说明这个包是谁在维护；纯展示，不给点击
-                item { TextRow(title = "ReTrackr", value = "zyoux") }
-                item {
-                    LinkRow(
-                        title = "GitHub",
-                        value = "5151561/Trackr",
-                        badge = "原作者",
-                        onClick = { uriHandler.openUri(PROJECT_URL) }
-                    )
-                }
-                item { TextRow(title = "友情提醒", value = "完全免费") }
-            }
-
-            SettingsGroup(title = "说明") {
-                item {
-                    TextBlock(
-                        title = stringResource(MeRes.string.me_about_data_title),
-                        body = stringResource(MeRes.string.me_about_data_body)
-                    )
-                }
-                if (state.showLiveUpdateNote) {
-                    item {
-                        TextBlock(
-                            title = stringResource(MeRes.string.me_about_live_title),
-                            body = stringResource(MeRes.string.me_about_live_body_1) +
-                                stringResource(MeRes.string.me_about_live_body_2)
-                        )
-                    }
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp, bottom = 24.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "Copyright (c) 2026 busonroad contributors",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+        Group(title = "说明") {
+            TextBlock(
+                title = stringResource(MeRes.string.me_about_data_title),
+                body = stringResource(MeRes.string.me_about_data_body)
+            )
+            if (state.showLiveUpdateNote) {
+                Divider()
+                TextBlock(
+                    title = stringResource(MeRes.string.me_about_live_title),
+                    body = stringResource(MeRes.string.me_about_live_body_1) +
+                        stringResource(MeRes.string.me_about_live_body_2)
                 )
             }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp, bottom = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            CouiText(
+                text = "Copyright (c) 2026 busonroad contributors",
+                kind = CouiTextKind.GroupFooter,
+                color = pageColors.disabled,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 
     UpdateDialogs(
         update = state.update,
-        // 关掉之后 state.update 还在（行上要继续显示结果），只有这个标记决定弹不弹
         visible = state.updateDialogVisible,
         onRetry = { onEvent(AboutEvent.CheckForUpdates) },
         onDismiss = { onEvent(AboutEvent.DismissUpdateDialog) }
@@ -243,11 +208,11 @@ private fun UpdateRow(state: AboutUiState, onClick: () -> Unit) {
         }
         is AboutUpdateUiState.HasUpdate -> {
             value = stringResource(MeRes.string.me_about_new_version)
-            valueColor = MaterialTheme.colorScheme.primary
+            valueColor = CouiTheme.colorScheme.accent
         }
         is AboutUpdateUiState.UpToDate -> {
             value = stringResource(MeRes.string.me_about_up_to_date)
-            valueColor = MaterialTheme.colorScheme.primary
+            valueColor = CouiTheme.colorScheme.accent
         }
         is AboutUpdateUiState.Error -> {
             value = stringResource(MeRes.string.me_about_check_failed_retry)
@@ -255,24 +220,21 @@ private fun UpdateRow(state: AboutUiState, onClick: () -> Unit) {
         }
         AboutUpdateUiState.Idle -> {
             value = stringResource(MeRes.string.me_about_tap_to_check)
-            valueColor = MaterialTheme.colorScheme.primary
+            valueColor = CouiTheme.colorScheme.accent
         }
     }
-    SettingRow(
+    CouiPreference(
         title = stringResource(MeRes.string.me_about_check_update),
         onClick = onClick,
-        // 值本身就是「这里可以点」，和设置页的下拉行一样不画箭头
-        dropdown = true,
+        showChevron = false,
         value = value,
-        valueColor = valueColor,
-        // 检查中也走值胶囊（只是把文字换成转圈），不再整块换掉右侧内容：
-        // 换掉的话胶囊会突然消失、变成一行飘着的字，检查完又变回来，跳一下
+        valueColor = valueColor ?: Color.Unspecified,
         trailing = if (checking) {
             {
                 Surface(
                     shape = TrackrShape.pill,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    color = CouiTheme.colorScheme.container,
+                    contentColor = CouiTheme.colorScheme.accent,
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -281,12 +243,13 @@ private fun UpdateRow(state: AboutUiState, onClick: () -> Unit) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(14.dp),
                             strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.primary
+                            color = CouiTheme.colorScheme.accent
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text(
+                        CouiText(
                             text = stringResource(MeRes.string.me_about_checking),
-                            style = MaterialTheme.typography.labelLarge,
+                            kind = CouiTextKind.ItemSummary,
+                            color = CouiTheme.colorScheme.accent,
                             maxLines = 1,
                         )
                     }
@@ -300,87 +263,55 @@ private fun UpdateRow(state: AboutUiState, onClick: () -> Unit) {
 
 @Composable
 private fun LinkRow(title: String, value: String, badge: String? = null, onClick: () -> Unit) {
-    SettingRow(
+    CouiPreference(
         title = title,
         onClick = onClick,
-        dropdown = true,
+        showChevron = false,
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
+                CouiText(
                     text = value,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                    kind = CouiTextKind.ItemValue,
+                    color = CouiTheme.colorScheme.accent,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 16.dp),
+                    textAlign = TextAlign.End,
                 )
                 if (!badge.isNullOrBlank()) {
                     Spacer(modifier = Modifier.width(6.dp))
-                    // 和设置页每行右侧的值胶囊同一套取色（secondaryContainer + onSecondaryContainer）；
-                    // 原来用的 primaryContainer 比旁边那圈「值」更重，一眼看着像另一个层级的按钮
-                    Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                    ) {
-                        Text(
-                            text = badge,
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
+                    CouiPill(
+                        text = badge,
+                        containerColor = CouiTheme.colorScheme.accent.copy(alpha = 0.14f),
+                        contentColor = CouiTheme.colorScheme.accent,
+                    )
                 }
             }
-        }
+        },
     )
 }
 
-/** 纯展示的一行（不可点）：和可点的行同一套卡，只是没有水波纹 */
-@Composable
-private fun TextRow(title: String, value: String) {
-    SegmentedCard {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            RowTexts(title = title, subtitle = null, modifier = Modifier.weight(1f))
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = value,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.End,
-            )
-        }
-    }
-}
-
-/** 说明段落：和设置页同一种卡（cardContainer + 组内圆角），不再单独画虚线分隔 */
+/** 说明段落：COUI 列表卡片中的标题 + 正文 */
 @Composable
 private fun TextBlock(title: String, body: String) {
-    SegmentedCard {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = body,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    ) {
+        CouiText(
+            text = title,
+            kind = CouiTextKind.ItemTitle,
+            color = CouiTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Start,
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        CouiText(
+            text = body,
+            kind = CouiTextKind.ItemSummary,
+            color = CouiTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Start,
+        )
     }
 }
 
@@ -400,15 +331,13 @@ private fun UpdateDialogs(
                 Icon(
                     imageVector = vectorResource(Res.drawable.ic_bus),
                     contentDescription = stringResource(MeRes.string.me_about_new_version),
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = CouiTheme.colorScheme.accent,
                     modifier = Modifier.size(32.dp)
                 )
             },
             title = {
                 Text(
-                    text = stringResource(MeRes.string.me_about_new_version_name, update.updateInfo.versionName),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
+                    text = stringResource(MeRes.string.me_about_new_version_name, update.updateInfo.versionName)
                 )
             },
             text = {
@@ -422,30 +351,29 @@ private fun UpdateDialogs(
                         Text(
                             text = stringResource(MeRes.string.me_about_publish_time, update.updateInfo.publishTime.toString()),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = CouiTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Text(
                         text = stringResource(MeRes.string.me_about_changelog),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = CouiTheme.colorScheme.onSurface
                     )
                     Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = TrackrShape.badge,
+                        color = CouiTheme.colorScheme.container,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = update.updateInfo.changelog,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = CouiTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(12.dp)
                         )
                     }
                 }
             },
-            // 只提示有新版本，不下载、不跳转：点「确认」就关掉
             confirmButton = {
                 Button(onClick = onDismiss) {
                     Text(stringResource(MeRes.string.me_about_got_it))
@@ -459,22 +387,18 @@ private fun UpdateDialogs(
                 Icon(
                     imageVector = vectorResource(Res.drawable.ic_check),
                     contentDescription = stringResource(MeRes.string.me_about_latest),
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = CouiTheme.colorScheme.accent,
                     modifier = Modifier.size(32.dp)
                 )
             },
             title = {
                 Text(
-                    text = stringResource(MeRes.string.me_about_latest),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    text = stringResource(MeRes.string.me_about_latest)
                 )
             },
             text = {
                 Text(
-                    text = stringResource(MeRes.string.me_about_latest_body, update.currentVersionName),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = stringResource(MeRes.string.me_about_latest_body, update.currentVersionName)
                 )
             },
             confirmButton = {
@@ -494,16 +418,12 @@ private fun UpdateDialogs(
             },
             title = {
                 Text(
-                    text = stringResource(MeRes.string.me_about_check_failed),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    text = stringResource(MeRes.string.me_about_check_failed)
                 )
             },
             text = {
                 Text(
-                    text = update.message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = update.message
                 )
             },
             confirmButton = {

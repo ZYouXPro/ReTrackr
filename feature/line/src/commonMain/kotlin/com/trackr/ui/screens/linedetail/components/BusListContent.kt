@@ -1,6 +1,10 @@
 package com.trackr.ui.screens.linedetail.components
 
-import androidx.compose.foundation.BorderStroke
+import com.itos.coui.shape.CouiCapsuleShape
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.theme.CouiTheme
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,11 +16,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.component.CouiPill
+import com.trackr.core.designsystem.component.couiPressScale
+import com.trackr.core.designsystem.coui.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -81,25 +85,42 @@ fun BusListContent(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(32.dp)) {
-                Icon(
-                    imageVector = vectorResource(Res.drawable.ic_back),
-                    contentDescription = stringResource(LineRes.string.line_list_back),
-                    modifier = Modifier.size(18.dp)
-                )
+            val backSource = remember { MutableInteractionSource() }
+            Surface(
+                onClick = onBack,
+                shape = CouiCapsuleShape,
+                color = CouiTheme.colorScheme.container,
+                contentColor = CouiTheme.colorScheme.onSurface,
+                interactionSource = backSource,
+                modifier = Modifier
+                    .size(32.dp)
+                    .couiPressScale(backSource, pressedScale = 0.88f),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = vectorResource(Res.drawable.ic_back),
+                        contentDescription = stringResource(LineRes.string.line_list_back),
+                        tint = CouiTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = stringResource(LineRes.string.line_list_title, selectedStop?.name ?: stringResource(LineRes.string.line_list_current_stop)),
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = CouiTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            Text(
+            Spacer(modifier = Modifier.width(8.dp))
+            CouiPill(
                 text = stringResource(LineRes.string.line_list_count, lineDetail.buses.size),
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                containerColor = CouiTheme.colorScheme.container,
+                contentColor = CouiTheme.colorScheme.onSurfaceVariant,
+                textKind = CouiTextKind.GroupTitle,
             )
         }
 
@@ -136,12 +157,9 @@ fun BusListContent(
 
                     Surface(
                         onClick = { onSelectBus(bus) },
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                        )
+                        shape = CouiShape(18.dp, 3f),
+                        color = CouiTheme.colorScheme.container,
+                        contentColor = CouiTheme.colorScheme.onSurface,
                     ) {
                         Row(
                             modifier = Modifier
@@ -206,6 +224,13 @@ fun BusListContent(
                                     fontSize = 12.sp,
                                     color = if (isPassed) busColors.busPassedGray else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                if (bus.crowdLevel != com.trackr.core.model.BusCrowdLevel.UNKNOWN || bus.vehicleTags.isNotEmpty()) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    com.trackr.ui.components.common.BusFeatureBadges(
+                                        crowdLevel = bus.crowdLevel,
+                                        vehicleTags = bus.vehicleTags
+                                    )
+                                }
                             }
 
                             Column(

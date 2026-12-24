@@ -1,53 +1,73 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-
 package com.trackr.ui.screens.me
 
+import com.trackr.core.designsystem.coui.tapThroughWhileScrolling
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.layout.Divider
+import com.itos.coui.layout.Group
+import com.itos.coui.segmentbutton.SegmentedControl
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as CouiText
+import com.itos.coui.theme.CouiTheme
 import com.trackr.core.designsystem.component.ColorPickerDialog
-import com.trackr.core.designsystem.component.SegmentedCard
-import com.trackr.core.designsystem.component.SegmentedOuterRadius
+import com.trackr.core.designsystem.component.CouiPill
+import com.trackr.core.designsystem.component.TrackrBackButton
+import com.trackr.core.designsystem.component.CouiSelectPreference
+import com.trackr.core.designsystem.component.CouiSwitchPreference
 import com.trackr.core.designsystem.component.TopBarIconButton
-import com.trackr.core.designsystem.component.TrackrSwitch
-import com.trackr.core.designsystem.component.rememberToggleHaptic
 import com.trackr.core.designsystem.component.parseRgbHex
 import com.trackr.core.designsystem.component.rgbHex
+import com.trackr.core.designsystem.coui.TopAppBar
+import com.trackr.core.designsystem.coui.OutlinedTextField
+import com.trackr.core.designsystem.coui.Scaffold
+import com.trackr.core.designsystem.coui.Surface
+import com.trackr.core.designsystem.coui.TopAppBarDefaults
 import com.trackr.core.designsystem.resources.Res as DsRes
 import com.trackr.core.designsystem.resources.action_back
 import com.trackr.core.designsystem.resources.color_picker_pick_color
@@ -67,11 +87,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 
 /**
- * 「主题与颜色」：和「设置」页同一套语言——小号主色组标题、切开的卡片组（组内 2dp、
- * 首尾外圆角）、右侧值套胶囊、选中态统一 `secondaryContainer`。
- *
- * 没有描边、没有 Tab、没有 OutlinedCard：选项一律是「胶囊 + 容器色」，
- * 点一下就生效（仓库即真相，这里只有颜色草稿和弹窗开关是本地状态）。
+ * 「主题与颜色」：COUI-Kit Demo 设置页风格——大标题折叠顶栏、COUI `Group` 分组卡片、
+ * 单选 / 开关行、组内细分隔线。默认使用 COUI 原生配色；开启「使用 Material 主题配色」后才展开取色界面。
  */
 @Composable
 fun ThemeSettingsScreen(
@@ -80,99 +97,131 @@ fun ThemeSettingsScreen(
     modifier: Modifier = Modifier,
     systemColors: SystemThemeColors? = rememberSystemThemeColors(),
 ) {
-    val dimens = TrackrTheme.dimens
     val colors = state.colors
     val nativeSystem = colors.source == ThemeColorSource.System && colors.followSystem && systemColors != null
     val seed = themeSeedColor(colors, systemColors)
     val enabled = !state.elderMode
+    val useMaterial = colors.useMaterialColors
     val styleName = stringResource(styleLabel(colors.style))
-    val seedName = when (colors.source) {
+    val seedName = if (!useMaterial) {
+        stringResource(Res.string.theme_coui_default)
+    } else when (colors.source) {
         ThemeColorSource.System -> stringResource(if (nativeSystem) Res.string.theme_follow else systemSeedLabel(colors.systemSeed))
         ThemeColorSource.Preset -> stringResource(seedLabel(colors.preset))
         ThemeColorSource.Custom -> stringResource(Res.string.theme_custom)
     }
+    val pageColors = CouiPageDefaults.themeColors()
 
+    // 二级页面：标题固定在返回按钮右侧，不随列表滚动折叠
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets.safeDrawing,
+        containerColor = pageColors.background,
         topBar = {
             TopAppBar(
                 title = {
                     Text(
                         text = stringResource(Res.string.theme_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
                 navigationIcon = {
-                    TopBarIconButton(
-                        icon = vectorResource(DsRes.drawable.ic_back),
-                        contentDescription = stringResource(DsRes.string.action_back),
+                    TrackrBackButton(
                         onClick = { onEvent(ThemeSettingsEvent.Back) },
+                        contentDescription = stringResource(DsRes.string.action_back),
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
+                    containerColor = pageColors.background,
+                    scrolledContainerColor = pageColors.background,
+                    titleContentColor = pageColors.title,
+                    navigationIconContentColor = pageColors.title,
+                    actionIconContentColor = pageColors.title,
                 ),
             )
         },
     ) { padding ->
+        // 列表铺满整屏、顶部留白放进 contentPadding：滚动时正文才会从顶栏下面穿过，
+        // 顶栏的渐进模糊和其它页面（TrackrPage）一致。
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
                 .consumeWindowInsets(padding)
                 .testTag("theme_settings"),
-            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            contentPadding = PaddingValues(
+                top = padding.calculateTopPadding() + 4.dp,
+                bottom = padding.calculateBottomPadding() + 32.dp,
+            ),
         ) {
             item("preview") {
-                ThemePreview(seedName = seedName, styleName = styleName, nativeSystem = nativeSystem)
-            }
-
-            item("group_mode") {
-                SettingsGroup(title = stringResource(Res.string.theme_mode)) {
-                    item {
-                        // 明暗模式在长辈版里也能改（长辈版锁的是配色，不是明暗），所以这里不跟 [enabled]
-                        ChoicePills(
-                            options = ThemeMode.entries,
-                            selected = state.mode,
-                            label = { stringResource(modeLabel(it)) },
-                            enabled = true,
-                            tag = { "theme_mode_${it.name}" },
-                            onSelect = { onEvent(ThemeSettingsEvent.SetMode(it)) },
-                        )
-                    }
-                }
-            }
-
-            if (state.elderMode) item("elder_notice") {
-                Text(
-                    text = stringResource(Res.string.theme_elder),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 8.dp)
+                ThemePreview(
+                    seedName = seedName,
+                    styleName = styleName,
+                    nativeSystem = nativeSystem,
+                    useMaterial = useMaterial,
                 )
             }
 
-            item("group_colors") {
-                SettingsGroup(
-                    title = stringResource(Res.string.theme_colors),
-                    value = if (nativeSystem) null else rgbHex(seed.toArgb() and 0xFFFFFF),
+            item("group_theme_mode") {
+                val modes = ThemeMode.entries
+                val labels = modes.map { stringResource(modeLabel(it)) }
+                val selectedIndex = modes.indexOf(state.mode).coerceAtLeast(0)
+                Group(
+                    title = stringResource(Res.string.theme_mode),
+                    footer = if (state.elderMode) stringResource(Res.string.theme_elder) else null,
+                    headerActions = {
+                        if (useMaterial && !nativeSystem) {
+                            CouiText(
+                                text = rgbHex(seed.toArgb() and 0xFFFFFF),
+                                kind = CouiTextKind.ItemValue,
+                                color = pageColors.summary,
+                            )
+                        }
+                    },
                 ) {
-                    item {
-                        ChoicePills(
-                            options = ThemeColorSource.entries,
-                            selected = colors.source,
-                            label = { stringResource(sourceLabel(it)) },
-                            enabled = enabled,
-                            tag = { "theme_source_${it.name}" },
-                            onSelect = { onEvent(ThemeSettingsEvent.SetSource(it)) },
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        SegmentedControl(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("theme_mode_segmented"),
+                            labels = labels,
+                            selectedIndex = selectedIndex,
+                            onSelected = { index ->
+                                modes.getOrNull(index)?.let { onEvent(ThemeSettingsEvent.SetMode(it)) }
+                            },
+                            dark = CouiTheme.isDark,
                         )
                     }
-                    when (colors.source) {
-                        ThemeColorSource.Preset -> item {
-                            SeedChoices(
+                    Divider()
+                    CouiSwitchPreference(
+                        title = stringResource(Res.string.theme_use_material),
+                        summary = stringResource(Res.string.theme_use_material_desc),
+                        checked = useMaterial,
+                        enabled = enabled,
+                        onCheckedChange = { onEvent(ThemeSettingsEvent.SetUseMaterialColors(it)) },
+                        modifier = Modifier.testTag("theme_use_material"),
+                    )
+                    if (useMaterial) {
+                        Divider()
+                        ThemeColorSource.entries.forEachIndexed { index, source ->
+                            CouiSelectPreference(
+                                title = stringResource(sourceLabel(source)),
+                                selected = colors.source == source,
+                                enabled = enabled,
+                                onSelect = { onEvent(ThemeSettingsEvent.SetSource(source)) },
+                                modifier = Modifier.testTag("theme_source_${source.name}"),
+                            )
+                            if (index != ThemeColorSource.entries.lastIndex) Divider()
+                        }
+                        Divider()
+                        when (colors.source) {
+                            ThemeColorSource.Preset -> SeedChoices(
                                 choices = ThemeSeed.entries.toList(),
                                 color = { Color(0xFF000000L or it.rgb.toLong()) },
                                 label = { stringResource(seedLabel(it)) },
@@ -180,65 +229,36 @@ fun ThemeSettingsScreen(
                                 enabled = enabled,
                                 onSelect = { onEvent(ThemeSettingsEvent.SetPreset(it)) },
                             )
-                        }
 
-                        ThemeColorSource.System -> if (systemColors == null) {
-                            item {
-                                Text(
+                            ThemeColorSource.System -> if (systemColors == null) {
+                                CouiText(
                                     text = stringResource(Res.string.theme_system_unavailable),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)
+                                    kind = CouiTextKind.ItemSummary,
+                                    color = pageColors.summary,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                                    textAlign = TextAlign.Start,
                                 )
-                            }
-                        } else {
-                            item {
-                                // 开关行：整行可点，和设置页的 SwitchRow 一样；开、关都按新值回报，
-                                // 以前事件固定写 followSystem = true，打开后就关不掉了
-                                val toggleHaptic = rememberToggleHaptic()
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .toggleable(
-                                            value = colors.followSystem,
-                                            enabled = enabled,
-                                            role = Role.Switch,
-                                            onValueChange = { next ->
-                                                toggleHaptic(next)
-                                                onEvent(ThemeSettingsEvent.SetFollowSystem(next))
-                                            },
-                                        )
-                                        .padding(horizontal = 18.dp, vertical = 12.dp)
-                                        .testTag("theme_follow_system"),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = stringResource(Res.string.theme_follow),
-                                            style = MaterialTheme.typography.bodyLarge
-                                        )
-                                        Text(
-                                            text = stringResource(Res.string.theme_follow_desc),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.padding(top = 2.dp)
-                                        )
-                                    }
-                                    Spacer(Modifier.width(12.dp))
-                                    TrackrSwitch(
-                                        checked = colors.followSystem,
-                                        onCheckedChange = null,
-                                        enabled = enabled,
-                                    )
-                                }
-                            }
-                            item {
+                            } else {
+                                // 整行可点（CouiSwitchPreference 自带 302 触感）；开、关都按新值回报，
+                                // 之前事件固定写 followSystem = true，打开后就关不掉了
+                                CouiSwitchPreference(
+                                    title = stringResource(Res.string.theme_follow),
+                                    summary = stringResource(Res.string.theme_follow_desc),
+                                    checked = colors.followSystem,
+                                    enabled = enabled,
+                                    onCheckedChange = { next ->
+                                        if (enabled) onEvent(ThemeSettingsEvent.SetFollowSystem(next))
+                                    },
+                                    modifier = Modifier.testTag("theme_follow_system"),
+                                )
+                                Divider()
                                 Column {
-                                    Text(
+                                    CouiText(
                                         text = stringResource(Res.string.theme_system_pick),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp)
+                                        kind = CouiTextKind.GroupTitle,
+                                        color = pageColors.summary,
+                                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp),
+                                        textAlign = TextAlign.Start,
                                     )
                                     SeedChoices(
                                         choices = SystemThemeSeed.entries.toList(),
@@ -250,10 +270,8 @@ fun ThemeSettingsScreen(
                                     )
                                 }
                             }
-                        }
 
-                        ThemeColorSource.Custom -> item {
-                            CustomColorField(colors.customRgb, enabled) {
+                            ThemeColorSource.Custom -> CustomColorField(colors.customRgb, enabled) {
                                 onEvent(ThemeSettingsEvent.SetCustomColor(it))
                             }
                         }
@@ -261,127 +279,68 @@ fun ThemeSettingsScreen(
                 }
             }
 
-            if (nativeSystem) item("system_style") {
+            if (!useMaterial) {
+                // 使用 COUI 默认配色时，Material 取色与风格界面全部隐藏
+            } else if (nativeSystem) item("system_style") {
                 // 跟随系统时风格由系统决定：给一张说明卡，而不是一组点了没用的选项
-                Surface(
-                    shape = RoundedCornerShape(SegmentedOuterRadius),
-                    color = TrackrTheme.cardContainer,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("theme_system_managed"),
-                ) {
+                Group(modifier = Modifier.testTag("theme_system_managed")) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text(
+                        CouiText(
                             text = stringResource(Res.string.theme_style_managed),
-                            style = MaterialTheme.typography.titleSmall
+                            kind = CouiTextKind.ItemTitle,
+                            color = pageColors.title,
+                            textAlign = TextAlign.Start,
                         )
-                        Text(
+                        CouiText(
                             text = stringResource(Res.string.theme_style_managed_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            kind = CouiTextKind.ItemSummary,
+                            color = pageColors.summary,
+                            textAlign = TextAlign.Start,
                         )
                     }
                 }
             } else item("group_style") {
-                SettingsGroup(
+                Group(
                     title = stringResource(Res.string.theme_style),
-                    value = styleName,
-                ) {
-                    item {
-                        StyleChoices(
-                            seed = seed,
-                            selected = colors.style,
-                            enabled = enabled,
-                            compact = state.elderMode,
-                            onSelect = { onEvent(ThemeSettingsEvent.SetStyle(it)) },
+                    headerActions = {
+                        CouiText(
+                            text = styleName,
+                            kind = CouiTextKind.ItemValue,
+                            color = pageColors.summary,
                         )
-                    }
-                    item {
-                        Text(
-                            text = stringResource(styleDescription(colors.style)),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)
-                        )
-                    }
-                }
-            }
-
-            item("saved") {
-                Text(
-                    text = stringResource(Res.string.theme_saved),
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
-/**
- * 一排胶囊选项（模式 / 颜色来源）。
- *
- * 选中态用 `secondaryContainer`——和收藏栏的「全部」chip、设置行右侧的值、排序切换完全同一套取色，
- * 整页只有一种「选中」的颜色，不用再靠描边或下划线区分。
- */
-@Composable
-private fun <T> ChoicePills(
-    options: List<T>,
-    selected: T,
-    label: @Composable (T) -> String,
-    enabled: Boolean,
-    tag: (T) -> String,
-    onSelect: (T) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 14.dp)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        options.forEach { option ->
-            val isSelected = option == selected
-            val name = label(option)
-            Surface(
-                onClick = { if (!isSelected) onSelect(option) },
-                enabled = enabled,
-                shape = TrackrShape.pill,
-                color = if (isSelected) {
-                    MaterialTheme.colorScheme.secondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerHigh
-                },
-                contentColor = if (isSelected) {
-                    MaterialTheme.colorScheme.onSecondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag(tag(option))
-                    .semantics {
-                        this.selected = isSelected
-                        role = Role.RadioButton
                     },
-            ) {
-                Box(
-                    modifier = Modifier.padding(vertical = 10.dp),
-                    contentAlignment = Alignment.Center
                 ) {
-                    Text(text = name, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    StyleChoices(
+                        seed = seed,
+                        selected = colors.style,
+                        enabled = enabled,
+                        compact = state.elderMode,
+                        onSelect = { onEvent(ThemeSettingsEvent.SetStyle(it)) },
+                    )
+                    Divider()
+                    CouiText(
+                        text = stringResource(styleDescription(colors.style)),
+                        kind = CouiTextKind.ItemSummary,
+                        color = pageColors.summary,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        textAlign = TextAlign.Start,
+                    )
                 }
             }
         }
     }
 }
 
-/** 色板：色块 + 名称，选中的那格套一层 `secondaryContainer` 底 */
+private val ThemeCellShape = RoundedCornerShape(16.dp)
+private val ThemeStyleCardShape = RoundedCornerShape(18.dp)
+private val ThemeMiniSurfaceShape = RoundedCornerShape(12.dp)
+private val ThemeMiniContainerShape = RoundedCornerShape(10.dp)
+private val ThemeMiniDotShape = RoundedCornerShape(7.dp)
+
+/** 色板：色块 + 名称，选中的那格套一圈 COUI 强调色圆环 */
 @Composable
 private fun <T> SeedChoices(
     choices: List<T>,
@@ -392,79 +351,80 @@ private fun <T> SeedChoices(
     onSelect: (T) -> Unit,
 ) {
     val dimens = TrackrTheme.dimens
-    val cellShape = MaterialTheme.shapes.medium
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val columns = (maxWidth / dimens.minTouchTarget).toInt().coerceIn(1, choices.size)
-        Column(
-            modifier = Modifier
-                .padding(horizontal = 12.dp, vertical = 14.dp)
-                .selectableGroup(),
-            verticalArrangement = Arrangement.spacedBy(dimens.spaceS)
-        ) {
-            choices.chunked(columns).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(dimens.spaceS)) {
-                    row.forEach { choice ->
-                        val selected = isSelected(choice)
-                        val swatch = color(choice)
-                        val name = label(choice)
-                        Column(
+    val availableWidth = (LocalConfiguration.current.screenWidthDp.dp - CouiPageDefaults.horizontalMargin * 2)
+        .coerceAtLeast(200.dp)
+    val columns = (availableWidth / dimens.minTouchTarget).toInt().coerceIn(1, choices.size)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 12.dp)
+            .selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(dimens.spaceS)
+    ) {
+        choices.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(dimens.spaceS)) {
+                row.forEach { choice ->
+                    val selected = isSelected(choice)
+                    val swatch = color(choice)
+                    val name = label(choice)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(ThemeCellShape)
+                            .clickable(enabled = enabled) { onSelect(choice) }
+                            .tapThroughWhileScrolling(enabled = enabled, onClick = { onSelect(choice) })
+                            .testTag("theme_seed_$choice")
+                            .semantics {
+                                this.selected = selected
+                                role = Role.RadioButton
+                                contentDescription = name
+                            }
+                            .padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(
                             modifier = Modifier
-                                .weight(1f)
-                                // 圆角裁一层：按压水波纹跟着格子的形状走，不会画成方角
-                                .clip(cellShape)
-                                .clickable(enabled = enabled) { onSelect(choice) }
-                                .testTag("theme_seed_$choice")
-                                .semantics {
-                                    this.selected = selected
-                                    role = Role.RadioButton
-                                    contentDescription = name
-                                }
-                                .padding(vertical = 10.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                                .size(40.dp)
+                                .background(
+                                    color = if (selected) CouiTheme.colorScheme.accent.copy(alpha = 0.18f) else Color.Transparent,
+                                    shape = CircleShape,
+                                ),
+                            contentAlignment = Alignment.Center
                         ) {
-                            // 选中光环：比色块大一圈的**圆**，而不是整格的圆角矩形底。
-                            // 原来那层 secondaryContainer 底是整格宽，比色块宽一大截，看着像溢出色块。
                             Box(
                                 modifier = Modifier
-                                    .size(40.dp)
-                                    .background(
-                                        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-                                        shape = CircleShape,
-                                    ),
+                                    .size(28.dp)
+                                    .background(swatch, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(28.dp)
-                                        .background(swatch, CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (selected) {
-                                        Icon(
-                                            imageVector = vectorResource(DsRes.drawable.ic_check),
-                                            contentDescription = null,
-                                            tint = if (swatch.luminance() > 0.4f) Color.Black else Color.White,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
+                                if (selected) {
+                                    Icon(
+                                        imageVector = vectorResource(DsRes.drawable.ic_check),
+                                        contentDescription = null,
+                                        tint = if (swatch.luminance() > 0.4f) Color.Black else Color.White,
+                                        modifier = Modifier.size(16.dp)
+                                    )
                                 }
                             }
-                            Text(
-                                text = name,
-                                style = MaterialTheme.typography.labelSmall,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(top = 6.dp)
-                            )
                         }
+                        CouiText(
+                            text = name,
+                            kind = CouiTextKind.GroupTitle,
+                            color = CouiTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 6.dp),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
-                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
 }
 
-/** 风格网格：每格一块迷你配色样张 + 名称，选中的那格换成 `secondaryContainer` 底 */
+/** 风格网格：每格一块迷你配色样张 + 名称，选中态用 COUI 强调色描边 */
 @Composable
 private fun StyleChoices(
     seed: Color,
@@ -475,30 +435,31 @@ private fun StyleChoices(
 ) {
     val dimens = TrackrTheme.dimens
     val dark = TrackrTheme.isDark
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val columns = if (maxWidth >= 300.dp && !compact) 3 else 2
-        val styles = ThemeColorStyle.entries.toList()
-        Column(
-            modifier = Modifier
-                .padding(horizontal = 12.dp, vertical = 14.dp)
-                .selectableGroup(),
-            verticalArrangement = Arrangement.spacedBy(dimens.spaceS)
-        ) {
-            styles.chunked(columns).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(dimens.spaceS)) {
-                    row.forEach { style ->
-                        StyleChoice(
-                            style = style,
-                            seed = seed,
-                            selected = style == selected,
-                            enabled = enabled,
-                            dark = dark,
-                            modifier = Modifier.weight(1f),
-                            onClick = { onSelect(style) },
-                        )
-                    }
-                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+    val availableWidth = (LocalConfiguration.current.screenWidthDp.dp - CouiPageDefaults.horizontalMargin * 2)
+        .coerceAtLeast(200.dp)
+    val columns = if (availableWidth >= 300.dp && !compact) 3 else 2
+    val styles = ThemeColorStyle.entries
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 12.dp)
+            .selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(dimens.spaceS)
+    ) {
+        styles.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(dimens.spaceS)) {
+                row.forEach { style ->
+                    StyleChoice(
+                        style = style,
+                        seed = seed,
+                        selected = style == selected,
+                        enabled = enabled,
+                        dark = dark,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onSelect(style) },
+                    )
                 }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -515,15 +476,15 @@ private fun StyleChoice(
     onClick: () -> Unit,
 ) {
     val scheme = remember(seed, style, dark) { generatedThemeColorScheme(seed, style, dark) }
-    val shape = MaterialTheme.shapes.medium
+    val accent = CouiTheme.colorScheme.accent
     Surface(
         onClick = onClick,
         enabled = enabled,
-        shape = shape,
+        shape = ThemeStyleCardShape,
         color = if (selected) {
-            MaterialTheme.colorScheme.secondaryContainer
+            CouiTheme.colorScheme.accent.copy(alpha = 0.12f)
         } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh
+            CouiTheme.colorScheme.container
         },
         modifier = modifier
             .testTag("theme_style_${style.name}")
@@ -536,32 +497,42 @@ private fun StyleChoice(
             modifier = Modifier.padding(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // 迷你配色样张：没有现成组件能表达「一整套生成的配色」，这块是示意
-            Surface(color = scheme.surface, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()) {
-                Box(Modifier.height(48.dp).padding(6.dp)) {
-                    Surface(color = scheme.secondaryContainer, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxSize()) {
-                        Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Box(Modifier.fillMaxWidth(0.5f).height(4.dp).background(scheme.onSecondaryContainer, MaterialTheme.shapes.small))
-                            Box(Modifier.width(24.dp).height(10.dp).background(scheme.primary, MaterialTheme.shapes.small))
-                        }
-                    }
-                    Box(Modifier.align(Alignment.BottomEnd).padding(4.dp).size(14.dp).background(scheme.tertiary, MaterialTheme.shapes.small))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .background(scheme.surface, ThemeMiniSurfaceShape)
+                    .padding(6.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(scheme.secondaryContainer, ThemeMiniContainerShape)
+                        .padding(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Box(Modifier.fillMaxWidth(0.5f).height(4.dp).background(scheme.onSecondaryContainer, CircleShape))
+                    Box(Modifier.width(24.dp).height(10.dp).background(scheme.primary, CircleShape))
                 }
+                Box(Modifier.align(Alignment.BottomEnd).padding(4.dp).size(14.dp).background(scheme.tertiary, ThemeMiniDotShape))
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
+                CouiText(
                     text = stringResource(styleLabel(style)),
-                    style = MaterialTheme.typography.labelLarge,
+                    kind = CouiTextKind.GroupTitle,
+                    color = if (selected) accent else CouiTheme.colorScheme.onSurface,
                     maxLines = 1,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Start,
                 )
                 if (selected) {
                     Icon(
                         imageVector = vectorResource(DsRes.drawable.ic_check),
                         contentDescription = null,
+                        tint = accent,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -571,52 +542,52 @@ private fun StyleChoice(
 }
 
 /**
- * 效果预览：一张真卡片，用当前配色画一条线路行 + 两个按钮。
- * 底色跟其他卡一样是 `cardContainer`，里面那块用 `surfaceContainerLow`，看得出层次。
+ * 效果预览：一张 COUI 分组卡片，用当前配色画一条线路行 + 两个按钮。
  */
 @Composable
-private fun ThemePreview(seedName: String, styleName: String, nativeSystem: Boolean) {
+private fun ThemePreview(
+    seedName: String,
+    styleName: String,
+    nativeSystem: Boolean,
+    useMaterial: Boolean = true,
+) {
     val dims = TrackrTheme.dimens
     val scheme = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(dims.spaceS)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp),
+                .padding(start = 32.dp, end = 32.dp, top = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
+            CouiText(
                 text = stringResource(Res.string.theme_preview),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f)
+                kind = CouiTextKind.GroupTitle,
+                color = CouiPageDefaults.themeColors().summary,
+                modifier = Modifier.weight(1f),
+                textAlign = TextAlign.Start,
             )
-            Text(
-                text = if (nativeSystem) seedName else "$seedName · $styleName",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1
+            CouiText(
+                text = if (nativeSystem || !useMaterial) seedName else "$seedName · $styleName",
+                kind = CouiTextKind.ItemSummary,
+                color = CouiPageDefaults.themeColors().summary,
+                maxLines = 1,
+                textAlign = TextAlign.End,
             )
         }
-        SegmentedCard {
+        Group {
             Column(
-                modifier = Modifier.padding(dims.cardPadding),
+                modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(dims.spaceM)
             ) {
+                CouiPill(
+                    text = stringResource(Res.string.theme_preview_favorites),
+                    containerColor = CouiTheme.colorScheme.accent.copy(alpha = 0.14f),
+                    contentColor = CouiTheme.colorScheme.accent,
+                )
                 Surface(
-                    shape = TrackrShape.pill,
-                    color = scheme.secondaryContainer,
-                    contentColor = scheme.onSecondaryContainer,
-                ) {
-                    Text(
-                        text = stringResource(Res.string.theme_preview_favorites),
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
-                }
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = scheme.surfaceContainerLow,
+                    shape = ThemeCellShape,
+                    color = CouiTheme.colorScheme.container,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -632,6 +603,7 @@ private fun ThemePreview(seedName: String, styleName: String, nativeSystem: Bool
                             Text(
                                 text = stringResource(Res.string.theme_preview_towards),
                                 style = MaterialTheme.typography.bodySmall,
+                                color = CouiTheme.colorScheme.onSurface,
                                 modifier = Modifier.weight(1f)
                             )
                             ArrivalTrailing(
@@ -646,6 +618,7 @@ private fun ThemePreview(seedName: String, styleName: String, nativeSystem: Bool
                             Text(
                                 text = stringResource(Res.string.theme_preview_other),
                                 style = MaterialTheme.typography.bodySmall,
+                                color = CouiTheme.colorScheme.onSurface,
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
@@ -657,25 +630,25 @@ private fun ThemePreview(seedName: String, styleName: String, nativeSystem: Bool
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(dims.spaceS)) {
-                    Button(
+                    com.trackr.core.designsystem.coui.Button(
                         onClick = {},
                         enabled = false,
                         shape = TrackrShape.pill,
                         modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(
+                        colors = com.trackr.core.designsystem.coui.ButtonDefaults.buttonColors(
                             disabledContainerColor = scheme.primary,
                             disabledContentColor = scheme.onPrimary
                         )
                     ) {
                         Text(stringResource(Res.string.theme_preview_track))
                     }
-                    FilledTonalButton(
+                    com.trackr.core.designsystem.coui.FilledTonalButton(
                         onClick = {},
                         enabled = false,
                         shape = TrackrShape.pill,
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            disabledContainerColor = scheme.tertiaryContainer,
-                            disabledContentColor = scheme.onTertiaryContainer
+                        colors = com.trackr.core.designsystem.coui.ButtonDefaults.filledTonalButtonColors(
+                            disabledContainerColor = scheme.secondaryContainer,
+                            disabledContentColor = scheme.onSecondaryContainer
                         )
                     ) {
                         Icon(vectorResource(DsRes.drawable.ic_qr_code), null, Modifier.size(16.dp))
@@ -695,7 +668,7 @@ private fun CustomColorField(rgb: Int, enabled: Boolean, onColor: (Int) -> Unit)
     LaunchedEffect(rgb) { if (parseRgbHex(text) != rgb) text = rgbHex(rgb) }
     val pickColorLabel = stringResource(DsRes.string.color_picker_pick_color)
     Column(
-        modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(TrackrTheme.dimens.spaceM)
     ) {
         Row(
@@ -705,8 +678,8 @@ private fun CustomColorField(rgb: Int, enabled: Boolean, onColor: (Int) -> Unit)
             Surface(
                 onClick = { picker = true },
                 enabled = enabled,
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shape = ThemeCellShape,
+                color = CouiTheme.colorScheme.container,
                 modifier = Modifier
                     .size(56.dp)
                     .testTag("theme_pick_color")
@@ -727,7 +700,7 @@ private fun CustomColorField(rgb: Int, enabled: Boolean, onColor: (Int) -> Unit)
                 singleLine = true,
                 modifier = Modifier.weight(1f).testTag("theme_hex"),
                 label = { Text(stringResource(Res.string.theme_hex)) },
-                shape = MaterialTheme.shapes.medium,
+                shape = ThemeCellShape,
                 isError = parseRgbHex(text) == null,
             )
         }

@@ -2,6 +2,13 @@
 
 package com.trackr.ui.screens.routedetail
 
+import com.trackr.core.designsystem.coui.tapThroughWhileScrolling
+import com.trackr.core.designsystem.coui.CouiMenuHost
+import com.itos.coui.menu.rememberCouiMenuAnchor
+import com.itos.coui.menu.couiMenuAnchor
+import com.itos.coui.menu.CouiMenuItem
+import com.trackr.core.designsystem.component.TrackrBackButton
+import com.itos.coui.shape.CouiShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,24 +31,23 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.trackr.core.designsystem.coui.AlertDialog
+import com.trackr.core.designsystem.coui.Button
+import com.trackr.core.designsystem.coui.Card
+import com.trackr.core.designsystem.coui.CardDefaults
+import com.trackr.core.designsystem.coui.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.trackr.core.designsystem.coui.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.coui.OutlinedTextField
+import com.trackr.core.designsystem.coui.Scaffold
+import com.itos.coui.theme.CouiTheme
+import com.trackr.core.designsystem.coui.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import com.trackr.core.designsystem.coui.TextButton
+import com.trackr.core.designsystem.coui.TopAppBar
+import com.trackr.core.designsystem.coui.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -216,64 +223,64 @@ fun RouteDetailScreen(
                 title = {
                     Text(
                         text = group?.name ?: stringResource(RouteRes.string.route_detail_title),
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
                 navigationIcon = {
-                    TopBarIconButton(
-                        icon = vectorResource(Res.drawable.ic_back),
-                        contentDescription = stringResource(Res.string.action_back),
+                    TrackrBackButton(
                         onClick = { onEvent(RouteDetailEvent.Back) },
+                        contentDescription = stringResource(Res.string.action_back),
                     )
                 },
                 actions = {
                     if (group != null && !group.isTemporary) {
-                        IconButton(
+                        TopBarIconButton(
+                            icon = vectorResource(Res.drawable.ic_clock),
+                            contentDescription = stringResource(RouteRes.string.route_detail_reminder),
                             onClick = { showReminder = true },
-                            modifier = Modifier.testTag("btn_route_reminder")
-                        ) {
-                            Icon(
-                                imageVector = vectorResource(Res.drawable.ic_clock),
-                                contentDescription = stringResource(RouteRes.string.route_detail_reminder)
-                            )
+                            modifier = Modifier.testTag("btn_route_reminder"),
+                        )
+                        val moreAnchor = rememberCouiMenuAnchor()
+                        val moreItems = buildList {
+                            add(CouiMenuItem("edit", "编辑路线"))
+                            add(CouiMenuItem("rename", stringResource(RouteRes.string.route_detail_rename)))
+                            add(CouiMenuItem("group", stringResource(RouteRes.string.route_detail_change_group)))
+                            if (!isWatchRoute) add(CouiMenuItem("reverse", stringResource(RouteRes.string.route_detail_reverse)))
+                            add(CouiMenuItem("delete", stringResource(RouteRes.string.route_detail_delete), dividerBefore = true))
                         }
                         Box {
                             TopBarIconButton(
                                 icon = vectorResource(Res.drawable.ic_more),
                                 contentDescription = stringResource(Res.string.more_actions),
-                                onClick = { showMore = true },
+                                onClick = { moreAnchor.open { showMore = true } },
+                                modifier = Modifier.couiMenuAnchor(moreAnchor),
                             )
-                            DropdownMenu(expanded = showMore, onDismissRequest = { showMore = false }) {
-                                DropdownMenuItem(
-                                    text = { Text("编辑路线") },
-                                    onClick = { showMore = false; onEvent(RouteDetailEvent.EditRoute) }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(RouteRes.string.route_detail_rename)) },
-                                    onClick = { showMore = false; showRename = true }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(RouteRes.string.route_detail_change_group)) },
-                                    onClick = { showMore = false; showMoveGroup = true }
-                                )
-                                if (!isWatchRoute) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(RouteRes.string.route_detail_reverse)) },
-                                        onClick = { showMore = false; onEvent(RouteDetailEvent.CreateReverse) }
-                                    )
-                                }
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(RouteRes.string.route_detail_delete), color = MaterialTheme.colorScheme.error) },
-                                    onClick = { showMore = false; showDelete = true }
-                                )
-                            }
+                            CouiMenuHost(
+                                expanded = showMore,
+                                onDismissRequest = { showMore = false },
+                                items = moreItems,
+                                onItemClick = { item ->
+                                    showMore = false
+                                    when (item.value) {
+                                        "edit" -> onEvent(RouteDetailEvent.EditRoute)
+                                        "rename" -> showRename = true
+                                        "group" -> showMoveGroup = true
+                                        "reverse" -> onEvent(RouteDetailEvent.CreateReverse)
+                                        "delete" -> showDelete = true
+                                    }
+                                },
+                                anchor = moreAnchor,
+                            )
                         }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background
+                    containerColor = CouiTheme.colorScheme.background,
+                    scrolledContainerColor = CouiTheme.colorScheme.background,
+                    titleContentColor = CouiTheme.colorScheme.onSurface,
+                    navigationIconContentColor = CouiTheme.colorScheme.onSurface,
+                    actionIconContentColor = CouiTheme.colorScheme.onSurface,
                 )
             )
         },
@@ -395,12 +402,13 @@ fun RouteDetailScreen(
             onDismissRequest = { showDelete = false },
             title = { Text(stringResource(RouteRes.string.route_detail_delete_title)) },
             text = { Text(stringResource(RouteRes.string.route_detail_delete_body, group.name)) },
+            destructiveConfirm = true,
             confirmButton = {
                 TextButton(onClick = {
                     showDelete = false
                     onEvent(RouteDetailEvent.Delete)
                 }) {
-                    Text(stringResource(Res.string.action_delete), color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(Res.string.action_delete))
                 }
             },
             dismissButton = {
@@ -685,6 +693,7 @@ private fun LegBlock(
                 Row(
                     modifier = Modifier
                         .clickable(onClick = onAdd)
+                        .tapThroughWhileScrolling(onClick = onAdd)
                         .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -724,6 +733,7 @@ private fun LegBlock(
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier
                                 .clickable(onClick = onChangeAlightStop)
+                                .tapThroughWhileScrolling(onClick = onChangeAlightStop)
                                 .padding(start = 8.dp)
                                 .testTag("btn_change_alight_${leg.legIndex}")
                         )
@@ -747,16 +757,19 @@ private fun CandidateRow(
         ?: info?.etaText?.takeIf { it.isNotBlank() }
         ?: fallbackEta
         ?: stringResource(RouteRes.string.route_detail_no_realtime)
+    // 选中态对齐首页线路名 LineBadge：强调色 12% 底 + 强调色文字（不依赖 Material 取色开关）
+    val selectedColor = CouiTheme.colorScheme.accentOnSurface
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = CouiShape(10.dp, 2.5f),
         color = if (selected) {
-            MaterialTheme.colorScheme.primaryContainer
+            selectedColor.copy(alpha = 0.12f)
         } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh
+            CouiTheme.colorScheme.container
         },
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
+            .tapThroughWhileScrolling(onClick = onClick)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
@@ -766,9 +779,9 @@ private fun CandidateRow(
                 imageVector = vectorResource(Res.drawable.ic_check),
                 contentDescription = if (selected) stringResource(RouteRes.string.route_selected) else stringResource(RouteRes.string.route_unselected),
                 tint = if (selected) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
+                    selectedColor
                 } else {
-                    MaterialTheme.colorScheme.outlineVariant
+                    CouiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                 },
                 modifier = Modifier.size(16.dp)
             )
@@ -778,9 +791,9 @@ private fun CandidateRow(
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = if (selected) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
+                    selectedColor
                 } else {
-                    MaterialTheme.colorScheme.onSurface
+                    CouiTheme.colorScheme.onSurface
                 }
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -788,9 +801,9 @@ private fun CandidateRow(
                 text = eta,
                 style = MaterialTheme.typography.bodySmall,
                 color = if (selected) {
-                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                    selectedColor.copy(alpha = 0.85f)
                 } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
+                    CouiTheme.colorScheme.onSurfaceVariant
                 },
                 modifier = Modifier.weight(1f)
             )
@@ -801,6 +814,7 @@ private fun CandidateRow(
                 modifier = Modifier
                     .size(18.dp)
                     .clickable(onClick = onOpenLine)
+                    .tapThroughWhileScrolling(onClick = onOpenLine)
             )
         }
     }
@@ -954,6 +968,7 @@ private fun PickerRow(label: String, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
+            .tapThroughWhileScrolling(onClick = onClick)
             .heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

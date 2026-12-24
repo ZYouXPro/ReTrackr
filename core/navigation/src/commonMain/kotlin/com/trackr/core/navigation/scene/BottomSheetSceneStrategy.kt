@@ -1,11 +1,11 @@
 package com.trackr.core.navigation.scene
 
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ModalBottomSheetProperties
-import androidx.compose.material3.SheetState
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
+import com.trackr.core.designsystem.coui.ModalBottomSheet
+import com.trackr.core.designsystem.coui.ModalBottomSheetProperties
+import com.trackr.core.designsystem.coui.SheetState
+import com.trackr.core.designsystem.coui.SheetValue
+import com.trackr.core.designsystem.coui.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavMetadataKey
@@ -68,9 +68,9 @@ internal data class BottomSheetScene<T : Any>(
     private var sheetState: SheetState? = null
 
     override val content: @Composable () -> Unit = {
-        // 保留半展开锚点（skipPartiallyExpanded = false 的等价写法）
+        // 保留半展开锚点（skipPartiallyExpanded = false 的等价写法）；初始直接 Expanded 避免多等一帧启动入场弹簧
         val state = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
+            initialValue = SheetValue.Expanded,
             enabledValues = setOf(SheetValue.Hidden, SheetValue.PartiallyExpanded, SheetValue.Expanded)
         )
         sheetState = state

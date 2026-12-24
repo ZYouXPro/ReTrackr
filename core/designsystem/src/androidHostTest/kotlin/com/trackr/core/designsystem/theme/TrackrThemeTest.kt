@@ -175,7 +175,7 @@ class TrackrThemeTest {
         assertEquals(18.sp, smallest) // 长辈版不出现 18sp 以下
         assertEquals(64.dp, minTouch)
         assertEquals(64.dp, dimens!!.minTouchTarget)
-        assertEquals(16.dp, dimens!!.screenPadding)
+        assertEquals(16.dp, dimens.screenPadding)
         assertEquals(UiMode.Elder, mode)
     }
 

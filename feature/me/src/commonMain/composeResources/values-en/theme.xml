@@ -1,8 +1,10 @@
 <resources>
     <string name="theme_title">Theme &amp; colors</string>
-    <string name="theme_mode">Appearance</string>
+    <string name="theme_mode">Theme mode</string>
     <string name="theme_preview">Preview</string>
-    <string name="theme_colors">Theme color</string>
+    <string name="theme_use_material">Use Material theme colors</string>
+    <string name="theme_use_material_desc">Off uses the default COUI palette; turn on to customize colors</string>
+    <string name="theme_coui_default">COUI default palette</string>
     <string name="theme_system">System</string>
     <string name="theme_preset">Presets</string>
     <string name="theme_custom">Custom</string>
@@ -13,7 +15,6 @@
     <string name="theme_style">Palette style</string>
     <string name="theme_style_managed">Style follows system</string>
     <string name="theme_style_managed_desc">Choose a specific system color above to customize the style</string>
-    <string name="theme_saved">Applied instantly · Saved automatically</string>
     <string name="theme_elder">Senior mode uses high-contrast colors. Your color choices are retained for standard mode.</string>
     <string name="theme_hex">HEX color</string>
     <string name="theme_hex_error">Enter six hex digits, for example #1F5FD6</string>
@@ -44,7 +45,6 @@
     <string name="theme_monochrome_desc">The seed does not affect monochrome; arrival status colors stay visible</string>
     <string name="theme_rainbow_desc">Colorful accents on neutral surfaces</string>
     <string name="theme_fruit_desc">Distinct hues for a richer combination</string>
-    <string name="theme_preview_stop">Science Park ①</string>
     <string name="theme_preview_towards">To Shenzhen Bay Port</string>
     <string name="theme_preview_arriving">Arriving soon</string>
     <string name="theme_preview_distance">1 stop · About 2 min</string>
@@ -52,7 +52,4 @@
     <string name="theme_preview_last">Last bus departed</string>
     <string name="theme_preview_favorites">Favorites</string>
     <string name="theme_preview_track">Start tracking</string>
-    <string name="theme_preview_bus">Bus</string>
-    <string name="theme_preview_route">Routes</string>
-    <string name="theme_preview_me">Me</string>
 </resources>

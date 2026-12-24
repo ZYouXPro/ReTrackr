@@ -1,50 +1,83 @@
 package com.trackr.feature.bus.citypicker
 
+import com.itos.coui.icons.CouiIcons
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.trackr.core.designsystem.coui.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.coui.OutlinedTextField
+import com.trackr.core.designsystem.coui.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.trackr.core.designsystem.component.DataSourceBadge
+import com.itos.coui.theme.CouiTheme
 import com.trackr.core.designsystem.component.DataSourceBadgeStyle
 import com.trackr.core.designsystem.component.TrackrBottomSheet
+import com.trackr.core.designsystem.component.couiPressScale
+import com.trackr.core.designsystem.component.rememberToggleHaptic
+import com.trackr.core.designsystem.coui.HorizontalDivider
+import com.trackr.core.designsystem.coui.rememberSheetDismissThen
+import com.trackr.core.designsystem.coui.tapThroughWhileScrolling
 import com.trackr.core.designsystem.resources.Res
-import com.trackr.core.designsystem.resources.action_close
 import com.trackr.core.designsystem.resources.action_relocate
 import com.trackr.core.designsystem.resources.ic_close
 import com.trackr.core.designsystem.resources.ic_my_location
@@ -54,7 +87,9 @@ import com.trackr.core.model.ProvinceCityCatalog
 import com.trackr.core.model.TransitCity
 import com.trackr.feature.bus.resources.Res as BusRes
 import com.trackr.feature.bus.resources.bus_city_clear
+import com.trackr.feature.bus.resources.bus_city_collapse_counties
 import com.trackr.feature.bus.resources.bus_city_current
+import com.trackr.feature.bus.resources.bus_city_expand_counties
 import com.trackr.feature.bus.resources.bus_city_located
 import com.trackr.feature.bus.resources.bus_city_located_name
 import com.trackr.feature.bus.resources.bus_city_match_count
@@ -68,7 +103,179 @@ import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 
 /**
- * 城市项条目卡片 (统一用于搜索过滤列表与省份展开列表，消除近 100 行重复渲染逻辑)
+ * 列表内全部使用 HWUI 硬件圆角快路径（RoundedCornerShape / CircleShape）并提升为静态常量：
+ * 面板外框仍保留 COUI 原厂 G2 连续曲率，内部 70+ 小角标与卡片避开 Outline.Generic(Path) 折线裁剪。
+ */
+private val CityBadgeShape = RoundedCornerShape(8.dp)
+private val CityCardShape = RoundedCornerShape(18.dp)
+private val ProvinceCardShape = RoundedCornerShape(20.dp)
+private val ProvinceItemShape = RoundedCornerShape(16.dp)
+private val CitySearchFieldShape = RoundedCornerShape(24.dp)
+private val CityCardContentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+private val CityDataSourceBadgePadding = PaddingValues(horizontal = 4.dp, vertical = 1.dp)
+private val CityProvinceBadgePadding = PaddingValues(horizontal = 5.dp, vertical = 1.dp)
+
+/** 扁平化纯文本角标：省去 Surface + Box + CompositionLocalProvider 嵌套，像素表现与原角标完全一致。 */
+@Composable
+private fun CityBadgeText(
+    text: String,
+    containerColor: Color,
+    contentColor: Color,
+    fontSize: TextUnit,
+    lineHeight: TextUnit = fontSize * 1.2f,
+    fontWeight: FontWeight = FontWeight.Medium,
+    contentPadding: PaddingValues = CityDataSourceBadgePadding,
+) {
+    Text(
+        text = text,
+        fontSize = fontSize,
+        lineHeight = lineHeight,
+        fontWeight = fontWeight,
+        color = contentColor,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .background(containerColor, CityBadgeShape)
+            .padding(contentPadding),
+    )
+}
+
+/**
+ * 城市卡片内容（城市名 + 数据源标签两行）：单独成卡（搜索结果）与合并卡（省列表）共用。
+ * 县级市与地级市使用完全相同的起始位置，名字前不再缩进。
+ */
+@Composable
+private fun CityPickerItemContent(
+    city: TransitCity,
+    isCurrent: Boolean,
+    isLocated: Boolean,
+    showProvinceBadge: Boolean,
+    provinceName: String?,
+    isUnreachable: Boolean,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val scheme = CouiTheme.colorScheme
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(contentPadding),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = city.cityName,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium
+                ),
+                color = if (isCurrent) scheme.accentOnSurface else scheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (showProvinceBadge) {
+                val prov = provinceName ?: city.province.ifBlank {
+                    ProvinceCityCatalog.inferProvince(city.cityName)
+                }
+                val trail = city.prefectureTrail()
+                if (prov.isNotBlank() || trail.isNotBlank()) {
+                    Spacer(modifier = Modifier.width(6.dp))
+                    val badgeText = if (prov.isNotBlank() && trail.isNotBlank()) {
+                        "$prov · $trail"
+                    } else {
+                        prov.ifBlank { trail }
+                    }
+                    CityBadgeText(
+                        text = badgeText,
+                        containerColor = scheme.onSurface.copy(alpha = 0.06f),
+                        contentColor = scheme.onSurfaceVariant,
+                        fontSize = 10.sp,
+                        lineHeight = 12.sp,
+                        fontWeight = FontWeight.Normal,
+                        contentPadding = CityProvinceBadgePadding,
+                    )
+                }
+            }
+            if (trailing != null) {
+                Spacer(modifier = Modifier.width(6.dp))
+                trailing()
+            }
+        }
+
+        Spacer(modifier = Modifier.height(5.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (isCurrent) {
+                CityBadgeText(
+                    text = stringResource(BusRes.string.bus_city_current),
+                    containerColor = scheme.controlAccent,
+                    contentColor = scheme.onAccent,
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            if (isLocated) {
+                CityBadgeText(
+                    text = stringResource(BusRes.string.bus_city_located),
+                    containerColor = scheme.accent.copy(alpha = 0.12f),
+                    contentColor = scheme.accentOnSurface,
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp,
+                    fontWeight = FontWeight.Normal,
+                )
+            }
+            if (city.cityId.isNotBlank()) {
+                CityBadgeText(
+                    text = DataSourceType.CHELAILE.displayName,
+                    containerColor = DataSourceBadgeStyle.CHELAILE.containerColor,
+                    contentColor = DataSourceBadgeStyle.CHELAILE.contentColor,
+                    fontSize = 9.sp,
+                )
+            }
+            if (!city.mygolbsCityCode.isNullOrBlank()) {
+                CityBadgeText(
+                    text = DataSourceType.MYGOLBS.displayName,
+                    containerColor = DataSourceBadgeStyle.MYGOLBS.containerColor,
+                    contentColor = DataSourceBadgeStyle.MYGOLBS.contentColor,
+                    fontSize = 9.sp,
+                )
+            }
+            if (!city.lenzServerIp.isNullOrBlank()) {
+                if (isUnreachable) {
+                    // 离线：底色变灰，文案写清是哪个数据源离线（掌上出行（离线）），不直接只写「离线」
+                    CityBadgeText(
+                        text = "${DataSourceType.LENZ.displayName}（离线）",
+                        containerColor = scheme.onSurface.copy(alpha = 0.06f),
+                        contentColor = scheme.onSurfaceVariant,
+                        fontSize = 9.sp,
+                    )
+                } else {
+                    CityBadgeText(
+                        text = DataSourceType.LENZ.displayName,
+                        containerColor = DataSourceBadgeStyle.LENZ.containerColor,
+                        contentColor = DataSourceBadgeStyle.LENZ.contentColor,
+                        fontSize = 9.sp,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 城市项条目卡片（搜索结果用）
+ *
+ * 配色对齐 COUI-Kit Demo：面板底色为页面底色 `CouiTheme.colorScheme.background`，条目是 `card` 圆角卡片；
+ * 当前城市沿用「选中的弹出式菜单项」样式——`accentOnSurface` 12% 透明度的强调色底 + 强调色文字（无描边）。
  */
 @Composable
 fun CityPickerItemRow(
@@ -79,138 +286,222 @@ fun CityPickerItemRow(
     modifier: Modifier = Modifier,
     showProvinceBadge: Boolean = false,
     provinceName: String? = null,
-    /** 县级城市挂在所属地级市下面，缩进一级 */
-    isCounty: Boolean = false,
     /** 该城市的数据源当前连不上（掌上出行服务器离线） */
     isUnreachable: Boolean = false,
-    shape: Shape = RoundedCornerShape(10.dp),
-    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
+    shape: Shape = CityCardShape,
+    contentPadding: PaddingValues = CityCardContentPadding
 ) {
+    val scheme = CouiTheme.colorScheme
+    val selectedBg = scheme.accentOnSurface.copy(alpha = 0.12f)
+    // 所有城市卡片统一占满整行、统一固定高度、统一两行结构（城市名 / 数据源标签），列表看起来整齐不割裂
     Surface(
+        onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = if (isCounty) 14.dp else 0.dp)
-            .clip(shape)
-            .clickable(onClick = onClick),
-        color = if (isCurrent) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-        } else {
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
-        },
-        shape = shape
+            .height(CityCardHeight),
+        color = if (isCurrent) selectedBg else scheme.card,
+        shape = shape,
     ) {
-        // 城市名在前、标签在后；放不下一行时整组标签换到下一行，标签多了自己再换行。
-        // 以前标签行不占权重、先量，大字体下把城市名挤成一字一行（#44）。
-        FlowRow(
+        CityPickerItemContent(
+            city = city,
+            isCurrent = isCurrent,
+            isLocated = isLocated,
+            showProvinceBadge = showProvinceBadge,
+            provinceName = provinceName,
+            isUnreachable = isUnreachable,
+            contentPadding = contentPadding,
+        )
+    }
+}
+
+/** 城市卡片统一高度：列表里每张卡一样长，不会因为标签多少忽高忽低 */
+private val CityCardHeight = 62.dp
+
+/**
+ * 带县级市的卡片右侧的展开 / 收起按钮（COUI 胶囊样式：强调色 12% 底 + 强调色数字与箭头）。
+ * 点它才展开县级市；点城市名本身仍是直接选城。
+ */
+@Composable
+private fun CountyCountToggle(
+    countyCount: Int,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = CouiTheme.colorScheme
+    val arrowRotation by animateFloatAsState(
+        targetValue = if (expanded) -90f else 90f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "countyArrowRotation",
+    )
+    val label = stringResource(
+        if (expanded) BusRes.string.bus_city_collapse_counties else BusRes.string.bus_city_expand_counties
+    )
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(scheme.accent.copy(alpha = 0.12f))
+            .clickable(role = Role.Button, onClick = onToggle)
+            .tapThroughWhileScrolling(onClick = onToggle)
+            .padding(start = 8.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = countyCount.toString(),
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            color = scheme.accentOnSurface,
+            maxLines = 1,
+        )
+        Spacer(modifier = Modifier.width(2.dp))
+        Icon(
+            imageVector = CouiIcons.Outlined.Next,
+            contentDescription = label,
+            tint = scheme.accentOnSurface,
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(contentPadding),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            itemVerticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(end = 8.dp)
+                .size(14.dp)
+                .graphicsLayer { rotationZ = arrowRotation },
+        )
+    }
+}
+
+@Composable
+private fun CityPickerSectionCard(
+    section: ProvinceCitySection,
+    expanded: Boolean,
+    onToggleExpand: () -> Unit,
+    currentCity: TransitCity,
+    locatedCity: TransitCity?,
+    unreachableCityNames: Set<String>,
+    onSelectCity: (TransitCity) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = CouiTheme.colorScheme
+    val selectedBg = scheme.accentOnSurface.copy(alpha = 0.12f)
+    val contentPadding = CityCardContentPadding
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(CityCardShape)
+            .background(scheme.card)
+    ) {
+        val city = section.city
+        if (city != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(CityCardHeight)
+                    .background(if (city.matchesCity(currentCity)) selectedBg else Color.Transparent)
+                    .clickable(role = Role.Button) { onSelectCity(city) }
+                    .tapThroughWhileScrolling { onSelectCity(city) },
+                contentAlignment = Alignment.CenterStart,
             ) {
-                Text(
-                    text = city.cityName,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium
-                    ),
-                    color = if (isCurrent) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    }
-                )
-                if (showProvinceBadge) {
-                    val prov = provinceName ?: city.province.ifBlank {
-                        ProvinceCityCatalog.inferProvince(city.cityName)
-                    }
-                    val trail = city.prefectureTrail()
-                    if (prov.isNotBlank() || trail.isNotBlank()) {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant
-                        ) {
-                            Text(
-                                text = listOf(prov, trail).filter { it.isNotBlank() }.joinToString(" · "),
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                CityPickerItemContent(
+                    city = city,
+                    isCurrent = city.matchesCity(currentCity),
+                    isLocated = city.matchesCity(locatedCity),
+                    showProvinceBadge = false,
+                    provinceName = null,
+                    isUnreachable = city.cityName in unreachableCityNames,
+                    contentPadding = contentPadding,
+                    trailing = if (section.counties.isNotEmpty()) {
+                        {
+                            CountyCountToggle(
+                                countyCount = section.counties.size,
+                                expanded = expanded,
+                                onToggle = onToggleExpand,
+                                modifier = Modifier.testTag("btn_city_counties_${city.uniqueKey}"),
                             )
                         }
+                    } else {
+                        null
+                    },
+                )
+            }
+        } else {
+            // 上级地级市本身不在城市列表里：只作分组标题，用右侧按钮展开其下县级市
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(CityCardHeight)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = section.headerName.orEmpty(),
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                        color = scheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (section.headerProvince.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(5.dp))
+                        Text(
+                            text = section.headerProvince,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = scheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
+                }
+                if (section.counties.isNotEmpty()) {
+                    Spacer(modifier = Modifier.width(6.dp))
+                    CountyCountToggle(
+                        countyCount = section.counties.size,
+                        expanded = expanded,
+                        onToggle = onToggleExpand,
+                        modifier = Modifier.testTag("btn_header_counties_${section.headerName}"),
+                    )
                 }
             }
+        }
 
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                itemVerticalAlignment = Alignment.CenterVertically
+        // 仅含县级市的卡片才挂载 AnimatedVisibility，避免无县地级市创建冗余过渡状态机
+        if (section.counties.isNotEmpty()) {
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMediumLow,
+                    )
+                ) + fadeIn(animationSpec = tween(durationMillis = 180)),
+                exit = shrinkVertically(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMedium,
+                    )
+                ) + fadeOut(animationSpec = tween(durationMillis = 140)),
             ) {
-                if (isCurrent) {
-                    Surface(
-                        shape = MaterialTheme.shapes.extraSmall,
-                        color = MaterialTheme.colorScheme.primary
-                    ) {
-                        Text(
-                            text = stringResource(BusRes.string.bus_city_current),
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    section.counties.forEach { county ->
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                            color = scheme.outlineVariant,
                         )
-                    }
-                }
-                if (isLocated) {
-                    Surface(
-                        shape = MaterialTheme.shapes.extraSmall,
-                        color = MaterialTheme.colorScheme.tertiaryContainer
-                    ) {
-                        Text(
-                            text = stringResource(BusRes.string.bus_city_located),
-                            fontSize = 10.sp,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer,
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
-                        )
-                    }
-                }
-                if (city.cityId.isNotBlank()) {
-                    DataSourceBadge(
-                        style = DataSourceBadgeStyle.CHELAILE,
-                        text = DataSourceType.CHELAILE.displayName,
-                        shape = MaterialTheme.shapes.extraSmall,
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 1.dp)
-                    )
-                }
-                if (!city.mygolbsCityCode.isNullOrBlank()) {
-                    DataSourceBadge(
-                        style = DataSourceBadgeStyle.MYGOLBS,
-                        text = DataSourceType.MYGOLBS.displayName,
-                        shape = MaterialTheme.shapes.extraSmall,
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 1.dp)
-                    )
-                }
-                if (!city.lenzServerIp.isNullOrBlank()) {
-                    if (isUnreachable) {
-                        // 离线：底色变灰，文案直接写「掌上出行（离线）」，不再单独挂一个「离线」小标
-                        DataSourceBadge(
-                            text = "${DataSourceType.LENZ.displayName}（离线）",
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = MaterialTheme.colorScheme.outline,
-                            shape = MaterialTheme.shapes.extraSmall,
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 1.dp)
-                        )
-                    } else {
-                        DataSourceBadge(
-                            style = DataSourceBadgeStyle.LENZ,
-                            text = DataSourceType.LENZ.displayName,
-                            shape = MaterialTheme.shapes.extraSmall,
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 1.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(CityCardHeight)
+                                .background(if (county.matchesCity(currentCity)) selectedBg else Color.Transparent)
+                                .clickable(role = Role.Button) { onSelectCity(county) }
+                                .tapThroughWhileScrolling { onSelectCity(county) },
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            CityPickerItemContent(
+                                city = county,
+                                isCurrent = county.matchesCity(currentCity),
+                                isLocated = county.matchesCity(locatedCity),
+                                showProvinceBadge = false,
+                                provinceName = null,
+                                isUnreachable = county.cityName in unreachableCityNames,
+                                contentPadding = contentPadding,
+                            )
+                        }
                     }
                 }
             }
@@ -218,29 +509,53 @@ fun CityPickerItemRow(
     }
 }
 
-/**
- * 「省 → 地级市 → 县级市」里的地级市分组标题（上级城市本身不在列表时用）
- */
+/** 轻量级热门城市横向胶囊行：零 AGSL / 零离屏 GraphicsLayer / 零 saveLayer，保持 COUI 胶囊视觉与弹性按压反馈。 */
 @Composable
-private fun PrefectureHeaderRow(name: String, province: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 4.dp, top = 8.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically
+private fun HotCitiesCapsuleRow(
+    cities: List<TransitCity>,
+    currentCity: TransitCity,
+    onSelect: (TransitCity) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = CouiTheme.colorScheme
+    LazyRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = name,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        if (province.isNotBlank()) {
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = province,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.outline
-            )
+        items(
+            items = cities,
+            key = { it.uniqueKey },
+            contentType = { "hot_city_pill" },
+        ) { city ->
+            val selected = city.matchesCity(currentCity)
+            val interactionSource = remember { MutableInteractionSource() }
+            Box(
+                modifier = Modifier
+                    .height(32.dp)
+                    .couiPressScale(interactionSource, pressedScale = 0.94f)
+                    .clip(CircleShape)
+                    .background(if (selected) scheme.accent.copy(alpha = 0.14f) else scheme.card)
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = { onSelect(city) },
+                    )
+                    .tapThroughWhileScrolling { onSelect(city) }
+                    .padding(horizontal = 14.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = city.cityName,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    ),
+                    color = if (selected) scheme.accentOnSurface else scheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -267,47 +582,51 @@ fun CityPickerBottomSheet(
     /** 当前连不上数据源的城市名（掌上出行服务器离线） */
     unreachableCityNames: Set<String> = emptySet()
 ) {
-    // 多个数据源合并后偶尔会带进重复城市：先去重，LazyColumn / LazyRow 的 key 才不会撞
-    val effectiveCities = remember(allCities, cities) {
-        (if (allCities.isNotEmpty()) allCities else cities).distinctBy { it.uniqueKey }
-    }
+    val scheme = CouiTheme.colorScheme
+    // 命中进程级预热索引缓存（ViewModel 已在后台线程预构建），开窗首帧 O(1) 返回、零遍历。
+    val sourceCities = if (allCities.isNotEmpty()) allCities else cities
+    val cityIndex = remember(sourceCities) { CityPickerIndexCache.getOrBuild(sourceCities) }
+    val effectiveCities = cityIndex.effectiveCities
 
     TrackrBottomSheet(
         onDismissRequest = onDismiss,
-        modifier = modifier
+        title = stringResource(BusRes.string.bus_city_title),
+        modifier = modifier,
+        // 与 COUI-Kit Demo 的面板样例一致：面板底为页面底色，白色圆角卡片浮在上面
+        containerColor = scheme.background,
     ) {
-        // 列表高度跟着弹层实际可用高度收缩：弹出搜索键盘 / 小屏 / 大字体时，
-        // 固定 420dp 的列表会把下半截挤出屏幕、拖不动也点不到，看起来就像卡死。
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val listHeight = (maxHeight - 236.dp).coerceIn(160.dp, 420.dp)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 6.dp)
-            ) {
-            // 标题与关闭按钮
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column {
-                    Text(
-                        text = stringResource(BusRes.string.bus_city_title),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(BusRes.string.bus_city_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                IconButton(onClick = onDismiss) {
-                    Icon(imageVector = vectorResource(Res.drawable.ic_close), contentDescription = stringResource(Res.string.action_close))
-                }
+        // 必须在面板内容里取：LocalSheetDismissAction 由 TrackrBottomSheet 在内容外层提供，
+        // 写在 TrackrBottomSheet 之前会拿到 null 回退成直接回调，导致没有面板退场动画。
+        val dismissThen = rememberSheetDismissThen()
+        val haptic = rememberToggleHaptic()
+        val currentOnSelectCity by rememberUpdatedState(onSelectCity)
+        // 选了城市：轻触感确认 + 播完面板退场动画，再把选择结果交给宿主触发顶栏城市翻牌
+        val pickCity: (TransitCity) -> Unit = remember(dismissThen, haptic) {
+            { city ->
+                haptic(true)
+                dismissThen { currentOnSelectCity(city) }
             }
+        }
+        // 直接按屏幕高度与 IME / 导航栏 inset 推导列表高度，省去 BoxWithConstraints 首帧二次子组合；
+        // 弹出键盘或小屏时照常收缩到 160dp~420dp，不会挤出屏幕。
+        val density = LocalDensity.current
+        val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+        val bottomInsetDp = with(density) {
+            WindowInsets.ime.union(WindowInsets.navigationBars).getBottom(density).toDp()
+        }
+        val listHeight = (screenHeight - bottomInsetDp - 356.dp).coerceIn(160.dp, 420.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+        ) {
+            Text(
+                text = stringResource(BusRes.string.bus_city_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
 
             Spacer(modifier = Modifier.height(10.dp))
 
@@ -318,7 +637,7 @@ fun CityPickerBottomSheet(
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text(stringResource(BusRes.string.bus_city_search_hint)) },
                 singleLine = true,
-                shape = MaterialTheme.shapes.medium,
+                shape = CitySearchFieldShape,
                 leadingIcon = {
                     Icon(imageVector = vectorResource(Res.drawable.ic_search), contentDescription = stringResource(BusRes.string.bus_city_search))
                 },
@@ -334,17 +653,15 @@ fun CityPickerBottomSheet(
             Spacer(modifier = Modifier.height(10.dp))
 
             if (searchQuery.isNotBlank()) {
-                // 搜索结果直接展示
-                val matchingCities = remember(effectiveCities, searchQuery) {
+                // 搜索结果直接命中预计算的小写索引，避免每次打字重复 inferProvince / lowercase
+                val matchingEntries = remember(cityIndex, searchQuery) {
                     val q = searchQuery.trim().lowercase()
-                    effectiveCities.filter {
-                        it.cityName.lowercase().contains(q) ||
-                            it.pinyin.lowercase().contains(q) ||
+                    cityIndex.searchEntries.filter { entry ->
+                        entry.nameLower.contains(q) ||
+                            entry.pinyinLower.contains(q) ||
                             // 搜地级市也能带出它下辖的县（覆盖掌上公交 / 掌上出行等所有数据源）
-                            it.effectivePrefecture.orEmpty().lowercase().contains(q) ||
-                            (it.province.ifBlank {
-                                ProvinceCityCatalog.inferProvince(it.cityName, it.mygolbsCityCode ?: it.lenzAreaCode)
-                            }).lowercase().contains(q)
+                            entry.prefectureLower.contains(q) ||
+                            entry.provinceLower.contains(q)
                     }
                 }
 
@@ -356,9 +673,9 @@ fun CityPickerBottomSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = stringResource(BusRes.string.bus_city_match_count, matchingCities.size),
+                        text = stringResource(BusRes.string.bus_city_match_count, matchingEntries.size),
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = scheme.onSurfaceVariant
                     )
                 }
 
@@ -370,27 +687,37 @@ fun CityPickerBottomSheet(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     itemsIndexed(
-                        items = matchingCities,
-                        key = { index, city -> "${index}_${city.uniqueKey}" },
+                        items = matchingEntries,
+                        key = { index, entry -> "${index}_${entry.city.uniqueKey}" },
                         contentType = { _, _ -> "matching_city" }
-                    ) { _, city ->
+                    ) { _, entry ->
+                        val city = entry.city
                         CityPickerItemRow(
                             city = city,
                             isCurrent = city.matchesCity(currentCity),
                             isLocated = city.matchesCity(locatedCity),
-                            onClick = { onSelectCity(city) },
+                            onClick = { pickCity(city) },
                             showProvinceBadge = true,
-                            isCounty = city.isCountyLevel(),
+                            provinceName = entry.province,
                             isUnreachable = city.cityName in unreachableCityNames,
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
+                            contentPadding = CityCardContentPadding
                         )
                     }
                 }
             } else {
-                // 非搜索状态：顶部定位与热门城市（快捷选城：厦门固定排在深圳后面）
-                val effectiveHotCities = remember(effectiveCities, hotCities) {
-                    buildQuickCities(effectiveCities, hotCities)
+                // 非搜索状态：顶部定位与热门城市
+                // 快捷选城：厦门固定排在深圳后面（按 uniqueKey 去重）；当前城市不在热门里时补到最前面
+                val effectiveHotCities = remember(cityIndex, hotCities, currentCity) {
+                    val quick = if (hotCities != null) {
+                        buildQuickCities(effectiveCities, hotCities)
+                    } else {
+                        cityIndex.defaultQuickCities
+                    }
+                    if (quick.any { it.matchesCity(currentCity) }) {
+                        quick
+                    } else {
+                        listOf(currentCity) + quick.filterNot { it.uniqueKey == currentCity.uniqueKey }
+                    }
                 }
 
                 Row(
@@ -398,134 +725,107 @@ fun CityPickerBottomSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Surface(
+                    Row(
                         modifier = Modifier
-                            .clip(MaterialTheme.shapes.small)
+                            .clip(CircleShape)
+                            .background(scheme.accent.copy(alpha = 0.12f))
                             .then(
                                 if (locatedCity != null) {
-                                    Modifier.clickable { onSelectCity(locatedCity) }
+                                    Modifier
+                                        .clickable { pickCity(locatedCity) }
+                                        .tapThroughWhileScrolling { pickCity(locatedCity) }
                                 } else {
                                     Modifier
                                 }
-                            ),
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                            )
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = vectorResource(Res.drawable.ic_my_location),
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            val locatedLabel = locatedCity?.let { loc ->
-                                val trail = loc.prefectureTrail()
-                                if (trail.isNotBlank()) "${loc.cityName} · $trail" else loc.cityName
-                            }
-                            Text(
-                                text = if (locatedLabel != null) {
-                                    stringResource(BusRes.string.bus_city_located_name, locatedLabel)
-                                } else {
-                                    stringResource(BusRes.string.bus_city_selected_name, currentCity.cityName)
-                                },
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                        Icon(
+                            imageVector = vectorResource(Res.drawable.ic_my_location),
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                            tint = scheme.accentOnSurface
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        val locatedLabel = locatedCity?.let { loc ->
+                            val trail = loc.prefectureTrail()
+                            if (trail.isNotBlank()) "${loc.cityName} · $trail" else loc.cityName
                         }
+                        Text(
+                            text = if (locatedLabel != null) {
+                                stringResource(BusRes.string.bus_city_located_name, locatedLabel)
+                            } else {
+                                stringResource(BusRes.string.bus_city_selected_name, currentCity.cityName)
+                            },
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = scheme.accentOnSurface
+                        )
                     }
 
-                    Surface(
+                    Row(
                         modifier = Modifier
-                            .clip(MaterialTheme.shapes.small)
-                            .clickable { onRelocate() },
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                            .clip(CircleShape)
+                            .background(scheme.card)
+                            .clickable { onRelocate() }
+                            .tapThroughWhileScrolling { onRelocate() }
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = vectorResource(Res.drawable.ic_my_location),
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = stringResource(Res.string.action_relocate),
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // 热门城市 Chip 行
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(bottom = 6.dp)
-                ) {
-                    itemsIndexed(
-                        items = effectiveHotCities,
-                        key = { index, city -> "hot_${index}_${city.uniqueKey}" },
-                        contentType = { _, _ -> "hot_city" }
-                    ) { _, city ->
-                        FilterChip(
-                            selected = city.matchesCity(currentCity),
-                            onClick = { onSelectCity(city) },
-                            label = { Text(city.cityName) }
+                        Icon(
+                            imageVector = vectorResource(Res.drawable.ic_my_location),
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                            tint = scheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = stringResource(Res.string.action_relocate),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                            color = scheme.onSurfaceVariant
                         )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // 省份-城市双列联动选择器
-                val provinceMap = remember(effectiveCities) {
-                    val map = linkedMapOf<String, MutableList<TransitCity>>()
-                    for (p in ProvinceCityCatalog.PROVINCE_ORDER) {
-                        map[p] = mutableListOf()
-                    }
-                    for (city in effectiveCities) {
-                        val prov = city.province.ifBlank { ProvinceCityCatalog.inferProvince(city.cityName) }
-                        val list = map.getOrPut(prov) { mutableListOf() }
-                        list.add(city)
-                    }
-                    map.filterValues { it.isNotEmpty() }
+                // 热门城市：轻量级 COUI 胶囊行，彻底移除 9 颗重型 AGSL ChipTab 与 200dp saveLayer
+                if (effectiveHotCities.isNotEmpty()) {
+                    HotCitiesCapsuleRow(
+                        cities = effectiveHotCities,
+                        currentCity = currentCity,
+                        onSelect = pickCity,
+                    )
                 }
 
-                val availableProvinces = remember(provinceMap) { provinceMap.keys.toList() }
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // 省份-城市双列联动选择器（直接复用预计算的 provinceMap / availableProvinces）
+                val provinceMap = cityIndex.provinceMap
+                val availableProvinces = cityIndex.availableProvinces
                 val activeProvince = if (selectedProvince in provinceMap.keys) {
                     selectedProvince
                 } else {
                     availableProvinces.firstOrNull() ?: "直辖市"
                 }
-                val provinceCities = provinceMap[activeProvince].orEmpty()
 
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(listHeight)
                 ) {
-                    // 左侧省份列表 (width 116.dp)
-                    Surface(
+                    // 左侧省份列表：白色硬件圆角卡片，去掉每行 3 路 animate*AsState 避免首帧一次性创建 36 个动画对象
+                    Box(
                         modifier = Modifier
-                            .width(116.dp)
-                            .fillMaxHeight(),
-                        shape = RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                            .width(100.dp)
+                            .fillMaxHeight()
+                            .clip(ProvinceCardShape)
+                            .background(scheme.card)
                     ) {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(vertical = 4.dp)
+                            contentPadding = PaddingValues(vertical = 6.dp, horizontal = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             itemsIndexed(
                                 items = availableProvinces,
@@ -534,21 +834,23 @@ fun CityPickerBottomSheet(
                             ) { _, prov ->
                                 val isSelected = prov == activeProvince
                                 val count = provinceMap[prov]?.size ?: 0
-                                Surface(
+                                val bgColor = if (isSelected) scheme.accent.copy(alpha = 0.12f) else Color.Transparent
+                                val textColor = if (isSelected) scheme.accentOnSurface else scheme.onSurfaceVariant
+                                Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable { onSelectProvince(prov) },
-                                    color = if (isSelected) {
-                                        MaterialTheme.colorScheme.surface
-                                    } else {
-                                        Color.Transparent
-                                    }
+                                        .clip(ProvinceItemShape)
+                                        .background(bgColor)
+                                        .clickable { onSelectProvince(prov) }
+                                        .tapThroughWhileScrolling { onSelectProvince(prov) }
+                                        .padding(vertical = 10.dp, horizontal = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Row(
+                                    Box(
                                         modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 12.dp, horizontal = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
+                                            .width(4.dp)
+                                            .height(18.dp),
+                                        contentAlignment = Alignment.Center
                                     ) {
                                         if (isSelected) {
                                             Box(
@@ -556,104 +858,100 @@ fun CityPickerBottomSheet(
                                                     .width(4.dp)
                                                     .height(18.dp)
                                                     .background(
-                                                        MaterialTheme.colorScheme.primary,
+                                                        scheme.accentOnSurface,
                                                         CircleShape
                                                     )
                                             )
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                        } else {
-                                            Spacer(modifier = Modifier.width(10.dp))
                                         }
-
-                                        Text(
-                                            text = prov,
-                                            style = MaterialTheme.typography.bodyMedium.copy(
-                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                                            ),
-                                            color = if (isSelected) {
-                                                MaterialTheme.colorScheme.primary
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurfaceVariant
-                                            },
-                                            modifier = Modifier.weight(1f)
-                                        )
-
-                                        Text(
-                                            text = "$count",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = if (isSelected) {
-                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
-                                            } else {
-                                                MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
-                                            }
-                                        )
-                                        Spacer(modifier = Modifier.width(4.dp))
                                     }
+                                    Spacer(modifier = Modifier.width(6.dp))
+
+                                    Text(
+                                        text = prov,
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                        ),
+                                        color = textColor,
+                                        modifier = Modifier.weight(1f)
+                                    )
+
+                                    Text(
+                                        text = "$count",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = textColor.copy(alpha = if (isSelected) 0.7f else 0.6f)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
                                 }
                             }
                         }
                     }
 
-                    // 右侧城市列表 (weight 1f, padding(start = 10.dp))
-                    Column(
+                    // 右侧城市列表：切换省份时按列表上下顺序定向淡入淡出推入，避免内容硬切跳闪
+                    AnimatedContent(
+                        targetState = activeProvince,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .padding(start = 10.dp)
-                    ) {
-                        Text(
-                            text = stringResource(BusRes.string.bus_city_province_count, activeProvince, provinceCities.size),
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp)
-                        )
+                            .padding(start = 8.dp),
+                        transitionSpec = {
+                            val fromIdx = availableProvinces.indexOf(initialState)
+                            val toIdx = availableProvinces.indexOf(targetState)
+                            val forward = toIdx >= fromIdx
+                            val slideSpec = tween<IntOffset>(durationMillis = 200)
+                            (slideInVertically(animationSpec = slideSpec) { if (forward) it / 16 else -it / 16 } +
+                                fadeIn(animationSpec = tween(durationMillis = 200)))
+                                .togetherWith(
+                                    slideOutVertically(animationSpec = tween(durationMillis = 150)) {
+                                        if (forward) -it / 20 else it / 20
+                                    } + fadeOut(animationSpec = tween(durationMillis = 140))
+                                )
+                        },
+                        label = "provinceCitiesContent",
+                    ) { targetProvince ->
+                        val targetCities = provinceMap[targetProvince].orEmpty()
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            Text(
+                                text = stringResource(BusRes.string.bus_city_province_count, targetProvince, targetCities.size),
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = scheme.onSurfaceVariant,
+                                modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp)
+                            )
 
-                        val provinceRows = remember(provinceCities) { buildCityPickerRows(provinceCities) }
+                            val provinceSections = remember(cityIndex, targetProvince) {
+                                cityIndex.sectionsFor(targetProvince)
+                            }
+                            // 默认全部收起，点卡片右侧按钮才展开该地级市下的县级市
+                            var expandedKeys by remember(targetProvince) { mutableStateOf(emptySet<String>()) }
 
-                        LazyColumn(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth(),
-                            contentPadding = PaddingValues(bottom = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            itemsIndexed(
-                                items = provinceRows,
-                                // 行 key 用序号打头：万一合并数据里出现重复城市，也不会因为 key 冲突崩掉
-                                key = { index, row -> "${index}_${row.key}" },
-                                contentType = { _, row ->
-                                    when (row) {
-                                        is CityPickerRow.City -> "province_city"
-                                        is CityPickerRow.County -> "province_county"
-                                        is CityPickerRow.PrefectureHeader -> "prefecture_header"
+                            LazyColumn(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth(),
+                                contentPadding = PaddingValues(bottom = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                itemsIndexed(
+                                    items = provinceSections,
+                                    key = { index, section -> "${index}_${section.key}" },
+                                    contentType = { _, section ->
+                                        if (section.city != null) "province_city_card" else "prefecture_card"
                                     }
-                                }
-                            ) { _, row ->
-                                when (row) {
-                                    is CityPickerRow.City -> CityPickerItemRow(
-                                        city = row.city,
-                                        isCurrent = row.city.matchesCity(currentCity),
-                                        isLocated = row.city.matchesCity(locatedCity),
-                                        onClick = { onSelectCity(row.city) },
-                                        showProvinceBadge = false,
-                                        isUnreachable = row.city.cityName in unreachableCityNames,
-                                        shape = RoundedCornerShape(10.dp),
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
+                                ) { _, section ->
+                                    CityPickerSectionCard(
+                                        section = section,
+                                        expanded = section.key in expandedKeys,
+                                        onToggleExpand = {
+                                            expandedKeys = if (section.key in expandedKeys) {
+                                                expandedKeys - section.key
+                                            } else {
+                                                expandedKeys + section.key
+                                            }
+                                        },
+                                        currentCity = currentCity,
+                                        locatedCity = locatedCity,
+                                        unreachableCityNames = unreachableCityNames,
+                                        onSelectCity = pickCity,
                                     )
-
-                                    is CityPickerRow.County -> CityPickerItemRow(
-                                        city = row.city,
-                                        isCurrent = row.city.matchesCity(currentCity),
-                                        isLocated = row.city.matchesCity(locatedCity),
-                                        onClick = { onSelectCity(row.city) },
-                                        showProvinceBadge = false,
-                                        isCounty = true,
-                                        isUnreachable = row.city.cityName in unreachableCityNames,
-                                        shape = RoundedCornerShape(10.dp),
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
-                                    )
-
-                                    is CityPickerRow.PrefectureHeader -> PrefectureHeaderRow(row.name, row.province)
                                 }
                             }
                         }
@@ -662,7 +960,6 @@ fun CityPickerBottomSheet(
             }
 
             Spacer(modifier = Modifier.height(16.dp))
-            }
         }
     }
 }

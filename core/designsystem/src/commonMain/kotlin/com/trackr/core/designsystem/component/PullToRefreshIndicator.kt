@@ -1,33 +1,24 @@
 package com.trackr.core.designsystem.component
 
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.trackr.core.designsystem.coui.PullToRefreshDefaults
+import com.trackr.core.designsystem.coui.PullToRefreshState
 
 /**
- * 下拉刷新指示器：用 M3 Expressive 的 `LoadingIndicator`（形状会随进度形变的那颗），
- * 替掉默认的小转圈——下拉时它从圆点长成水滴再弹回，和整页的弹性手感是一套。
- *
+ * 下拉刷新指示器（COUI 版）：与 [PullToRefreshDefaults.Indicator] 同一实现——
+ * 圆形卡片底 + 强调色圆弧，随下拉进度从顶栏下方滑入并旋转，刷新中持续旋转。
  * 三处下拉刷新（首页 / 线路 / 站点）共用。
- *
- * 外面那颗圆取 `secondaryContainer`——就是底栏高亮当前页签的那块底色，
- * 「正在刷新」和「当前在哪一页」用同一个强调色，整页只有一种「选中 / 进行中」的颜色。
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TrackrPullToRefreshIndicator(
     state: PullToRefreshState,
     isRefreshing: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    PullToRefreshDefaults.LoadingIndicator(
+    PullToRefreshDefaults.Indicator(
         state = state,
         isRefreshing = isRefreshing,
         modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-        color = MaterialTheme.colorScheme.primary,
     )
 }

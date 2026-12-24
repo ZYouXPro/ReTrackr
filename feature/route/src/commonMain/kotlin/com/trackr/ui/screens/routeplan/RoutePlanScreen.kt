@@ -31,14 +31,16 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import com.trackr.core.designsystem.coui.Button
+import com.trackr.core.designsystem.coui.Card
+import com.trackr.core.designsystem.coui.CardDefaults
+import com.trackr.core.designsystem.coui.CircularProgressIndicator
+import com.trackr.core.designsystem.coui.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
+import com.trackr.core.designsystem.coui.OutlinedButton
+import com.trackr.core.designsystem.coui.SnackbarHost
+import com.trackr.core.designsystem.coui.SnackbarHostState
 import androidx.compose.material3.Text
 import com.trackr.ui.bottombar.LocalBottomBarHeight
 import com.trackr.ui.bottombar.LocalBottomBarRevealer
@@ -48,13 +50,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,6 +70,9 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.trackr.core.designsystem.resources.Res
 import com.trackr.core.designsystem.resources.ic_arrow_drop_down
+import com.trackr.core.domain.math.RouteProjectionMath
+import com.trackr.core.model.AmapBusStopItem
+import com.trackr.core.model.GeoPoint
 import com.trackr.feature.route.resources.Res as RouteRes
 import com.trackr.feature.route.resources.route_minutes
 import com.trackr.feature.route.resources.route_plan_empty
@@ -131,12 +132,18 @@ fun RoutePlanScreen(
         }
     }
 
+    val density = LocalDensity.current
+    val hasPanel = state.isPlanning || state.planError != null || state.schemeTabs.isNotEmpty()
+    val selectedStop = state.selectedBusStop.takeIf { !hasPanel }
+
     Box(modifier = modifier.fillMaxSize()) {
         if (state.canShowMap) {
             RouteMap(
                 state = state.map,
                 modifier = Modifier.fillMaxSize(),
-                bottomInset = { sheetHeight.value }
+                bottomInset = { sheetHeight.value },
+                onCameraIdle = { center, zoom -> onEvent(RoutePlanEvent.MapCameraIdle(center, zoom)) },
+                onBusStopClick = { stop -> onEvent(RoutePlanEvent.SelectMapBusStop(stop)) }
             )
         } else {
             NoMapBackground()
@@ -162,13 +169,29 @@ fun RoutePlanScreen(
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
         ) {
             SnackbarHost(hostState = snackbarHostState, modifier = Modifier.fillMaxWidth())
-            BottomSheetCard(
-                state = state,
-                pagerState = pagerState,
-                onEvent = onEvent,
-                onSelectTab = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
-                onHeightChanged = { height -> sheetHeight.value = height }
-            )
+            if (selectedStop != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onSizeChanged { sheetHeight.value = with(density) { it.height.toDp() } }
+                ) {
+                    SelectedBusStopCard(
+                        stop = selectedStop,
+                        myLocation = state.map.myLocation,
+                        onDismiss = { onEvent(RoutePlanEvent.DismissMapBusStop) },
+                        onSetOrigin = { onEvent(RoutePlanEvent.SetBusStopAsOrigin(selectedStop)) },
+                        onSetDest = { onEvent(RoutePlanEvent.SetBusStopAsDest(selectedStop)) }
+                    )
+                }
+            } else {
+                BottomSheetCard(
+                    state = state,
+                    pagerState = pagerState,
+                    onEvent = onEvent,
+                    onSelectTab = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+                    onHeightChanged = { height -> sheetHeight.value = height }
+                )
+            }
         }
     }
 
@@ -615,6 +638,108 @@ private fun PlanPanelBody(
                     modifier = Modifier.testTag("btn_route_plan_create_custom")
                 ) {
                     Text("自建多段路线")
+                }
+            }
+        }
+    }
+}
+
+/** 点击地图上的高德公交站标签后弹出的快捷操作卡：展示距离与途经线路，可一键设为起点 / 终点 */
+@Composable
+private fun SelectedBusStopCard(
+    stop: AmapBusStopItem,
+    myLocation: GeoPoint?,
+    onDismiss: () -> Unit,
+    onSetOrigin: () -> Unit,
+    onSetDest: () -> Unit
+) {
+    val navBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val distanceMeters = remember(stop.point, myLocation) {
+        myLocation?.let { loc ->
+            RouteProjectionMath.calculateDistanceMeters(loc.lat, loc.lng, stop.point.lat, stop.point.lng)
+        }
+    }
+    val distanceText = remember(distanceMeters) { RouteProjectionMath.formatDistanceText(distanceMeters) }
+    val linesText = remember(stop.linesSummary) {
+        stop.linesSummary.split(';', '；')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .joinToString(" · ")
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(elevation = 12.dp, shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+            .testTag("map_selected_bus_stop_card"),
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = navBarPadding + LocalBottomBarHeight.current + 12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = stop.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (distanceText.isNotEmpty()) {
+                            Text(
+                                text = "距当前 $distanceText",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                    if (linesText.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = linesText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                IconButton(onClick = onDismiss) {
+                    Text(
+                        text = "✕",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onSetOrigin,
+                    modifier = Modifier.weight(1f).testTag("btn_bus_stop_as_origin")
+                ) {
+                    Text("设为起点")
+                }
+                Button(
+                    onClick = onSetDest,
+                    modifier = Modifier.weight(1f).testTag("btn_bus_stop_as_dest")
+                ) {
+                    Text("设为终点")
                 }
             }
         }

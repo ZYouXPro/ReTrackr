@@ -12,7 +12,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.hasTestTag
@@ -285,6 +285,7 @@ class ScreenshotGeneratorTest {
      * 首页会顶出「定位不可用，已保留当前位置」——那是测试环境缺定位，不是产品状态。
      * 这里授权并塞一个静安寺附近的缓存定位（WGS-84）。
      */
+    @Suppress("DEPRECATION")
     private fun fakeLocation() {
         shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
         val lm = app.getSystemService(Context.LOCATION_SERVICE) as LocationManager
@@ -908,7 +909,7 @@ class ScreenshotGeneratorTest {
     @Test
     @Config(qualifiers = "zh-rCN-w412dp-h915dp-420dpi", sdk = [34])
     fun generateThemeColorPickerScreenshot() {
-        val colors = com.trackr.core.model.ThemeColors(source = com.trackr.core.model.ThemeColorSource.Custom)
+        val colors = com.trackr.core.model.ThemeColors(source = com.trackr.core.model.ThemeColorSource.Custom, useMaterialColors = true)
         composeTestRule.setContent {
             TrackrTheme(darkTheme = false, themeColors = colors) {
                 com.trackr.ui.screens.me.ThemeSettingsScreen(

@@ -140,7 +140,7 @@ class RealtimeRepositoryLineDetailCacheTest {
         assertEquals(1, provider.lineDetailCalls.load())
 
         now += 1
-        repository.getLineDetail(city, "line_1", targetOrder = 3).getOrThrow()
+        repository.getLineDetail(city, "line_1", targetOrder = 3).getOrThrow().let { }
         assertEquals(2, provider.lineDetailCalls.load())
     }
 
@@ -187,7 +187,7 @@ class RealtimeRepositoryLineDetailCacheTest {
             listOf(LiveBus(busId = "b1", plateOrFleetNo = "沪A1", order = 4, etaSeconds = 60, distanceToTargetMeters = 200))
         )
 
-        repository.getLineDetail(city, "line_1", targetOrder = 3).getOrThrow()
+        repository.getLineDetail(city, "line_1", targetOrder = 3).getOrThrow().let { }
         val forFour = repository.getLineDetail(city, "line_1", targetOrder = 4).getOrThrow()
         assertEquals(60, forFour.buses.single().etaSeconds)
 
@@ -207,7 +207,7 @@ class RealtimeRepositoryLineDetailCacheTest {
             listOf(LiveBus(busId = "b1", plateOrFleetNo = "沪A1", order = 3)),
             emptyList()
         )
-        repository.getLineDetail(city, "line_1", targetOrder = 3).getOrThrow()
+        repository.getLineDetail(city, "line_1", targetOrder = 3).getOrThrow().let { }
         val later = repository.getLineDetail(city, "line_1", targetOrder = 4).getOrThrow()
         assertEquals(1, later.buses.size, "空响应不该把已有车辆快照清掉")
     }
@@ -216,7 +216,7 @@ class RealtimeRepositoryLineDetailCacheTest {
     fun forceRefresh_bypassesTheShortTtlCache() = runBlocking {
         // 下拉刷新必须真的去问上游：缓存 TTL 2 秒、轮询 3 秒一轮，
         // 手指拉下来时缓存常常还没过期，不绕开就只是把同一份旧数据又画一遍
-        repository.getLineDetail(city, "line_1", targetOrder = 3).getOrThrow()
+        repository.getLineDetail(city, "line_1", targetOrder = 3).getOrThrow().let { }
         assertEquals(1, provider.lineDetailCalls.load())
 
         val forced = repository.getLineDetail(city, "line_1", targetOrder = 3, forceRefresh = true).getOrThrow()

@@ -30,6 +30,7 @@ import com.trackr.core.model.LineOperatingState
 import com.trackr.core.model.LineTimetable
 import com.trackr.core.model.LiveBus
 import com.trackr.core.model.RailMode
+import com.trackr.core.model.RouteSegmentTraffic
 import com.trackr.core.model.ScheduledReminder
 import com.trackr.core.model.TrackingSession
 import com.trackr.core.model.TrackingSessionState
@@ -52,7 +53,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicInt
@@ -93,7 +94,9 @@ data class LineLive(
     val statusDescription: String = "",
     val nextDepartureFromStart: String? = null,
     val updatedAtMillis: Long = 0L,
-    val fallbackNextDeparture: String? = null
+    val fallbackNextDeparture: String? = null,
+    /** 站间路况分段（掌上公交 CMD=104 speedlist/dislist；车来了为空） */
+    val segmentTraffic: List<RouteSegmentTraffic> = emptyList()
 )
 
 /**
@@ -844,7 +847,8 @@ class LineDetailViewModel(
                 statusDescription = detail.statusDescription,
                 nextDepartureFromStart = detail.nextDepartureFromStart,
                 updatedAtMillis = detail.updatedAtMillis,
-                fallbackNextDeparture = it.live?.fallbackNextDeparture?.takeIf { _ -> it.static?.line?.lineId == detail.line.lineId }
+                fallbackNextDeparture = it.live?.fallbackNextDeparture?.takeIf { _ -> it.static?.line?.lineId == detail.line.lineId },
+                segmentTraffic = detail.segmentTraffic
             )
             it.copy(
                 isLoading = false,
@@ -1355,6 +1359,11 @@ class LineDetailViewModel(
         }
     }
 
+    /** 开关乘车码按钮显示 */
+    fun setShowTransitCodeButton(visible: Boolean) {
+        settings.setShowTransitCodeButton(visible)
+    }
+
     /**
      * 「读给我听」：把主卡上的到站读出来，和屏幕大字同一套状态（[stationArrivalState]），
      * 如「325路，开往科技园，还有 2 站，大约 4 分钟到科技园站」。手机读不了时给一条提示。
@@ -1404,6 +1413,6 @@ class LineDetailViewModel(
 
 /** 上海时间的「HH:mm」 */
 private fun shanghaiNowHHmm(): String {
-    val t = Clock.System.now().toLocalDateTime(TimeZone.of("Asia/Shanghai")).time
+    val t = Clock.System.now().toLocalDateTime(TimeZoneContext.System.get("Asia/Shanghai")).time
     return "${t.hour.toString().padStart(2, '0')}:${t.minute.toString().padStart(2, '0')}"
 }

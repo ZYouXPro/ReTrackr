@@ -10,6 +10,7 @@ import android.os.Build
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.core.app.NotificationCompat
+import com.trackr.R
 import com.trackr.core.data.repository.SettingsRepository
 import com.trackr.core.data.repository.WatchTogetherPoller
 import com.trackr.core.domain.arrival.ArrivalRules
@@ -60,6 +61,7 @@ class ScheduledReminderReceiver : BroadcastReceiver(), KoinComponent {
 
         val reminderId = intent.getStringExtra(EXTRA_REMINDER_ID).orEmpty()
         if (reminderId.isEmpty()) return
+        Log.i(TAG, "onReceive action=$action reminderId=$reminderId")
 
         if (action == ACTION_START_TRACKING_NOW) {
             handleStartTrackingNow(context, reminderId)
@@ -81,8 +83,15 @@ class ScheduledReminderReceiver : BroadcastReceiver(), KoinComponent {
 
     @VisibleForTesting
     internal suspend fun handleReminderTrigger(context: Context, reminderId: String) {
-        val reminder = reminderRepository.getReminderById(reminderId) ?: return
-        if (!reminder.enabled) return
+        val reminder = reminderRepository.getReminderById(reminderId) ?: run {
+            Log.w(TAG, "Reminder $reminderId not found, skip")
+            return
+        }
+        if (!reminder.enabled) {
+            Log.i(TAG, "Reminder $reminderId disabled, skip")
+            return
+        }
+        Log.i(TAG, "Triggered reminder ${reminder.id} (${reminder.lineName}) at ${reminder.formatTime()}")
 
         // 1. 处理下一次调度
         if (reminder.isOneTime) {
@@ -274,7 +283,7 @@ class ScheduledReminderReceiver : BroadcastReceiver(), KoinComponent {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             ?: return
 
-        ensureNotificationChannel(context, notificationManager)
+        ensureChannel(context)
 
         // 点击通知跳转路线详情（trackr://route）或线路详情（trackr://line，§3.6）
         val targetUri = reminder.routeGroupId?.takeIf { it.isNotBlank() }?.let(DeepLinkUris::route)
@@ -311,7 +320,9 @@ class ScheduledReminderReceiver : BroadcastReceiver(), KoinComponent {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val iconRes = context.applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_dialog_info
+        // 通知小图标必须是单色小图标：applicationInfo.icon 在 Android 8+ 是自适应图标，
+        // 部分系统（如 OriginOS）会因无法渲染小图标而整条通知不显示
+        val iconRes = R.drawable.ic_stat_trackr
 
         val bigText = if (reminder.isRouteReminder) {
             content
@@ -324,6 +335,8 @@ class ScheduledReminderReceiver : BroadcastReceiver(), KoinComponent {
             .setContentText(content)
             .setStyle(NotificationCompat.BigTextStyle().bigText(bigText))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(contentPendingIntent)
             .setAutoCancel(true)
             .addAction(
@@ -333,7 +346,14 @@ class ScheduledReminderReceiver : BroadcastReceiver(), KoinComponent {
             )
             .build()
 
-        notificationManager.notify(NOTIFICATION_BASE_ID + reminder.id.hashCode() % 10000, notification)
+        val notificationId = NOTIFICATION_BASE_ID + reminder.id.hashCode() % 10000
+        try {
+            notificationManager.notify(notificationId, notification)
+            Log.i(TAG, "Posted reminder notification id=$notificationId for ${reminder.id}")
+        } catch (e: SecurityException) {
+            // 通知权限被系统收回时 notify 会抛 SecurityException，记日志而不是让整个接收器崩掉
+            Log.w(TAG, "Cannot post reminder notification for ${reminder.id}: missing notification permission", e)
+        }
     }
 
     @VisibleForTesting
@@ -371,24 +391,6 @@ class ScheduledReminderReceiver : BroadcastReceiver(), KoinComponent {
         } catch (e: SecurityException) {
             Log.w(TAG, "Cannot start tracking service for ${reminder.id}", e)
             false
-        }
-    }
-
-    private fun ensureNotificationChannel(context: Context, notificationManager: NotificationManager) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val existing = notificationManager.getNotificationChannel(CHANNEL_ID_SCHEDULED)
-            if (existing == null) {
-                val channel = NotificationChannel(
-                    CHANNEL_ID_SCHEDULED,
-                    CHANNEL_NAME_SCHEDULED,
-                    NotificationManager.IMPORTANCE_HIGH
-                ).apply {
-                    description = "定时推送用户关心的通勤公交到站状态"
-                    enableVibration(true)
-                    setShowBadge(true)
-                }
-                notificationManager.createNotificationChannel(channel)
-            }
         }
     }
 
@@ -449,8 +451,30 @@ class ScheduledReminderReceiver : BroadcastReceiver(), KoinComponent {
             )
         }
 
-        private const val CHANNEL_ID_SCHEDULED = "channel_transit_scheduled"
-        private const val CHANNEL_NAME_SCHEDULED = "通勤定时到站提醒"
+        const val CHANNEL_ID_SCHEDULED = "channel_transit_scheduled"
+        const val CHANNEL_NAME_SCHEDULED = "通勤定时到站提醒"
         internal const val NOTIFICATION_BASE_ID = 20000
+
+        /**
+         * 创建定时提醒通知渠道（高优先级、响铃震动）。
+         * 应用启动时先建一次，系统通知设置里就能看到「通勤定时到站提醒」渠道，
+         * 不用等到第一次触发才出现；接收器发通知前也会兜底调用。
+         */
+        fun ensureChannel(context: Context) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+            val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+                ?: return
+            if (notificationManager.getNotificationChannel(CHANNEL_ID_SCHEDULED) != null) return
+            val channel = NotificationChannel(
+                CHANNEL_ID_SCHEDULED,
+                CHANNEL_NAME_SCHEDULED,
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "定时推送用户关心的通勤公交到站状态"
+                enableVibration(true)
+                setShowBadge(true)
+            }
+            notificationManager.createNotificationChannel(channel)
+        }
     }
 }

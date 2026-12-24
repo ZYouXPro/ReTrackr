@@ -10,13 +10,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.coui.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.trackr.core.designsystem.component.TrackrBottomSheet
+import com.trackr.core.designsystem.coui.rememberSheetDismissThen
 import com.trackr.core.designsystem.theme.TrackrTheme
 import com.trackr.core.domain.platform.ExternalMapApp
 import com.trackr.core.ui.resources.Res
@@ -39,22 +40,21 @@ fun MapChooserSheet(
     onSelect: (ExternalMapApp) -> Unit
 ) {
     val dimens = TrackrTheme.dimens
-    TrackrBottomSheet(onDismissRequest = onDismiss) {
+    TrackrBottomSheet(
+        onDismissRequest = onDismiss,
+        title = stringResource(Res.string.ui_choose_map),
+    ) {
+        // 必须在面板内容里取，才能拿到面板提供的退场动画入口
+        val dismissThen = rememberSheetDismissThen()
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = dimens.spaceXl)
-                .padding(bottom = dimens.spaceXl)
+                .padding(top = dimens.spaceS, bottom = dimens.spaceXl)
         ) {
-            Text(
-                text = stringResource(Res.string.ui_choose_map),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(dimens.spaceL))
             apps.forEachIndexed { index, app ->
                 if (index > 0) Spacer(modifier = Modifier.height(dimens.spaceM))
-                MapAppRow(app = app, onClick = { onSelect(app) })
+                MapAppRow(app = app, onClick = { dismissThen { onSelect(app) } })
             }
         }
     }

@@ -3,13 +3,18 @@ package com.trackr.ui.components
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.graphics.Color
+import com.itos.coui.theme.CouiColor
+import com.itos.coui.theme.CouiPresets
 import com.trackr.core.designsystem.theme.TrackrTheme
 import com.trackr.core.model.BusStop
 import com.trackr.core.model.LiveBus
+import com.trackr.core.model.SegmentTrafficLevel
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -231,6 +236,154 @@ class ExpressiveRouteRailUiTest {
         assertEquals(
             lightColors.routeTrackActive,
             getRouteSegmentColor(fromOrder = 4, toOrder = 5, currentSelectedOrder = 3, busColors = lightColors)
+        )
+    }
+
+    @Test
+    fun testResolveRailBusMarkerColor_usesCouiBlueWhenTrafficAvailable() {
+        val lightColors = com.trackr.core.designsystem.theme.LightBusSemanticColors
+        val selectedAccent = CouiColor.Day.BLUE
+
+        // 无路况或仅有 UNKNOWN：未选中车辆箭头维持绿色
+        assertFalse(emptyMap<Int, SegmentTrafficLevel>().hasKnownTraffic())
+        assertFalse(mapOf(1 to SegmentTrafficLevel.UNKNOWN).hasKnownTraffic())
+        assertEquals(
+            lightColors.busChipContent,
+            resolveRailBusMarkerColor(
+                isSelected = false,
+                hasTraffic = false,
+                isDark = false,
+                selectedAccentColor = selectedAccent,
+                defaultTransitColor = lightColors.busChipContent,
+            )
+        )
+
+        // 有路况数据时：未选中车辆箭头切为 COUI 主题蓝（区分浅深色）
+        assertTrue(mapOf(1 to SegmentTrafficLevel.SMOOTH).hasKnownTraffic())
+        assertEquals(
+            CouiColor.Day.BLUE,
+            resolveRailBusMarkerColor(
+                isSelected = false,
+                hasTraffic = true,
+                isDark = false,
+                selectedAccentColor = selectedAccent,
+                defaultTransitColor = lightColors.busChipContent,
+            )
+        )
+        assertEquals(
+            CouiColor.Night.BLUE,
+            resolveRailBusMarkerColor(
+                isSelected = false,
+                hasTraffic = true,
+                isDark = true,
+                selectedAccentColor = CouiColor.Night.BLUE,
+                defaultTransitColor = lightColors.busChipContent,
+            )
+        )
+
+        // 选中车辆始终使用强调色
+        assertEquals(
+            selectedAccent,
+            resolveRailBusMarkerColor(
+                isSelected = true,
+                hasTraffic = false,
+                isDark = false,
+                selectedAccentColor = selectedAccent,
+                defaultTransitColor = lightColors.busChipContent,
+            )
+        )
+    }
+
+    @Test
+    fun testResolveRailBusChipColors_matchesArrowColorWhenTrafficAvailable() {
+        val lightColors = com.trackr.core.designsystem.theme.LightBusSemanticColors
+        val lightPreset = CouiPresets.Light
+        val darkPreset = CouiPresets.Dark
+
+        // 无路况时保持原绿色系与选中强调色浅底
+        assertEquals(
+            RailBusChipColors(lightColors.busChipContainer, lightColors.busChipContent),
+            resolveRailBusChipColors(
+                isSelected = false,
+                isArrived = false,
+                hasTraffic = false,
+                isDark = false,
+                selectedAccentColor = lightPreset.accentOnSurface,
+                selectedControlAccentColor = lightPreset.controlAccent,
+                selectedOnAccentColor = lightPreset.onAccent,
+                busColors = lightColors,
+            )
+        )
+        assertEquals(
+            RailBusChipColors(lightColors.busArrivingAmber, Color.White),
+            resolveRailBusChipColors(
+                isSelected = false,
+                isArrived = true,
+                hasTraffic = false,
+                isDark = false,
+                selectedAccentColor = lightPreset.accentOnSurface,
+                selectedControlAccentColor = lightPreset.controlAccent,
+                selectedOnAccentColor = lightPreset.onAccent,
+                busColors = lightColors,
+            )
+        )
+
+        // 有路况时：未选中在途车标切换为 COUI 主题蓝浅底 + 蓝字（浅/深色分别对齐），与下方蓝色箭头统一
+        assertEquals(
+            RailBusChipColors(CouiColor.Day.BLUE.copy(alpha = 0.12f), CouiColor.Day.BLUE),
+            resolveRailBusChipColors(
+                isSelected = false,
+                isArrived = false,
+                hasTraffic = true,
+                isDark = false,
+                selectedAccentColor = lightPreset.accentOnSurface,
+                selectedControlAccentColor = lightPreset.controlAccent,
+                selectedOnAccentColor = lightPreset.onAccent,
+                busColors = lightColors,
+            )
+        )
+        assertEquals(
+            RailBusChipColors(CouiColor.Night.BLUE.copy(alpha = 0.22f), CouiPresets.Dark.accentOnSurface),
+            resolveRailBusChipColors(
+                isSelected = false,
+                isArrived = false,
+                hasTraffic = true,
+                isDark = true,
+                selectedAccentColor = darkPreset.accentOnSurface,
+                selectedControlAccentColor = darkPreset.controlAccent,
+                selectedOnAccentColor = darkPreset.onAccent,
+                busColors = lightColors,
+            )
+        )
+
+        // 有路况时：已到站车标改为 COUI 主题蓝实心底 + 白字
+        assertEquals(
+            RailBusChipColors(CouiColor.Day.BLUE, Color.White),
+            resolveRailBusChipColors(
+                isSelected = false,
+                isArrived = true,
+                hasTraffic = true,
+                isDark = false,
+                selectedAccentColor = lightPreset.accentOnSurface,
+                selectedControlAccentColor = lightPreset.controlAccent,
+                selectedOnAccentColor = lightPreset.onAccent,
+                busColors = lightColors,
+            )
+        )
+
+        // 有路况时：选中跟随车标改用实心强调色底 + 白字，与未选中浅蓝车标清晰区分
+        assertEquals(
+            RailBusChipColors(lightPreset.controlAccent, lightPreset.onAccent),
+            resolveRailBusChipColors(
+                isSelected = true,
+                isArrived = false,
+                hasTraffic = true,
+                isDark = false,
+                selectedAccentColor = lightPreset.accentOnSurface,
+                selectedControlAccentColor = lightPreset.controlAccent,
+                selectedOnAccentColor = lightPreset.onAccent,
+                busColors = lightColors,
+            )
         )
     }
 }

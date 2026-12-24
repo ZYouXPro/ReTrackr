@@ -8,7 +8,8 @@ import com.trackr.core.model.TrackingSessionState
 import com.trackr.core.model.TransitGroup
 import com.trackr.core.model.TransitLeg
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -97,8 +98,8 @@ class SchemeTextsTest {
         assertEquals("直达", schemeTransferText(scheme("s1", 38, 0, 640)))
         assertEquals("换 1 次", schemeTransferText(scheme("s0", 32, 1, 820)))
 
-        val zone = TimeZone.of("Asia/Shanghai")
-        val now = LocalDateTime(2026, 10, 31, 7, 42).toInstant(zone).toEpochMilliseconds()
+        val zone = TimeZoneContext.System.get("Asia/Shanghai")
+        val now = LocalDateTime(2026, 10, 31, 7, 42).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE).toEpochMilliseconds()
         assertEquals("07:42 出发 · 08:14 到", departArriveText(now, 32, zone))
 
         // 步行 240 米：第 2 程前 80 米 + 末段 160 米；站序不可信，两程平分剩余时长

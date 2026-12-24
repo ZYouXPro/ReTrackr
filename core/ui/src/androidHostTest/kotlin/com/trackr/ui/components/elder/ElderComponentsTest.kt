@@ -98,7 +98,7 @@ class ElderComponentsTest {
         composeTestRule.onNodeWithText("从 白石洲 发车").assertIsDisplayed()
         val results = mutableListOf<TextLayoutResult>()
         composeTestRule.onNodeWithText("下一班 07:20").fetchSemanticsNode()
-            .config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+            .config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results).let { }
         // 原生图形模式下字宽是真量出来的：放不下时自动缩小，宽度不超出
         val result = results.single()
         assertFalse("大字在 $scale 倍字体下被裁", result.hasVisualOverflow)

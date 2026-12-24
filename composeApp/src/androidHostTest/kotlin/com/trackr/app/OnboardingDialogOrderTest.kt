@@ -51,6 +51,7 @@ class OnboardingDialogOrderTest {
     }
 
     /** 把最近一次系统权限申请的结果交回去（Robolectric 不会自己弹系统窗） */
+    @Suppress("DEPRECATION")
     private fun answerPermissionRequest(granted: Boolean) {
         val request = shadowOf(composeTestRule.activity).lastRequestedPermission
         assertNotNull("应该已经发出系统权限申请", request)

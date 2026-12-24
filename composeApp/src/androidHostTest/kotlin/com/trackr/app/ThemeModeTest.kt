@@ -2,10 +2,15 @@ package com.trackr.app
 
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performScrollToNode
@@ -16,11 +21,13 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.trackr.core.designsystem.theme.TrackrTheme
+import com.trackr.core.model.ThemeColors
 import com.trackr.core.model.ThemeMode
 import com.trackr.core.model.UiMode
 import com.trackr.core.testing.FakeSettingsRepository
 import com.trackr.ui.screens.me.ThemeSettingsViewModel
 import com.trackr.ui.screens.me.ThemeSettingsScreen
+import com.itos.coui.theme.CouiPresets
 import com.trackr.core.designsystem.theme.generatedThemeColorScheme
 import com.trackr.core.designsystem.theme.themeSeedColor
 import org.junit.Assert.assertEquals
@@ -63,16 +70,21 @@ class ThemeModeTest {
         rule.waitForIdle()
     }
 
+    private fun modeTabMatcher(label: String) =
+        hasText(label) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)
+
     private fun choose(label: String) {
-        val mode = when (label) { "深色" -> "Dark"; "浅色" -> "Light"; else -> "System" }
-        rule.onNodeWithTag("theme_settings").performScrollToNode(hasTestTag("theme_mode_$mode"))
-        rule.onNodeWithTag("theme_mode_$mode").performScrollTo().performClick()
+        rule.onNodeWithTag("theme_settings").performScrollToNode(hasTestTag("theme_mode_segmented"))
+        rule.onNode(modeTabMatcher(label)).performClick()
         rule.waitForIdle()
     }
 
-    // 期望背景色跟着仓库里的默认主题色走（默认是岩灰 ThemeSeed.Gray），不写死某个种子色
+    // 默认关闭 Material 配色时使用 COUI 原生预设背景；开启 Material 配色后才跟着种子色 / 风格走
     private fun standardBackground(dark: Boolean): Color {
         val colors = settings.themeColors.value
+        if (!colors.useMaterialColors) {
+            return (if (dark) CouiPresets.Dark else CouiPresets.Light).background
+        }
         return generatedThemeColorScheme(themeSeedColor(colors, null), colors.style, dark).background
     }
 
@@ -93,7 +105,7 @@ class ThemeModeTest {
         assertEquals(ThemeMode.Dark, settings.themeMode.value)
         assertTheme(dark = true, standardBackground(true))
 
-        rule.onNodeWithTag("theme_mode_Dark").assertIsSelected()
+        rule.onNode(modeTabMatcher("深色")).assertIsSelected()
 
         choose("浅色")
         assertTheme(dark = false, standardBackground(false))
@@ -111,6 +123,29 @@ class ThemeModeTest {
         assertTheme(dark = false, standardBackground(false))
         choose("跟随系统")
         assertTheme(dark = true, standardBackground(true))
+    }
+
+    @Test
+    fun switchingMaterialColors_keepsContentComposition() {
+        var created = 0
+        val colors = mutableStateOf(ThemeColors())
+        rule.setContent {
+            TrackrTheme(themeColors = colors.value) {
+                DisposableEffect(Unit) {
+                    created++
+                    onDispose { }
+                }
+            }
+        }
+        rule.waitForIdle()
+        assertEquals(1, created)
+        // 关闭 / 开启「使用 Material 主题配色」只换配色作用域，不能重建内容树（否则导航会退回首页）
+        colors.value = colors.value.copy(useMaterialColors = true)
+        rule.waitForIdle()
+        assertEquals(1, created)
+        colors.value = colors.value.copy(useMaterialColors = false)
+        rule.waitForIdle()
+        assertEquals(1, created)
     }
 
     @Test

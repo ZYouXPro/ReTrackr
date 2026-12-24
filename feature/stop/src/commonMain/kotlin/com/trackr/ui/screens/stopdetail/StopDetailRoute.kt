@@ -1,6 +1,6 @@
 package com.trackr.ui.screens.stopdetail
 
-import androidx.compose.material3.SnackbarDuration
+import com.trackr.core.designsystem.coui.SnackbarDuration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue

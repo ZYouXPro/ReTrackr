@@ -4,6 +4,7 @@ import com.trackr.core.domain.arrival.ArrivalRules
 import com.trackr.core.domain.math.RouteProjectionMath
 import com.trackr.core.domain.platform.MonotonicClock
 import com.trackr.core.domain.platform.ProcessMonotonicClock
+import com.trackr.core.model.BusCrowdLevel
 import com.trackr.core.model.BusLineDetail
 import com.trackr.core.model.BusLineDirection
 import com.trackr.core.model.BusLineSummary
@@ -35,7 +36,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.io.IOException
 import kotlin.concurrent.Volatile
@@ -60,7 +61,7 @@ class ChelaileApiClient(
         const val BASE_URL = "$BASE_DOMAIN/api"
 
         /** 时刻表按北京时间比较 */
-        private val BEIJING = TimeZone.of("Asia/Shanghai")
+        private val BEIJING = TimeZoneContext.System.get("Asia/Shanghai")
 
         /**
          * 车来了给「暂时不停靠」的站写的哨兵站序。
@@ -659,6 +660,82 @@ class ChelaileApiClient(
         return lineStatuses
     }
 
+    /**
+     * 车来了车辆标签 → 归一化的拥挤度 + 车型/无障碍标签。
+     *
+     * 上游字段：
+     * - `busTagList[]`：`{title:"不拥挤", imageUrlKey:"拥挤度_1"}`、`{title:"无障碍", imageUrlKey:"无障碍"}`
+     * - `busDescList[]` / `busDesc`：如 `"无障碍"`
+     * - `capacity`：1=不拥挤、2=适中、3=拥挤（`busTagList` 缺省时的兜底）
+     */
+    private fun parseChelaileBusFlags(b: JSONObject): Pair<BusCrowdLevel, List<String>> {
+        var crowd = BusCrowdLevel.UNKNOWN
+        val tags = ArrayList<String>()
+
+        fun addTag(raw: String) {
+            val t = raw.trim()
+            if (t.isEmpty()) return
+            if (t.contains("拥挤") || t.contains("满载")) {
+                crowd = when {
+                    t.contains("不拥挤") || t.contains("舒适") || t.contains("宽松") -> BusCrowdLevel.COMFORTABLE
+                    t.contains("适中") -> BusCrowdLevel.MODERATE
+                    t.contains("满载") -> BusCrowdLevel.FULL
+                    else -> BusCrowdLevel.CROWDED
+                }
+            } else if (t !in tags) {
+                tags.add(t)
+            }
+        }
+
+        b.optJSONArray("busTagList")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val key = o.optString("imageUrlKey").trim()
+                val title = o.optString("title").trim()
+                if (key.startsWith("拥挤度_")) {
+                    crowd = when (key.removePrefix("拥挤度_")) {
+                        "1" -> BusCrowdLevel.COMFORTABLE
+                        "2" -> BusCrowdLevel.MODERATE
+                        "3" -> BusCrowdLevel.CROWDED
+                        "4" -> BusCrowdLevel.FULL
+                        else -> crowd
+                    }
+                } else if (title.isNotBlank()) {
+                    addTag(title)
+                }
+            }
+        }
+        b.optJSONArray("busDescList")?.let { arr ->
+            for (i in 0 until arr.length()) addTag(arr.optString(i))
+        }
+        addTag(b.optString("busDesc"))
+        if (crowd == BusCrowdLevel.UNKNOWN) {
+            crowd = when (b.optInt("capacity", 0)) {
+                1 -> BusCrowdLevel.COMFORTABLE
+                2 -> BusCrowdLevel.MODERATE
+                3 -> BusCrowdLevel.CROWDED
+                else -> BusCrowdLevel.UNKNOWN
+            }
+        }
+        return crowd to tags
+    }
+
+    /** 线路级展示标签（如「敬老专线」）：兼容字符串数组与对象数组 */
+    private fun parseLineDisplayTags(lineObj: JSONObject): List<String> {
+        val arr = lineObj.optJSONArray("lineDisplayTags") ?: return emptyList()
+        val tags = ArrayList<String>()
+        for (i in 0 until arr.length()) {
+            val obj = arr.optJSONObject(i)
+            val text = if (obj != null) {
+                obj.optString("name").ifBlank { obj.optString("title") }.ifBlank { obj.optString("text") }
+            } else {
+                arr.optString(i)
+            }
+            if (text.isNotBlank() && text.trim() !in tags) tags.add(text.trim())
+        }
+        return tags
+    }
+
     private fun parseStnStates(stnStatesArr: JSONArray, targetStationOrder: Int): List<LiveBus> {
         val liveBuses = ArrayList<LiveBus>()
         for (k in 0 until stnStatesArr.length()) {
@@ -704,6 +781,7 @@ class ChelaileApiClient(
                 (distanceToDest != null && distanceToDest <= 50) ||
                 (stopsAway == 0 && travelTime == 0)
 
+            val (crowdLevel, vehicleTags) = parseChelaileBusFlags(b)
             liveBuses.add(
                 LiveBus(
                     busId = bBusId,
@@ -712,7 +790,9 @@ class ChelaileApiClient(
                     etaSeconds = travelTime,
                     capacityLevel = b.optInt("capacity", 0),
                     distanceToTargetMeters = distanceToDest?.takeIf { it > 0 },
-                    isArrived = isArrived
+                    isArrived = isArrived,
+                    crowdLevel = crowdLevel,
+                    vehicleTags = vehicleTags
                 )
             )
         }
@@ -758,6 +838,7 @@ class ChelaileApiClient(
         val firstTime = lineObj.optString("firstTime")
         val lastTime = lineObj.optString("lastTime")
         val price = lineObj.optString("price")
+        val lineTags = parseLineDisplayTags(lineObj)
 
         val currentDirection = BusLineDirection(
             lineId = lineId,
@@ -769,7 +850,8 @@ class ChelaileApiClient(
             firstTime = firstTime,
             lastTime = lastTime,
             price = price,
-            source = DataSourceType.CHELAILE
+            source = DataSourceType.CHELAILE,
+            lineTags = lineTags
         )
 
         // 反向线路：otherlines 为空 = 这条线没有对向（单程 / 环线 / 上游没维护）。
@@ -787,7 +869,8 @@ class ChelaileApiClient(
                 firstTime = revObj.optString("firstTime"),
                 lastTime = revObj.optString("lastTime"),
                 price = revObj.optString("price").ifBlank { price },
-                source = DataSourceType.CHELAILE
+                source = DataSourceType.CHELAILE,
+                lineTags = parseLineDisplayTags(revObj).ifEmpty { lineTags }
             )
         } else null
 
@@ -948,6 +1031,7 @@ class ChelaileApiClient(
                 else -> null
             }
 
+            val (crowdLevel, vehicleTags) = parseChelaileBusFlags(b)
             liveBuses.add(
                 LiveBus(
                     busId = bId,
@@ -962,7 +1046,9 @@ class ChelaileApiClient(
                     distanceToTargetMeters = distanceToWait,
                     etaSeconds = etaSecs,
                     expectedArrivalTimeText = recommTip ?: (if (etaSecs > 0) RouteProjectionMath.formatEtaText(etaSecs, isArrived) else null),
-                    nextStopName = nextStopName
+                    nextStopName = nextStopName,
+                    crowdLevel = crowdLevel,
+                    vehicleTags = vehicleTags
                 )
             )
         }

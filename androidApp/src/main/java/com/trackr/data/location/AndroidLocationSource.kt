@@ -2,7 +2,10 @@ package com.trackr.data.location
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
@@ -69,6 +72,22 @@ class AndroidLocationSource(context: Context) : LocationSource {
         } catch (_: Exception) {
             false
         }
+    }
+
+    /** 系统定位总开关变化（PROVIDERS_CHANGED_ACTION / MODE_CHANGED_ACTION），先发一次当前状态 */
+    override fun locationEnabledChanges(): Flow<Boolean> = callbackFlow {
+        trySend(isLocationEnabled())
+        val filter = IntentFilter().apply {
+            addAction(LocationManager.PROVIDERS_CHANGED_ACTION)
+            addAction(LocationManager.MODE_CHANGED_ACTION)
+        }
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                trySend(isLocationEnabled())
+            }
+        }
+        ContextCompat.registerReceiver(appContext, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        awaitClose { ignoreFailure { appContext.unregisterReceiver(receiver) } }
     }
 
     /** 各个已开启的 provider 缓存的最近定位（fused / network / gps / passive，各一个） */
@@ -162,32 +181,33 @@ class AndroidLocationSource(context: Context) : LocationSource {
                 false
             }
         }
-        val listener = object : LocationListener {
-            override fun onLocationChanged(location: Location) {
-                trySend(location.toUserFix())
-            }
-
-            @Deprecated("Deprecated in Java")
-            override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
-            override fun onProviderEnabled(provider: String) {}
-            override fun onProviderDisabled(provider: String) {}
-        }
-        var requestedAny = false
+        // 每个 provider 一个监听器：同一个 LocationListener 重复注册在部分系统/ROM 上会顶掉前一个 provider，
+        // 共用一个时最终可能只剩 gps 在监听，室内或刚重新打开定位时拿不到快速定位，要等好几分钟
+        val listeners = mutableListOf<LocationListener>()
         for (provider in enabled) {
+            val listener = object : LocationListener {
+                override fun onLocationChanged(location: Location) {
+                    trySend(location.toUserFix())
+                }
+
+                @Deprecated("Deprecated in Java")
+                override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
+                override fun onProviderEnabled(provider: String) {}
+                override fun onProviderDisabled(provider: String) {}
+            }
             try {
                 lm.requestLocationUpdates(provider, minTimeMillis, 0f, listener, Looper.getMainLooper())
-                requestedAny = true
+                listeners += listener
             } catch (_: SecurityException) {
             } catch (_: Exception) {
             }
         }
-        if (!requestedAny) {
+        if (listeners.isEmpty()) {
             close()
         }
         awaitClose {
-            try {
-                lm.removeUpdates(listener)
-            } catch (_: Exception) {
+            listeners.forEach { listener ->
+                ignoreFailure { lm.removeUpdates(listener) }
             }
         }
     }

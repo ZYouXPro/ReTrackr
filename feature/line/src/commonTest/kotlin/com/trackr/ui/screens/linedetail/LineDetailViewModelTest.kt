@@ -373,9 +373,9 @@ class LineDetailViewModelTest {
         assertFalse(state.isLoading)
         assertNotNull(state.static)
         assertNotNull(state.live)
-        assertEquals("49路", state.static?.line?.name)
-        assertEquals(3, state.static?.stops?.size)
-        assertEquals(1, state.live?.buses?.size)
+        assertEquals("49路", state.static.line.name)
+        assertEquals(3, state.static.stops.size)
+        assertEquals(1, state.live.buses.size)
         assertEquals("人民广场", state.selectedStop?.name)
         assertEquals(2, state.selectedStop?.order)
     }

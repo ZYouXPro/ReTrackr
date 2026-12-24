@@ -43,6 +43,9 @@ class KmpFeatureConventionPlugin : Plugin<Project> {
                     implementation(libs.lib("koin-core"))
                     implementation(libs.lib("koin-compose"))
                     implementation(libs.lib("koin-compose-viewmodel"))
+                    // COUI-Kit（ColorOS 风格组件与主题适配）
+                    implementation(libs.lib("coui-material3"))
+                    implementation(libs.lib("coui-icons"))
                 }
                 sourceSets.getByName("androidMain").dependencies {
                     implementation(project.dependencies.platform(libs.lib("androidx-compose-bom")))

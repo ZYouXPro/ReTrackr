@@ -102,6 +102,9 @@ class TransitRepository(
     private val _preferredTransitCodeProvider = MutableStateFlow(TransitCodeProvider.fromId(initial.transitCodeProvider ?: TransitCodeProvider.ASK_ALWAYS.id))
     override val preferredTransitCodeProvider: StateFlow<TransitCodeProvider> = _preferredTransitCodeProvider.asStateFlow()
 
+    private val _showBottomSearchButton = MutableStateFlow(initial.showBottomSearchButton ?: true)
+    override val showBottomSearchButton: StateFlow<Boolean> = _showBottomSearchButton.asStateFlow()
+
     private val _showTransitCodeButton = MutableStateFlow(initial.showTransitCodeButton ?: true)
     override val showTransitCodeButton: StateFlow<Boolean> = _showTransitCodeButton.asStateFlow()
 
@@ -147,6 +150,9 @@ class TransitRepository(
 
     private val _railMode = MutableStateFlow(RailMode.entries.firstOrNull { it.name == initial.railMode } ?: RailMode.Horizontal)
     override val railMode: StateFlow<RailMode> = _railMode.asStateFlow()
+
+    private val _nativePredictiveBack = MutableStateFlow(initial.nativePredictiveBack ?: true)
+    override val nativePredictiveBack: StateFlow<Boolean> = _nativePredictiveBack.asStateFlow()
 
     private val _themeColors = MutableStateFlow(
         initial.themeColorsJson?.let { runCatching { json.decodeFromString<ThemeColors>(it).normalized() }.getOrNull() } ?: ThemeColors()
@@ -208,6 +214,11 @@ class TransitRepository(
         writer.enqueue { store.saveShowOnLockScreen(enabled) }
     }
 
+    override fun setShowBottomSearchButton(enabled: Boolean) {
+        _showBottomSearchButton.value = enabled
+        writer.enqueue { store.saveShowBottomSearchButton(enabled) }
+    }
+
     override fun setShowTransitCodeButton(enabled: Boolean) {
         _showTransitCodeButton.value = enabled
         writer.enqueue { store.saveShowTransitCodeButton(enabled) }
@@ -264,6 +275,11 @@ class TransitRepository(
     override fun setRailMode(mode: RailMode) {
         _railMode.value = mode
         writer.enqueue { store.saveRailMode(mode.name) }
+    }
+
+    override fun setNativePredictiveBack(enabled: Boolean) {
+        _nativePredictiveBack.value = enabled
+        writer.enqueue { store.saveNativePredictiveBack(enabled) }
     }
 
     override fun setThemeColors(colors: ThemeColors) {

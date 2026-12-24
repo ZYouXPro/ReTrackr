@@ -7,6 +7,7 @@ import com.trackr.ui.screens.favoritesgroup.components.etaMinutesOf
 import com.trackr.ui.screens.favoritesgroup.components.reliableRideStops
 import com.trackr.ui.screens.favoritesgroup.components.trackingPhaseLabel
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
@@ -91,7 +92,7 @@ internal fun formatHourMinute(millis: Long, timeZone: TimeZone): String {
 internal fun departArriveText(
     nowMillis: Long,
     durationMinutes: Int,
-    timeZone: TimeZone = TimeZone.currentSystemDefault()
+    timeZone: TimeZone = TimeZoneContext.System.currentTimeZone()
 ): String {
     val arrive = nowMillis + durationMinutes.coerceAtLeast(0) * 60_000L
     return "${formatHourMinute(nowMillis, timeZone)} 出发 · ${formatHourMinute(arrive, timeZone)} 到"

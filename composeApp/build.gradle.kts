@@ -28,6 +28,8 @@ kotlin {
             implementation(project(":core:designsystem"))
             implementation(project(":core:ui"))
             implementation(libs.compose.mp.runtime)
+            implementation(libs.coui.material3)
+            implementation(libs.coui.icons)
             implementation(libs.compose.mp.foundation)
             implementation(libs.compose.mp.ui)
             implementation(libs.compose.mp.animation)

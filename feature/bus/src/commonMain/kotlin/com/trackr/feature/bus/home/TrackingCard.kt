@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.coui.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -18,7 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.trackr.core.designsystem.component.CouiPill
 import com.trackr.core.designsystem.component.ExpressiveCard
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as CouiText
+import com.itos.coui.theme.CouiTheme
 import com.trackr.core.designsystem.component.HeroNumeral
 import com.trackr.core.designsystem.resources.Res
 import com.trackr.core.designsystem.resources.action_end
@@ -44,75 +50,64 @@ internal fun TrackingCard(
 ) {
     val dimens = TrackrTheme.dimens
     val tone = arrivalToneColor(card.arrival.tone)
+    val pageColors = CouiPageDefaults.themeColors()
 
     ExpressiveCard(
         onClick = onOpen,
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        cornerRadius = 32.dp,
-        pressedCornerRadius = 26.dp,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = dimens.screenPadding)
             .testTag(BusHomeTags.TRACKING_CARD)
     ) {
-        Box {
-            // 装饰形状：右上角大圆大部分探出卡片外，左下角一枚小圆——纯装饰、不吃点击，
-            // 位置避开文字和「结束」按钮，只做背景层次。
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = 72.dp, y = (-84).dp)
-                    .size(184.dp)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.13f), TrackrShape.pill)
+        Column(
+            modifier = Modifier.padding(
+                start = dimens.spaceL,
+                end = dimens.spaceM,
+                top = dimens.spaceL,
+                bottom = dimens.spaceL
             )
-
-            Column(
-                modifier = Modifier.padding(
-                    start = dimens.cardPadding,
-                    end = dimens.spaceM,
-                    top = dimens.spaceL,
-                    bottom = dimens.cardPadding
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CouiText(
+                    text = card.title,
+                    kind = CouiTextKind.ItemTitle,
+                    color = CouiTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Start,
                 )
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.size(dimens.spaceS))
+                Surface(
+                    onClick = onStop,
+                    shape = CouiShape(999.dp, 2f),
+                    color = CouiTheme.colorScheme.container,
+                    contentColor = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag(BusHomeTags.STOP_TRACKING)
+                ) {
                     Text(
-                        text = card.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(modifier = Modifier.size(dimens.spaceS))
-                    Surface(
-                        onClick = onStop,
-                        shape = TrackrShape.pill,
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
-                        contentColor = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.testTag(BusHomeTags.STOP_TRACKING)
-                    ) {
-                        Text(
-                            text = stringResource(Res.string.action_end),
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.size(dimens.spaceM))
-                HeroNumeral(
-                    text = card.arrival.big,
-                    color = tone,
-                    unitStyle = MaterialTheme.typography.titleMedium,
-                )
-                if (card.detail.isNotBlank()) {
-                    Spacer(modifier = Modifier.size(dimens.spaceS))
-                    Text(
-                        text = card.detail,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        text = stringResource(Res.string.action_end),
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
                     )
                 }
+            }
+            Spacer(Modifier.size(dimens.spaceS))
+            HeroNumeral(
+                text = card.arrival.big,
+                color = tone,
+                unitStyle = MaterialTheme.typography.titleMedium,
+            )
+            if (card.detail.isNotBlank()) {
+                Spacer(Modifier.size(dimens.spaceS))
+                CouiText(
+                    text = card.detail,
+                    kind = CouiTextKind.ItemSummary,
+                    color = pageColors.summary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Start,
+                )
             }
         }
     }

@@ -149,6 +149,16 @@ class ScheduledReminderReceiverTest {
     }
 
     @Test
+    fun testRequestPermission_reflectsNotificationToggle() = runBlocking {
+        val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        shadowOf(nm).setNotificationsEnabled(true)
+        assertTrue(ReminderAlarmScheduler(app).requestPermission())
+        shadowOf(nm).setNotificationsEnabled(false)
+        assertFalse(ReminderAlarmScheduler(app).requestPermission())
+        shadowOf(nm).setNotificationsEnabled(true)
+    }
+
+    @Test
     fun testCanScheduleExact_reflectsAlarmPermission() {
         ShadowAlarmManager.setCanScheduleExactAlarms(false)
         assertFalse(ReminderAlarmScheduler.canScheduleExact(app))

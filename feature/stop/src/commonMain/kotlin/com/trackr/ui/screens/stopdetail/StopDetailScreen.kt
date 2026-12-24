@@ -1,5 +1,8 @@
 package com.trackr.ui.screens.stopdetail
 
+import com.trackr.core.designsystem.coui.tapThroughWhileScrolling
+import com.trackr.core.designsystem.component.TrackrBackButton
+import com.itos.coui.shape.CouiShape
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -27,24 +30,25 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
+import com.trackr.core.designsystem.coui.Button
+import com.trackr.core.designsystem.coui.Checkbox
+import com.trackr.core.designsystem.coui.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
+import com.trackr.core.designsystem.coui.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.IconButton
+import com.trackr.core.designsystem.coui.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.coui.OutlinedButton
+import com.trackr.core.designsystem.coui.Scaffold
+import com.itos.coui.theme.CouiTheme
+import com.trackr.core.designsystem.coui.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import com.trackr.core.designsystem.coui.TextButton
+import com.trackr.core.designsystem.coui.TopAppBar
+import com.trackr.core.designsystem.coui.TopAppBarDefaults
+import com.trackr.core.designsystem.coui.PullToRefreshBox
+import com.trackr.core.designsystem.coui.rememberPullToRefreshState
 import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -53,8 +57,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
@@ -72,10 +76,10 @@ import com.trackr.core.designsystem.component.TrackrPullToRefreshIndicator
 import com.trackr.core.designsystem.component.LocalSegmentedShape
 import com.trackr.core.designsystem.component.SegmentedGap
 import com.trackr.core.designsystem.component.segmentedShape
+import com.trackr.core.designsystem.component.CouiPressIconButton
 import com.trackr.core.designsystem.component.TopBarIconButton
 import com.trackr.core.designsystem.component.clipContentTo
 import com.trackr.core.designsystem.component.TrackrPillButton
-import com.trackr.core.designsystem.theme.TrackrShape
 import com.trackr.core.designsystem.theme.TrackrTheme
 import com.trackr.core.designsystem.theme.eta
 import com.trackr.core.domain.arrival.ArrivalDisplay
@@ -97,6 +101,9 @@ import com.trackr.feature.stop.resources.stop_selected_count
 import com.trackr.feature.stop.resources.stop_watch_count
 import com.trackr.feature.stop.resources.stop_watch_hint
 import com.trackr.feature.stop.resources.stop_watch_these
+import com.trackr.ui.components.arrival.LineBadge
+import com.trackr.ui.components.common.BusFeatureBadges
+import com.trackr.ui.components.common.BusLineTags
 import com.trackr.ui.components.map.MapChooserSheet
 import com.trackr.ui.components.sort.LineSortToggle
 import com.trackr.ui.components.transitcode.TransitCodeChooserSheet
@@ -111,6 +118,9 @@ import org.jetbrains.compose.resources.stringResource
  * 自己带，见 [lineItems]。
  */
 private val BlockGap = 8.dp
+
+/** 各线路卡片之间的间距（比原来的 12dp 更紧凑，卡片形态不变） */
+private val LineCardGap = 6.dp
 
 /**
  * 站点详情（第 21 步，v3）：无状态，只读 [state]、只发 [StopDetailEvent]。三种样子：
@@ -207,7 +217,11 @@ fun StopDetailScreen(
     if (state.isTransitCodeSheetOpen) {
         TransitCodeChooserSheet(
             onDismiss = { onEvent(StopDetailEvent.DismissTransitCodeSheet) },
-            onSelect = { provider, save -> onEvent(StopDetailEvent.PickTransitCode(provider, save)) }
+            onSelect = { provider, save -> onEvent(StopDetailEvent.PickTransitCode(provider, save)) },
+            showTransitCodeButton = state.showTransitCodeButton,
+            onShowTransitCodeButtonChange = { onEvent(StopDetailEvent.SetShowTransitCodeButton(it)) },
+            preferredTransitCodeProvider = state.preferredTransitCodeProvider,
+            onPreferredTransitCodeProviderChange = { onEvent(StopDetailEvent.SetPreferredTransitCodeProvider(it)) },
         )
     }
 
@@ -239,7 +253,6 @@ private fun StopDetailTopBar(state: StopDetailUiState, watch: WatchTogetherUi?, 
             Column {
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -247,7 +260,7 @@ private fun StopDetailTopBar(state: StopDetailUiState, watch: WatchTogetherUi?, 
                     Text(
                         subtitle,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = CouiTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -255,8 +268,11 @@ private fun StopDetailTopBar(state: StopDetailUiState, watch: WatchTogetherUi?, 
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background,
-            scrolledContainerColor = MaterialTheme.colorScheme.background,
+            containerColor = CouiTheme.colorScheme.background,
+            scrolledContainerColor = CouiTheme.colorScheme.background,
+            titleContentColor = CouiTheme.colorScheme.onSurface,
+            navigationIconContentColor = CouiTheme.colorScheme.onSurface,
+            actionIconContentColor = CouiTheme.colorScheme.onSurface,
         ),
         navigationIcon = {
             if (state.selecting) {
@@ -266,10 +282,9 @@ private fun StopDetailTopBar(state: StopDetailUiState, watch: WatchTogetherUi?, 
                     onClick = { onEvent(StopDetailEvent.CancelSelecting) },
                 )
             } else {
-                TopBarIconButton(
-                    icon = TrackrIcons.Back,
-                    contentDescription = stringResource(Res.string.action_back),
+                TrackrBackButton(
                     onClick = { onEvent(StopDetailEvent.Back) },
+                    contentDescription = stringResource(Res.string.action_back),
                 )
             }
         },
@@ -442,7 +457,7 @@ private fun LazyListScope.lineItems(state: StopDetailUiState, onEvent: (StopDeta
             contentType = { _, _ -> "line_row" }
         ) { index, row ->
             CompositionLocalProvider(LocalSegmentedShape provides segmentedShape(index, rows.size)) {
-                Box(Modifier.padding(bottom = if (index == rows.lastIndex) BlockGap else SegmentedGap)) {
+                Box(Modifier.padding(bottom = if (index == rows.lastIndex) BlockGap else LineCardGap)) {
                     StopLineRow(
                         row = row,
                         selecting = state.selecting,
@@ -584,6 +599,21 @@ private fun StopLineRow(
                         modifier = Modifier.weight(1f)
                     )
                 }
+                if (row.crowdLevel != com.trackr.core.model.BusCrowdLevel.UNKNOWN ||
+                    row.vehicleTags.isNotEmpty() || row.lineTags.isNotEmpty()
+                ) {
+                    Spacer(Modifier.height(3.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        BusLineTags(tags = row.lineTags)
+                        BusFeatureBadges(
+                            crowdLevel = row.crowdLevel,
+                            vehicleTags = row.vehicleTags
+                        )
+                    }
+                }
                 Spacer(Modifier.height(2.dp))
                 Row(verticalAlignment = Alignment.Bottom) {
                     if (row.hours.isNotBlank() && !selecting) {
@@ -603,14 +633,17 @@ private fun StopLineRow(
                 }
             }
             if (!selecting) {
-                IconButton(
+                // 卡片行尾的收藏星标：保留按压拉伸形变，不要外面的高光 / 材质圈
+                val favoriteEnabled = row.lineId.isNotBlank()
+                CouiPressIconButton(
                     onClick = { onEvent(StopDetailEvent.ToggleFavorite(row.key)) },
-                    enabled = row.lineId.isNotBlank()
+                    enabled = favoriteEnabled,
+                    size = 48.dp,
                 ) {
                     Icon(
                         imageVector = if (row.isFavorite) TrackrIcons.StarFilled else TrackrIcons.Star,
                         contentDescription = if (row.isFavorite) stringResource(Res.string.action_unfavorite) else stringResource(Res.string.action_favorite),
-                        tint = if (row.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = if (row.isFavorite) CouiTheme.colorScheme.accent else CouiTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -672,7 +705,7 @@ private fun LazyListScope.watchHeader(watch: WatchTogetherUi, onEvent: (StopDeta
 @Composable
 private fun HeroCard(kicker: String, big: String, unit: String?, detail: String) {
     Surface(
-        shape = RoundedCornerShape(32.dp),
+        shape = CouiShape(32.dp, 2.5f),
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         modifier = Modifier.fillMaxWidth()
@@ -700,26 +733,6 @@ private fun HeroCard(kicker: String, big: String, unit: String?, detail: String)
                 }
             }
         }
-    }
-}
-
-@Composable
-internal fun LineBadge(name: String, modifier: Modifier = Modifier) {
-    if (name.isBlank()) return
-    Surface(
-        shape = TrackrShape.pill,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        modifier = modifier
-    ) {
-        Text(
-            text = name,
-            style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(min = 44.dp).padding(horizontal = 10.dp, vertical = 4.dp),
-            textAlign = TextAlign.Center,
-        )
     }
 }
 

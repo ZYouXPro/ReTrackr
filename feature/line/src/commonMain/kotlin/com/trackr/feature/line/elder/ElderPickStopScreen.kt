@@ -1,5 +1,6 @@
 package com.trackr.feature.line.elder
 
+import com.trackr.core.designsystem.coui.tapThroughWhileScrolling
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,9 +15,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.HorizontalDivider
+import com.trackr.core.designsystem.coui.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.trackr.core.designsystem.coui.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -117,6 +118,7 @@ private fun ElderStopRow(stop: BusStop, selected: Boolean, mark: String?, onClic
             .heightIn(min = ElderButtonHeight)
             .background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
             .clickable(onClick = onClick)
+            .tapThroughWhileScrolling(onClick = onClick)
             .semantics { this.selected = selected }
             .padding(horizontal = dimens.screenPadding, vertical = dimens.spaceS)
             .testTag(ElderPickStopTags.stop(stop.order)),

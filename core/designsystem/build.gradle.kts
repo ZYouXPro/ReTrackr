@@ -18,6 +18,9 @@ kotlin {
             // TrackrTheme(uiMode) 的参数类型 UiMode 在 :core:model（设置层也要用）
             api(project(":core:model"))
             implementation(libs.material.kolor)
+            // COUI-Kit：设计系统组件与主题适配（api 透传给各 feature）
+            api(libs.coui.material3)
+            api(libs.coui.icons)
             implementation(libs.compose.mp.runtime)
             implementation(libs.compose.mp.foundation)
             implementation(libs.compose.mp.ui)

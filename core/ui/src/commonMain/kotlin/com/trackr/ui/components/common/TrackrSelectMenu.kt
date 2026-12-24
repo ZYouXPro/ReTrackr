@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-
 package com.trackr.ui.components.common
 
 import androidx.compose.foundation.background
@@ -7,14 +5,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.DropdownMenuPopup
+import com.trackr.core.designsystem.coui.DropdownMenuGroup
+import com.trackr.core.designsystem.coui.DropdownMenuItem
+import com.trackr.core.designsystem.coui.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
+import com.itos.coui.theme.CouiTheme
+import com.trackr.core.designsystem.coui.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -28,7 +25,8 @@ import com.trackr.ui.icons.TrackrIcons
  * 样式完全照「我的」原来的下拉：
  * - [DropdownMenuPopup] 本身不画底，容器交给 [DropdownMenuGroup]（16dp 圆角 + 内边距）；
  * - 选项圆角走 `MenuDefaults.itemShape(index, count)`：首尾 12、中间 4；
- * - 选中项 secondaryContainer 底色 + 左侧勾，未选中项留同宽的勾位，文字左沿对齐。
+ * - 选中项强调色 12% 底 + 强调色文字 + 左侧勾（与首页线路名 LineBadge 同款 COUI 选中态），
+ *   未选中项留同宽的勾位，文字左沿对齐。
  *
  * 圆角压回 M3 默认靠 [TrackrMenuTheme]——我们的形状阶梯整体放大过一档，直接套会圆一大圈。
  *
@@ -78,16 +76,16 @@ fun <T> TrackrSelectMenu(
                         },
                         colors = MenuDefaults.itemColors(
                             textColor = if (isSelected) {
-                                MaterialTheme.colorScheme.onSecondaryContainer
+                                CouiTheme.colorScheme.accentOnSurface
                             } else {
-                                MaterialTheme.colorScheme.onSurface
+                                CouiTheme.colorScheme.onSurface
                             },
-                            leadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            leadingIconColor = CouiTheme.colorScheme.accentOnSurface,
                         ),
                         contentPadding = MenuDefaults.DropdownMenuSelectableItemContentPadding,
                         modifier = itemModifier(option).background(
                             color = if (isSelected) {
-                                MaterialTheme.colorScheme.secondaryContainer
+                                CouiTheme.colorScheme.accentOnSurface.copy(alpha = 0.12f)
                             } else {
                                 Color.Transparent
                             },

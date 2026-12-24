@@ -14,7 +14,8 @@ internal object TrackrVersions {
 
     /** compileSdk 37.1（Compose 1.13.1 等最新 AndroidX 库要求编译 SDK 至少 37.1）。 */
     const val COMPILE_SDK_MINOR = 1
-    const val MIN_SDK = 26
+    /** COUI-Kit 最低支持 Android 12（API 31）。 */
+    const val MIN_SDK = 31
     const val TARGET_SDK = 36
 
     /** Gradle 编译用的 JDK 工具链。 */

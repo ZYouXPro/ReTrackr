@@ -1,5 +1,6 @@
 package com.trackr.feature.bus.home
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -152,25 +153,6 @@ class BusHomeScreenTest {
     }
 
     @Test
-    fun transitCodeFab_tracksPlatformBarHeight_withoutFixedMaterialClearance() {
-        val height = mutableStateOf(80.dp)
-        composeTestRule.setContent {
-            TrackrTheme {
-                CompositionLocalProvider(LocalBottomBarHeight provides height.value) {
-                    BusHomeScreen(state = stateOf(), onEvent = {})
-                }
-            }
-        }
-        val fab = composeTestRule.onNodeWithTag(TRANSIT_CODE_FAB_TAG)
-        val materialBottom = fab.getUnclippedBoundsInRoot().bottom
-        composeTestRule.runOnIdle { height.value = 49.dp }
-        val nativeBottom = fab.getUnclippedBoundsInRoot().bottom
-        assertEquals(31f, (nativeBottom - materialBottom).value, 0.5f)
-        composeTestRule.runOnIdle { height.value = 0.dp }
-        assertEquals(49f, (fab.getUnclippedBoundsInRoot().bottom - nativeBottom).value, 0.5f)
-    }
-
-    @Test
     fun favoriteStation_showsOneRow_withFirstLines_andOpensStop() {
         val station = FavoriteStation(
             id = "051_CHELAILE_科技园站", cityId = "051", stopName = "科技园站", stopId = "s1", physicalStId = "p1",
@@ -222,15 +204,14 @@ class BusHomeScreenTest {
     }
 
     @Test
-    fun titleIsCityName_noTransitCodeCard_fabOpensTransitCode() {
+    fun titleIsCityName_noTransitCodeCard_noInPageFab() {
         setContent(stateOf())
 
         composeTestRule.onNodeWithText("深圳").assertIsDisplayed()
         composeTestRule.onNodeWithText("支付宝乘车码").assertDoesNotExist()
         composeTestRule.onNodeWithText("车在路上").assertDoesNotExist()
-
-        composeTestRule.onNodeWithTag(TRANSIT_CODE_FAB_TAG).performClick()
-        assertEquals(listOf<BusHomeEvent>(BusHomeEvent.TransitCodeClicked), events)
+        // 乘车码按钮已移到根底栏右侧的圆形浮动动作位，不在首页正文里
+        composeTestRule.onNodeWithTag(TRANSIT_CODE_FAB_TAG).assertDoesNotExist()
 
         composeTestRule.onNodeWithTag(BusHomeTags.CITY_TITLE).performClick()
         assertEquals(BusHomeEvent.OpenCityPicker, events.last())
@@ -527,6 +508,56 @@ class BusHomeScreenTest {
         val openStop = events.single() as BusHomeEvent.OpenStop
         assertEquals("s_empty", openStop.target.stopId)
         assertEquals("安柄村", openStop.target.stopName)
+    }
+
+    @Test
+    fun inlineSearch_expandsInTopBar_showsResults_andCancelsBackToHome() {
+        val expanded = mutableStateOf(false)
+        val query = mutableStateOf("")
+        composeTestRule.setContent {
+            TrackrTheme {
+                CompositionLocalProvider(LocalBottomBarHeight provides 80.dp) {
+                    BusHomeScreen(
+                        state = stateOf(),
+                        onEvent = { events += it },
+                        inlineSearch = HomeInlineSearch(
+                            expanded = expanded.value,
+                            query = query.value,
+                            onExpandedChange = {
+                                expanded.value = it
+                                if (!it) query.value = ""
+                            },
+                            onQueryChange = { query.value = it },
+                            content = { padding ->
+                                androidx.compose.foundation.layout.Box(
+                                    modifier = androidx.compose.ui.Modifier
+                                        .padding(padding)
+                                ) {
+                                    androidx.compose.material3.Text("内联搜索覆盖层:${query.value}")
+                                }
+                            },
+                        ),
+                    )
+                }
+            }
+        }
+
+        // 未展开时：显示顶栏常驻搜索条和首页内容，不发 OpenSearch 导航事件
+        composeTestRule.onNodeWithTag(BusHomeTags.SEARCH).assertIsDisplayed().performClick()
+        composeTestRule.waitForIdle()
+        assertTrue(expanded.value)
+        assertTrue(events.none { it is BusHomeEvent.OpenSearch })
+        val searchBounds = composeTestRule.onNodeWithTag(BusHomeTags.SEARCH).getUnclippedBoundsInRoot()
+        val overlayBounds = composeTestRule.onNodeWithText("内联搜索覆盖层:").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue(
+            "搜索覆盖层正文应位于顶栏搜索条下方，不被遮挡：overlayTop=${overlayBounds.top}, searchBottom=${searchBounds.bottom}",
+            overlayBounds.top >= searchBounds.bottom
+        )
+        composeTestRule.onNodeWithText("取消").assertIsDisplayed().performClick()
+        composeTestRule.waitForIdle()
+
+        assertTrue(!expanded.value)
+        composeTestRule.onNodeWithText("深圳").assertIsDisplayed()
     }
 
 }

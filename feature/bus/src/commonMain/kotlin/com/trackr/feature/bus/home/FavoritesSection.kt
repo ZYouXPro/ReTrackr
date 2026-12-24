@@ -24,14 +24,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.coui.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.trackr.core.designsystem.coui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +58,12 @@ import com.trackr.core.designsystem.resources.ic_star
 import com.trackr.core.designsystem.component.LocalSegmentedShape
 import com.trackr.core.designsystem.component.SegmentedGroup
 import com.trackr.core.designsystem.component.SegmentedOuterRadius
+import com.trackr.core.designsystem.component.TrackrChipTabItem
+import com.trackr.core.designsystem.component.TrackrChipTabRow
+import com.trackr.core.designsystem.coui.CouiMenuHost
+import com.itos.coui.menu.CouiMenuItem
+import com.itos.coui.menu.couiMenuAnchor
+import com.itos.coui.menu.rememberCouiMenuAnchor
 import com.trackr.core.designsystem.component.TrackrPillButton
 import com.trackr.core.designsystem.theme.MenuShape
 import com.trackr.core.designsystem.theme.TrackrShape
@@ -85,6 +88,7 @@ import com.trackr.feature.bus.resources.bus_station_icon
 import com.trackr.feature.bus.resources.bus_station_loading
 import com.trackr.feature.bus.resources.bus_station_not_found
 import com.trackr.ui.components.arrival.ArrivalTrailing
+import com.itos.coui.theme.CouiTheme
 import com.trackr.ui.components.arrival.LineBadge
 import com.trackr.ui.icons.TrackrIcons
 import org.jetbrains.compose.resources.stringResource
@@ -218,13 +222,18 @@ private fun FavoritesCityFilterToggle(
     onChange: (Boolean) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val anchor = rememberCouiMenuAnchor()
     val allCitiesLabel = stringResource(BusRes.string.bus_favorites_all_cities)
     val currentCityLabel = stringResource(BusRes.string.bus_favorites_current_city_only)
+    val items = listOf(
+        CouiMenuItem(value = false, text = allCitiesLabel, selected = !currentCityOnly),
+        CouiMenuItem(value = true, text = currentCityLabel, selected = currentCityOnly),
+    )
     Box {
         TrackrPillButton(
             text = if (currentCityOnly) currentCityLabel else allCitiesLabel,
-            onClick = { expanded = true },
-            modifier = Modifier.testTag(BusHomeTags.FAVORITES_CITY_FILTER_TRIGGER),
+            onClick = { anchor.open { expanded = true } },
+            modifier = Modifier.couiMenuAnchor(anchor).testTag(BusHomeTags.FAVORITES_CITY_FILTER_TRIGGER),
             trailing = {
                 Icon(
                     imageVector = vectorResource(Res.drawable.ic_arrow_drop_down),
@@ -233,44 +242,22 @@ private fun FavoritesCityFilterToggle(
                 )
             },
         )
-        DropdownMenu(
+        CouiMenuHost(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            // 圆角照 M3 默认（= KernelSU 的 16dp），和设置页的菜单一致
-            shape = MenuShape.container,
-        ) {
-            CityFilterOption(
-                label = allCitiesLabel,
-                selected = !currentCityOnly,
-                tag = BusHomeTags.FAVORITES_CITY_FILTER_ALL
-            ) {
+            items = items,
+            onItemClick = { item ->
                 expanded = false
-                if (currentCityOnly) onChange(false)
-            }
-            CityFilterOption(
-                label = currentCityLabel,
-                selected = currentCityOnly,
-                tag = BusHomeTags.FAVORITES_CITY_FILTER_CURRENT
-            ) {
-                expanded = false
-                if (!currentCityOnly) onChange(true)
-            }
-        }
+                if (item.value != currentCityOnly) onChange(item.value)
+            },
+            anchor = anchor,
+            itemModifier = { item ->
+                Modifier.testTag(
+                    if (item.value) BusHomeTags.FAVORITES_CITY_FILTER_CURRENT else BusHomeTags.FAVORITES_CITY_FILTER_ALL
+                )
+            },
+        )
     }
-}
-
-@Composable
-private fun CityFilterOption(label: String, selected: Boolean, tag: String, onClick: () -> Unit) {
-    DropdownMenuItem(
-        text = { Text(label) },
-        onClick = onClick,
-        trailingIcon = if (selected) {
-            { Icon(TrackrIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
-        } else {
-            null
-        },
-        modifier = Modifier.testTag(tag)
-    )
 }
 
 /** 收藏栏底部「展开全部（还有 N 条） ⌄」/「收起 ⌃」轻按钮 */
@@ -314,43 +301,39 @@ private fun FavoritesExpandToggle(
 
 @Composable
 private fun GroupChips(state: BusHomeUiState, onSelect: (String?) -> Unit) {
-    val dimens = TrackrTheme.dimens
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = dimens.screenPadding),
-        horizontalArrangement = Arrangement.spacedBy(dimens.spaceS)
-    ) {
-        FilterChip(
-            selected = state.selectedGroupId == null,
-            onClick = { onSelect(null) },
-            label = { Text(stringResource(BusRes.string.bus_favorites_all)) },
-            shape = TrackrShape.pill,
-            modifier = Modifier.testTag(BusHomeTags.groupChip(null))
-        )
-        state.favoriteGroups.forEach { group ->
-            FilterChip(
-                selected = state.selectedGroupId == group.id,
-                onClick = { onSelect(group.id) },
-                label = { Text(group.name) },
-                shape = TrackrShape.pill,
-                // 设了颜色的分组前面一个色点，和下面卡片左边的色条对得上
-                leadingIcon = group.color?.let { color ->
-                    {
-                        Box(
-                            modifier = Modifier
-                                .size(GroupDotSize)
-                                .clip(CircleShape)
-                                .background(groupAccentColor(color))
-                                .testTag(BusHomeTags.groupChipDot(group.id))
-                        )
-                    }
-                },
-                modifier = Modifier.testTag(BusHomeTags.groupChip(group.id))
-            )
+    val allLabel = stringResource(BusRes.string.bus_favorites_all)
+    val items = remember(allLabel, state.favoriteGroups) {
+        buildList(state.favoriteGroups.size + 1) {
+            add(TrackrChipTabItem(key = null, label = allLabel, tag = BusHomeTags.groupChip(null)))
+            state.favoriteGroups.forEach { group ->
+                add(
+                    TrackrChipTabItem(
+                        key = group.id,
+                        label = group.name,
+                        tag = BusHomeTags.groupChip(group.id),
+                        // 设了颜色的分组前面一个色点，和下面卡片左边的色条对得上
+                        leadingIcon = group.color?.let { color ->
+                            {
+                                Box(
+                                    modifier = Modifier
+                                        .size(GroupDotSize)
+                                        .clip(CircleShape)
+                                        .background(groupAccentColor(color))
+                                        .testTag(BusHomeTags.groupChipDot(group.id))
+                                )
+                            }
+                        },
+                    )
+                )
+            }
         }
     }
+    val onSelectChip: (Any?) -> Unit = remember(onSelect) { { onSelect(it as String?) } }
+    TrackrChipTabRow(
+        items = items,
+        selectedKey = state.selectedGroupId,
+        onSelect = onSelectChip,
+    )
 }
 
 /** 收藏的车：线路号 | 「科技园站上车」「→ 科技园」 | 到站 */
@@ -415,13 +398,15 @@ private fun FavoriteStationRow(row: FavoriteRowUi.Station, onClick: () -> Unit) 
 @Composable
 private fun StationLinesText(lines: List<StationLineUi>) {
     val emphasis = MaterialTheme.colorScheme.onSurface
-    val text = buildAnnotatedString {
-        lines.forEachIndexed { index, line ->
-            if (index > 0) append("  ")
-            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = emphasis)) { append(line.lineName) }
-            if (line.short.isNotBlank()) {
-                append(" ")
-                append(line.short)
+    val text = remember(lines, emphasis) {
+        buildAnnotatedString {
+            lines.forEachIndexed { index, line ->
+                if (index > 0) append("  ")
+                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = emphasis)) { append(line.lineName) }
+                if (line.short.isNotBlank()) {
+                    append(" ")
+                    append(line.short)
+                }
             }
         }
     }
@@ -567,8 +552,8 @@ private fun FavoritesHintCard(text: String, onDismiss: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
                     shape = TrackrShape.pill,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    color = CouiTheme.colorScheme.accentOnSurface.copy(alpha = 0.12f),
+                    contentColor = CouiTheme.colorScheme.accentOnSurface,
                     modifier = Modifier.size(40.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {

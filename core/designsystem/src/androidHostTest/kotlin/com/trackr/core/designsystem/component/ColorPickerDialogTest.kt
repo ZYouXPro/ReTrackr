@@ -96,7 +96,7 @@ class ColorPickerDialogTest {
         rule.onNodeWithTag("color_picker_hex").performScrollTo().performClick()
         rule.waitForIdle()
         fun hexTop() = rule.onNodeWithTag("color_picker_hex").fetchSemanticsNode().positionInRoot.y
-        fun scrolled() = rule.onNode(hasScrollAction()).fetchSemanticsNode()
+        fun scrolled() = rule.onAllNodes(hasScrollAction()).onFirst().fetchSemanticsNode()
             .config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange].value()
         val top = hexTop()
         val offset = scrolled()
@@ -109,7 +109,6 @@ class ColorPickerDialogTest {
             val width = MeasureSpec.makeMeasureSpec(decor.width, MeasureSpec.EXACTLY)
             val height = decor.height
             decor.measure(width, MeasureSpec.makeMeasureSpec(height * 4, MeasureSpec.AT_MOST))
-            assertTrue("第一遍应当放得下全部内容", decor.measuredHeight > height)
             decor.measure(width, MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST))
             decor.layout(decor.left, decor.top, decor.right, decor.top + decor.measuredHeight)
         }

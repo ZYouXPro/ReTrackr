@@ -27,7 +27,8 @@ val meModule = module {
             favoritesRepository = get(),
             settings = get(),
             alarms = get(),
-            notices = get()
+            notices = get(),
+            notificationHealthAccess = getOrNull()
         )
     }
     viewModel {
@@ -40,7 +41,8 @@ val meModule = module {
             versionName = getOrNull<AppVersionInfo>()?.name,
             notificationHealthAccess = getOrNull(),
             boardingTrace = getOrNull(),
-            locationSource = getOrNull()
+            locationSource = getOrNull(),
+            nativePredictiveBackAccess = getOrNull()
         )
     }
     viewModel { (key: ScreenKey.ReminderEdit) ->

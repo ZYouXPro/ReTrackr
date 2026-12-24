@@ -1,7 +1,7 @@
 package com.trackr.ui.components.transitcode
 
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
+import com.trackr.core.designsystem.coui.ExtendedFloatingActionButton
+import com.trackr.core.designsystem.coui.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text

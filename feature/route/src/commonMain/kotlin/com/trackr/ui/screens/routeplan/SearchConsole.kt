@@ -1,5 +1,7 @@
 package com.trackr.ui.screens.routeplan
 
+import com.trackr.core.designsystem.coui.tapThroughWhileScrolling
+import com.itos.coui.shape.CouiShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -29,10 +31,10 @@ import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import com.trackr.core.designsystem.coui.Card
+import com.trackr.core.designsystem.coui.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.trackr.core.designsystem.coui.IconButton
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -126,9 +128,9 @@ internal fun SearchConsole(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(elevation = 8.dp, shape = RoundedCornerShape(24.dp))
+                .shadow(elevation = 8.dp, shape = CouiShape(24.dp, 2.5f))
                 .testTag("top_search_console"),
-            shape = RoundedCornerShape(24.dp),
+            shape = CouiShape(24.dp, 2.5f),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surface
             ),
@@ -359,6 +361,7 @@ private fun MyLocationRow(field: TipsField, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
+            .tapThroughWhileScrolling(onClick = onClick)
             .testTag("tip_my_location")
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -444,6 +447,7 @@ private fun TipRow(tip: AmapTipItem, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
+            .tapThroughWhileScrolling(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

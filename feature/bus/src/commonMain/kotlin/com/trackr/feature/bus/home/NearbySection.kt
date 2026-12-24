@@ -14,14 +14,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
+import com.trackr.core.designsystem.coui.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.coui.Surface
+import com.trackr.core.designsystem.coui.tapThroughWhileScrolling
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.trackr.core.designsystem.coui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,9 +30,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.trackr.core.designsystem.component.LocalSegmentedShape
-import com.trackr.core.designsystem.component.SegmentedGroup
-import com.trackr.core.designsystem.component.clipContentTo
 import com.trackr.core.designsystem.resources.Res
 import com.trackr.core.designsystem.resources.action_relocate
 import com.trackr.core.designsystem.resources.action_retry
@@ -40,6 +38,10 @@ import com.trackr.core.designsystem.resources.ic_my_location
 import com.trackr.core.designsystem.theme.TrackrShape
 import com.trackr.core.designsystem.theme.TrackrTheme
 import com.trackr.core.designsystem.theme.item
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.layout.Divider
+import com.itos.coui.layout.Group
+import com.itos.coui.theme.CouiTheme
 import com.trackr.feature.bus.resources.Res as BusRes
 import com.trackr.feature.bus.resources.bus_nearby_empty
 import com.trackr.feature.bus.resources.bus_nearby_stop_detail
@@ -109,17 +111,18 @@ internal fun LazyListScope.nearbySection(state: BusHomeUiState, onEvent: (BusHom
             }
         }
 
-        // 每个站是一张独立的卡：站与站之间本来就没关系，不该读成一整块被切开的板子
-        else -> item(key = "nearby_list", contentType = "nearby_list") {
-            Column(verticalArrangement = Arrangement.spacedBy(NearbyCardGap)) {
-                state.nearbyCards.forEach { stop ->
-                    NearbyStopCard(
-                        stop = stop,
-                        onOpenStop = { onEvent(BusHomeEvent.OpenStop(stop.open)) },
-                        onOpenLine = { line -> onEvent(BusHomeEvent.OpenLine(line.open)) }
-                    )
-                }
-            }
+        // 每个站连同它的各路公交独立作为 LazyColumn 懒加载项，保持与 COUI Group 相同的 16dp 卡片间距
+        else -> itemsIndexed(
+            items = state.nearbyCards,
+            key = { _, stop -> "nearby_${stop.key}" },
+            contentType = { _, _ -> "nearby_stop" },
+        ) { index, stop ->
+            NearbyStopCard(
+                stop = stop,
+                topSpacing = if (index == 0) CouiPageDefaults.groupSpacing else 8.dp,
+                onOpenStop = { onEvent(BusHomeEvent.OpenStop(stop.open)) },
+                onOpenLine = { line -> onEvent(BusHomeEvent.OpenLine(line.open)) }
+            )
         }
     }
 }
@@ -177,8 +180,7 @@ private fun CityMismatchCard(
     }
 }
 
-/** 加载占位：M3 Expressive 的形状形变 LoadingIndicator（比转圈更有性格） */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** 加载占位：COUI 风格的圆形进度指示器 */
 @Composable
 internal fun LoadingPlaceholder(modifier: Modifier = Modifier) {
     Box(
@@ -197,92 +199,80 @@ internal fun LoadingPlaceholder(modifier: Modifier = Modifier) {
 @Composable
 private fun NearbyStopCard(
     stop: NearbyStopUi,
+    topSpacing: androidx.compose.ui.unit.Dp,
     onOpenStop: () -> Unit,
     onOpenLine: (NearbyLineUi) -> Unit
 ) {
-    val dimens = TrackrTheme.dimens
-    // 一个站就是一组「切开的卡片」：站名一行是组内第一张，下面每条线各占一张。
-    // 组内 2dp 缝、首尾 16dp 外圆角、中间 4dp 内圆角——和设置页完全同一套语言。
-    // 不再用 1dp 分割线：线是「同一张卡里的两段」，而这里每行都能单独点进线路页，
-    // 是并列的几项，切开才读得对。
-    SegmentedGroup(
+    val pageColors = CouiPageDefaults.themeColors()
+    // 一个站 = 一张 COUI 设置页同款分组大卡片：站名行 + 每条线路行，行间用 COUI 细分隔线；
+    // 水平边距 / 24dp 连续曲率圆角 / 卡片底色完全沿用 CouiPageDefaults，上边距配合 LazyColumn 的 8dp spacedBy 保持 16dp 组间距。
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = dimens.screenPadding)
-            .testTag(BusHomeTags.nearbyStop(stop.key)),
+            .padding(top = topSpacing)
+            .testTag(BusHomeTags.nearbyStop(stop.key))
+            .padding(horizontal = CouiPageDefaults.horizontalMargin)
+            .clip(CouiPageDefaults.shape)
+            .background(pageColors.card),
     ) {
-        item {
-            NearbyStopHeaderRow(stop = stop, onClick = onOpenStop)
-        }
+        NearbyStopHeaderRow(stop = stop, onClick = onOpenStop)
         stop.lines.forEach { line ->
-            item {
-                NearbyLineRow(line = line, onClick = { onOpenLine(line) })
-            }
+            Divider()
+            NearbyLineRow(line = line, onClick = { onOpenLine(line) })
         }
     }
 }
 
-/**
- * 站名行：站名 + 距离/线路数，行尾一个浅色圆形箭头。
- *
- * 底色走 `background` 而不是 `Surface`：`Surface` 会套一层 clip，圆角一变成非等角
- * （首尾 16dp、中间 4dp）行内就点不动了；`background` 自己不裁水波纹，
- * 所以补一层只裁绘制、不裁命中的 [clipContentTo]。
- */
+/** 站名行：站名 + 距离/线路数，行尾一个浅色圆形箭头（COUI 列表行排版）。 */
 @Composable
 private fun NearbyStopHeaderRow(stop: NearbyStopUi, onClick: () -> Unit) {
     val dimens = TrackrTheme.dimens
-    val shape = LocalSegmentedShape.current
-    Column(
+    val pageColors = CouiPageDefaults.themeColors()
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(TrackrTheme.cardContainer, shape)
-            .clipContentTo(shape)
             .clickable(onClick = onClick)
+            .tapThroughWhileScrolling(onClick = onClick)
+            .padding(
+                start = CouiPageDefaults.rowPadding,
+                end = CouiPageDefaults.rowPadding,
+                top = 12.dp,
+                bottom = 12.dp
+            ),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = dimens.cardPadding,
-                    end = dimens.spaceM,
-                    top = dimens.spaceL,
-                    // 下面没有线路行时，这一行自己就是整张卡，底部留白要够
-                    bottom = if (stop.lines.isEmpty()) dimens.spaceM else dimens.spaceS
-                ),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stop.name,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = pageColors.title,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (stop.meta.isNotBlank()) {
                 Text(
-                    text = stop.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    text = stop.meta,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = pageColors.summary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (stop.meta.isNotBlank()) {
-                    Text(
-                        text = stop.meta,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
             }
-            Surface(
-                shape = TrackrShape.pill,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(32.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = vectorResource(Res.drawable.ic_chevron_right),
-                        contentDescription = stringResource(BusRes.string.bus_nearby_stop_detail),
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+        }
+        Spacer(Modifier.width(dimens.spaceS))
+        Surface(
+            shape = TrackrShape.pill,
+            color = CouiTheme.colorScheme.container,
+            contentColor = pageColors.summary,
+            modifier = Modifier.size(32.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = vectorResource(Res.drawable.ic_chevron_right),
+                    contentDescription = stringResource(BusRes.string.bus_nearby_stop_detail),
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
     }
@@ -294,14 +284,13 @@ private fun NearbyStopHeaderRow(stop: NearbyStopUi, onClick: () -> Unit) {
 @Composable
 private fun NearbyLineRow(line: NearbyLineUi, onClick: () -> Unit) {
     val dimens = TrackrTheme.dimens
-    val shape = LocalSegmentedShape.current
+    val pageColors = CouiPageDefaults.themeColors()
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(TrackrTheme.cardContainer, shape)
-            .clipContentTo(shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = dimens.cardPadding, vertical = dimens.spaceM)
+            .tapThroughWhileScrolling(onClick = onClick)
+            .padding(horizontal = CouiPageDefaults.rowPadding, vertical = 12.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             LineBadge(name = line.lineName, modifier = Modifier.widthIn(max = 200.dp))
@@ -309,6 +298,7 @@ private fun NearbyLineRow(line: NearbyLineUi, onClick: () -> Unit) {
             Text(
                 text = line.direction,
                 style = MaterialTheme.typography.bodyMedium,
+                color = pageColors.title,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
@@ -332,7 +322,7 @@ private fun NearbyLineRow(line: NearbyLineUi, onClick: () -> Unit) {
                 Text(
                     text = line.arrival.small,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = pageColors.summary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

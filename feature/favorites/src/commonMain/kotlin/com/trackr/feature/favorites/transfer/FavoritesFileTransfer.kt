@@ -1,7 +1,7 @@
 package com.trackr.feature.favorites.transfer
 
 import androidx.compose.runtime.Composable
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
@@ -36,7 +36,7 @@ expect fun rememberFavoritesFileTransfer(
 
 /** 导出文件名：`ReTrackr-favorites-20261207-0130.json`（不含路径分隔符，两个平台都能直接用） */
 internal fun favoritesExportFileName(nowMillis: Long): String {
-    val local = Instant.fromEpochMilliseconds(nowMillis).toLocalDateTime(TimeZone.currentSystemDefault())
+    val local = Instant.fromEpochMilliseconds(nowMillis).toLocalDateTime(TimeZoneContext.System.currentTimeZone())
     fun Int.two() = toString().padStart(2, '0')
     return "ReTrackr-favorites-${local.year}${local.month.number.two()}${local.day.two()}" +
         "-${local.hour.two()}${local.minute.two()}.json"

@@ -1,14 +1,14 @@
 [versions]
 agp = "9.5.3"
 kotlinPlugin = "2.5.0"
-ksp = "2.3.15"
+ksp = "2.3.16"
 hilt = "2.61"
 hiltNavigationCompose = "1.4.0"
 composeBom = "2026.12.00"
 material3Expressive = "1.5.0"
 graphicsShapes = "1.1.0"
-coreKtx = "1.19.1"
-activityCompose = "1.13.0"
+coreKtx = "1.20.0"
+activityCompose = "1.13.1"
 material = "1.14.0"
 lifecycle = "2.11.1"
 nav3 = "1.2.2"
@@ -42,15 +42,17 @@ composeMultiplatformMaterial3 = "1.13.0"
 navigation3Multiplatform = "1.2.0"
 lifecycleMultiplatform = "2.11.0"
 koin = "4.2.2"
-ktor = "3.6.2"
+ktor = "3.6.3"
 room = "2.8.5"
-kotlinxDatetime = "0.8.0"
+kotlinxDatetime = "0.9.1"
 # commonMain 里的非挂起锁（SingleFlightCache / LRU）；Ktor、coroutines 也依赖它
 atomicfu = "0.33.0"
 # DataStore 的 Okio 存储（:core:datastore 的追踪会话 JSON 文件用）
-okio = "3.18.2"
+okio = "3.19.0"
 
 materialKolor = "5.0.1"
+# COUI-Kit（ColorOS 17 风格 Compose 组件与效果库），coui / coui-material3 / coui-icons 必须同版本
+coui = "17.0.2"
 
 [libraries]
 material-kolor = { module = "com.materialkolor:material-kolor", version.ref = "materialKolor" }
@@ -118,6 +120,9 @@ jetbrains-lifecycle-viewmodel-savedstate = { group = "org.jetbrains.androidx.lif
 
 # ---- 预留：重构计划后续步骤使用，暂不应用 ----
 # Koin（第 3 步起）
+coui = { group = "io.github.itoseo", name = "coui", version.ref = "coui" }
+coui-material3 = { group = "io.github.itoseo", name = "coui-material3", version.ref = "coui" }
+coui-icons = { group = "io.github.itoseo", name = "coui-icons", version.ref = "coui" }
 koin-bom = { group = "io.insert-koin", name = "koin-bom", version.ref = "koin" }
 koin-core = { group = "io.insert-koin", name = "koin-core" }
 koin-android = { group = "io.insert-koin", name = "koin-android" }

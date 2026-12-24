@@ -207,7 +207,7 @@ class WatchTogetherPollerTest {
             listOf(stop(lines.map { status(it.lineId, emptyList(), statusText = "正在运营中") }, source = DataSourceType.MYGOLBS))
         )
 
-        WatchTogetherPoller(fake).poll(target(lines), WatchPollPlan.Stop(lines), city).getOrThrow()
+        WatchTogetherPoller(fake).poll(target(lines), WatchPollPlan.Stop(lines), city).getOrThrow().let { }
 
         assertEquals(1, fake.stopDetailCallCount)
         assertEquals(setOf("L1", "L2"), fake.lineDetailCalls.toSet())

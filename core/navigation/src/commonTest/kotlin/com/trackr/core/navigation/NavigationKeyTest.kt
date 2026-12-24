@@ -64,13 +64,12 @@ class NavigationKeyTest {
         val serialized = json.encodeToString(key)
         val deserialized = json.decodeFromString<ScreenKey>(serialized)
         assertTrue(deserialized is ScreenKey.LineDetail)
-        val detail = deserialized as ScreenKey.LineDetail
-        assertEquals("021", detail.cityId)
-        assertEquals("line_999", detail.lineId)
-        assertEquals(8, detail.targetOrder)
-        assertEquals("stop_123", detail.stopId)
-        assertEquals(DataSourceType.MYGOLBS, detail.source)
-        assertEquals("49路", detail.lineName)
+        assertEquals("021", deserialized.cityId)
+        assertEquals("line_999", deserialized.lineId)
+        assertEquals(8, deserialized.targetOrder)
+        assertEquals("stop_123", deserialized.stopId)
+        assertEquals(DataSourceType.MYGOLBS, deserialized.source)
+        assertEquals("49路", deserialized.lineName)
     }
 
     @Test
@@ -87,13 +86,12 @@ class NavigationKeyTest {
         val serialized = json.encodeToString(key)
         val deserialized = json.decodeFromString<ScreenKey>(serialized)
         assertTrue(deserialized is ScreenKey.StopDetail)
-        val detail = deserialized as ScreenKey.StopDetail
-        assertEquals("021", detail.cityId)
-        assertEquals("stop_555", detail.stopId)
-        assertEquals("陕西南路", detail.stopName)
-        assertEquals("pst_001", detail.physicalStId)
-        assertEquals("nst_001", detail.namesakeStId)
-        assertEquals(31.22, detail.lat, 0.0001)
-        assertEquals(121.45, detail.lng, 0.0001)
+        assertEquals("021", deserialized.cityId)
+        assertEquals("stop_555", deserialized.stopId)
+        assertEquals("陕西南路", deserialized.stopName)
+        assertEquals("pst_001", deserialized.physicalStId)
+        assertEquals("nst_001", deserialized.namesakeStId)
+        assertEquals(31.22, deserialized.lat, 0.0001)
+        assertEquals(121.45, deserialized.lng, 0.0001)
     }
 }

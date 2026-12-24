@@ -2,6 +2,7 @@ package com.trackr.ui.screens.stopdetail
 
 import com.trackr.core.domain.arrival.ArrivalDisplay
 import com.trackr.core.domain.platform.ExternalMapApp
+import com.trackr.core.model.BusCrowdLevel
 import com.trackr.core.model.DataSourceType
 import com.trackr.core.model.NearbyStop
 import com.trackr.core.model.TransitCodeProvider
@@ -77,7 +78,12 @@ data class StopLineRowUi(
     val selectable: Boolean,
     val targetOrder: Int,
     val stopId: String,
-    val source: DataSourceType
+    val source: DataSourceType,
+    /** 最近一辆在途车的拥挤度 / 车辆标签（无障碍等） */
+    val crowdLevel: BusCrowdLevel = BusCrowdLevel.UNKNOWN,
+    val vehicleTags: List<String> = emptyList(),
+    /** 线路级标签（敬老专线等） */
+    val lineTags: List<String> = emptyList()
 )
 
 /**
@@ -190,6 +196,8 @@ sealed interface StopDetailEvent {
     data object OpenTransitCode : StopDetailEvent
     data object DismissTransitCodeSheet : StopDetailEvent
     data class PickTransitCode(val provider: TransitCodeProvider, val saveAsDefault: Boolean) : StopDetailEvent
+    data class SetShowTransitCodeButton(val visible: Boolean) : StopDetailEvent
+    data class SetPreferredTransitCodeProvider(val provider: TransitCodeProvider) : StopDetailEvent
 
     /** 「导航到此站」：装了一家直接跳，两家以上先弹选择，都没装走系统 geo: */
     data object OpenExternalMap : StopDetailEvent

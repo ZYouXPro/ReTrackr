@@ -12,6 +12,7 @@ import com.trackr.core.model.FavoriteStationLine
 import com.trackr.core.model.ScheduledReminder
 import com.trackr.core.model.TransitGroup
 import com.trackr.data.repository.IScheduledReminderRepository
+import com.trackr.ui.platform.NotificationHealthAccess
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,7 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -95,8 +96,10 @@ data class RemindersUiState(
     val nextTrigger: NextTriggerInfo? = null,
     val quickTargets: List<QuickReminderTarget> = emptyList(),
     val supportsAutoStart: Boolean = true,
-    /** 有开着的「到点自动追踪」但系统没给精确闹钟权限 */
+    /** 有开着的提醒但系统没给精确闹钟权限（不授权时普通闹钟可能延迟） */
     val showExactAlarmBanner: Boolean = false,
+    /** 系统通知总开关是否开着；关着时提醒保存不了，到点也不会有通知 */
+    val notificationsEnabled: Boolean = true,
     val userMessages: List<UserMessage> = emptyList()
 )
 
@@ -112,6 +115,7 @@ sealed interface RemindersEvent {
         val endMinute: Int?
     ) : RemindersEvent
     data object OpenExactAlarmSettings : RemindersEvent
+    data object OpenNotificationSettings : RemindersEvent
     data class MessageShown(val id: Long) : RemindersEvent
 
     /** 导航（由 Route 处理） */
@@ -124,8 +128,9 @@ class RemindersViewModel(
     private val settings: SettingsRepository,
     private val alarms: ReminderAlarms,
     private val notices: MeNotices,
+    private val notificationHealthAccess: NotificationHealthAccess? = null,
     private val nowProvider: () -> LocalDateTime = {
-        Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+        Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone())
     }
 ) : ViewModel() {
 
@@ -169,7 +174,12 @@ class RemindersViewModel(
             is RemindersEvent.CreateFromTarget -> createReminder(event)
             RemindersEvent.OpenExactAlarmSettings -> {
                 if (!alarms.openExactAlarmSettings()) {
-                    notices.post("打不开系统设置。请到系统设置里给追客开「闹钟和提醒」")
+                    notices.post("打不开系统设置。请到系统设置里给乐追开「闹钟和提醒」")
+                }
+            }
+            RemindersEvent.OpenNotificationSettings -> {
+                if (notificationHealthAccess?.openAppNotificationSettings() != true) {
+                    notices.post("打不开系统设置。请到系统设置里给乐追打开通知权限")
                 }
             }
             is RemindersEvent.MessageShown -> notices.consume(event.id)
@@ -271,7 +281,10 @@ class RemindersViewModel(
         val nextTrigger = findNextTrigger(sorted, nowProvider())
         val needsExact = alarms.supportsAutoStart &&
             !exactAllowed &&
-            sorted.any { it.enabled && it.autoStartLiveTracking }
+            sorted.any { it.enabled }
+        val notificationsEnabled = runCatching {
+            notificationHealthAccess?.status()?.notificationsEnabled
+        }.getOrNull() ?: true
 
         val quickTargets = favoriteItems.mapNotNull { item ->
             when (item) {
@@ -294,6 +307,7 @@ class RemindersViewModel(
             quickTargets = quickTargets,
             supportsAutoStart = alarms.supportsAutoStart,
             showExactAlarmBanner = needsExact,
+            notificationsEnabled = notificationsEnabled,
             userMessages = messages
         )
     }

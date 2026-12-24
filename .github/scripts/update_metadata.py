@@ -22,11 +22,11 @@ def main():
     if os.path.exists(gradle_path):
         with open(gradle_path, "r", encoding="utf-8") as f:
             content = f.read()
-            match_code = re.search(r"versionCode\s*=\s*(\d+)", content)
+            match_code = re.search(r"(?:appVersionCode|versionCode)\s*=\s*(\d+)", content)
             if match_code:
                 version_code = int(match_code.group(1))
             if not tag:
-                match_name = re.search(r'versionName\s*=\s*"([^"]+)"', content)
+                match_name = re.search(r'(?:appVersionName|versionName)\s*=\s*"([^"]+)"', content)
                 if match_name:
                     version_name = match_name.group(1)
 

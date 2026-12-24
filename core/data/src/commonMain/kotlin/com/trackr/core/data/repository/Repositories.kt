@@ -3,8 +3,10 @@ package com.trackr.core.data.repository
 import com.trackr.core.domain.math.NearbyLocationPolicy
 import com.trackr.core.model.ThemeColors
 import com.trackr.core.domain.tracking.LocationCadence
+import com.trackr.core.model.AmapBusStopItem
 import com.trackr.core.model.AmapTipItem
 import com.trackr.core.model.AmapTransitSchemeResult
+import com.trackr.core.model.GeoPoint
 import com.trackr.core.model.BusLineDetail
 import com.trackr.core.model.BusLineDirection
 import com.trackr.core.model.BusLineSummary
@@ -31,6 +33,7 @@ import com.trackr.core.network.remote.mygolbs.MygolbsIds
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 
 /*
  * 原来的上帝接口 ITransitRepository 按职责拆成下面几个（重构计划 §2.5）。
@@ -68,6 +71,9 @@ interface SettingsRepository {
     fun engineModeFor(city: TransitCity): EngineMode = city.effectiveEngineMode(engineMode.value)
 
     val preferredTransitCodeProvider: StateFlow<TransitCodeProvider>
+
+    /** 首页悬浮底栏左侧搜索融球按钮显不显示，默认开启。 */
+    val showBottomSearchButton: StateFlow<Boolean>
 
     /**
      * 「乘车码」按钮显不显示，默认显示：首页右下角悬浮按钮、线路详情底栏圆钮、站点详情底栏圆钮都听它，
@@ -143,6 +149,9 @@ interface SettingsRepository {
     /** 线路详情走向条样式；没存过或认不出按 [RailMode.Horizontal] */
     val railMode: StateFlow<RailMode>
 
+    /** 系统原生预测性返回动画（Android 14+ 多 Activity 转场）；默认开 */
+    val nativePredictiveBack: StateFlow<Boolean>
+
     val themeMode: StateFlow<ThemeMode>
     val themeColors: StateFlow<ThemeColors>
 
@@ -158,11 +167,13 @@ interface SettingsRepository {
     fun setAlertThresholdStops(stops: Int)
     fun setUiMode(mode: UiMode)
     fun setRailMode(mode: RailMode)
+    fun setNativePredictiveBack(enabled: Boolean)
     fun setThemeMode(mode: ThemeMode)
     fun setThemeColors(colors: ThemeColors)
     fun dismissFontScalePrompt()
     suspend fun selectCity(city: TransitCity)
     suspend fun setPreferredTransitCodeProvider(provider: TransitCodeProvider)
+    fun setShowBottomSearchButton(enabled: Boolean)
     fun setShowTransitCodeButton(enabled: Boolean)
     fun setAutoStopAfterBoarding(enabled: Boolean)
     fun setVoiceAlerts(enabled: Boolean)
@@ -385,6 +396,13 @@ interface LocationRepository {
      * 提示要能说清是哪一层没开（`BusHomeViewModel` 的 `LocationIssue`）。
      */
     fun isSystemLocationEnabled(): Boolean
+
+    /**
+     * 系统「位置信息」总开关的变化：先发一次当前状态，之后每次拨动开关再发。
+     * 用户把定位服务重新打开后，首页据此及时重新定位（定位服务刚恢复时系统首定位可能较慢）。
+     * 默认实现只发一次当前状态。
+     */
+    fun systemLocationEnabledChanges(): Flow<Boolean> = flowOf(isSystemLocationEnabled())
 }
 
 /**
@@ -409,6 +427,18 @@ interface AmapRouteGateway {
         cityName: String,
         cityd: String?
     ): Result<List<AmapTransitSchemeResult>>
+
+    /**
+     * 高德周边公交站检索（GCJ-02）。
+     * @param centerLngLat 中心点 "lng,lat"（GCJ-02）
+     * @param cityName 当前城市名（Android SDK 查询用）
+     * @param radiusMeters 检索半径（米）
+     */
+    suspend fun searchNearbyBusStops(
+        centerLngLat: String,
+        cityName: String,
+        radiusMeters: Int = 1000
+    ): Result<List<AmapBusStopItem>> = Result.success(emptyList())
 }
 
 /**
@@ -442,4 +472,14 @@ interface RoutePlanRepository {
         city: TransitCity,
         useAmap: Boolean
     ): List<AmapTransitSchemeResult>
+
+    /**
+     * 高德周边公交站检索（带网格 LRU 缓存），供地图常驻展示公交站与距离。
+     * @param center 地图中心或当前定位（GCJ-02）
+     */
+    suspend fun searchNearbyBusStops(
+        center: GeoPoint,
+        city: TransitCity,
+        radiusMeters: Int = 1000
+    ): List<AmapBusStopItem> = emptyList()
 }

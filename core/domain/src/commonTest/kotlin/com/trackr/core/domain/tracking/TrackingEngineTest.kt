@@ -352,7 +352,7 @@ class TrackingEngineTest {
             "没停靠就不能标成已到站，否则通知写「车辆已到站」"
         )
         assertTrue(
-            decision.alertState?.isBusImminent == true,
+            decision.alertState.isBusImminent,
             "没停靠要标成「即将进站」，显示和提醒都靠它把两档分开"
         )
     }

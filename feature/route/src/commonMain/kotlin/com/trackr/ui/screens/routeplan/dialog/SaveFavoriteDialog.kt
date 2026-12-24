@@ -8,15 +8,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import com.trackr.core.designsystem.coui.AlertDialog
+import com.trackr.core.designsystem.coui.Button
+import com.trackr.core.designsystem.coui.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.trackr.core.designsystem.coui.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.trackr.core.designsystem.coui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,10 +64,7 @@ internal fun SaveFavoriteDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(
-                text = stringResource(RouteRes.string.route_save_title),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-            )
+            Text(text = stringResource(RouteRes.string.route_save_title))
         },
         text = {
             Column(
@@ -101,19 +97,13 @@ internal fun SaveFavoriteDialog(
                     FilterChip(
                         selected = selectedGroupId == null,
                         onClick = { selectedGroupId = null },
-                        label = { Text(stringResource(RouteRes.string.route_save_all)) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer
-                        )
+                        label = { Text(stringResource(RouteRes.string.route_save_all)) }
                     )
                     favoriteGroups.forEach { group ->
                         FilterChip(
                             selected = selectedGroupId == group.id,
                             onClick = { selectedGroupId = group.id },
-                            label = { Text(group.name) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer
-                            )
+                            label = { Text(group.name) }
                         )
                     }
                 }

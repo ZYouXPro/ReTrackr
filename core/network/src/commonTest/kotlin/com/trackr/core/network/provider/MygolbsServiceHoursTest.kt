@@ -1,6 +1,8 @@
 package com.trackr.core.network.provider
 
+import com.trackr.core.model.BusCrowdLevel
 import com.trackr.core.model.LineOperatingState
+import com.trackr.core.model.SegmentTrafficLevel
 import com.trackr.core.network.remote.mygolbs.MygolbsApiClient
 import com.trackr.core.network.testing.mockHttpClient
 import com.trackr.core.network.testing.mockResponse
@@ -248,5 +250,68 @@ class MygolbsServiceHoursTest {
         val down = dirs.first { it.direction == 1 }
         assertEquals("07:00", down.firstTime)
         assertEquals("19:00", down.lastTime)
+    }
+
+    @Test
+    fun lineDetail_parsesCrowdStatusBusTypeAndSegmentTraffic() = runBlocking {
+        val staticJson = """
+        {
+          "status": 1,
+          "routeName": "快2路",
+          "routeId": 324,
+          "firstLast": [{"first": "06:10", "last": "21:15"}],
+          "data": [
+            {"stationId": 0, "stationName": "A站", "stationOrder": 1, "station_lat": 24.70, "station_lon": 118.14, "stationsStatus": 1},
+            {"stationId": 1, "stationName": "B站", "stationOrder": 2, "station_lat": 24.69, "station_lon": 118.14, "stationsStatus": 1},
+            {"stationId": 2, "stationName": "C站", "stationOrder": 3, "station_lat": 24.68, "station_lon": 118.14, "stationsStatus": 1}
+          ]
+        }
+        """.trimIndent()
+        val realtimeJson = """
+        {
+          "status": 1,
+          "hasReal": 1,
+          "runState": 0,
+          "planTime": "06:10",
+          "list": [
+            {"busNumber": "闽D00001", "index": 1, "statusType": "2", "bus_lat": 24.695, "bus_lng": 118.14, "stationName": "B站", "crowdStatus": "2", "busType": "无障碍"},
+            {"busNumber": "闽D00002", "index": 0, "statusType": "0", "bus_lat": 24.70, "bus_lng": 118.14, "stationName": "A站", "crowdStatus": "0", "busType": ""},
+            {"busNumber": "闽D00003", "index": 2, "statusType": "2", "bus_lat": 24.68, "bus_lng": 118.14, "stationName": "C站", "crowdStatus": "1", "busType": "铛铛车"}
+          ],
+          "speedlist": [
+            {"co": "red", "speed": 300.0},
+            {"co": "green", "speed": 900.0}
+          ],
+          "dislist": [
+            {"d": 600.0},
+            {"d": 500.0},
+            {"d": 0.0}
+          ],
+          "routeOnStationRTimeInfoList": []
+        }
+        """.trimIndent()
+        val client = MygolbsApiClient(mockHttpClient { request ->
+            if (request.body.contains("CMD=103")) mockResponse(request, staticJson)
+            else mockResponse(request, realtimeJson)
+        })
+
+        val detail = client.getLineDetail("mg:350200:厦门市:快2路:1")
+
+        val crowded = detail.buses.first { it.busId == "闽D00001" }
+        assertEquals(BusCrowdLevel.CROWDED, crowded.crowdLevel)
+        assertEquals(listOf("无障碍"), crowded.vehicleTags)
+        val comfortable = detail.buses.first { it.busId == "闽D00002" }
+        assertEquals(BusCrowdLevel.COMFORTABLE, comfortable.crowdLevel)
+        val moderate = detail.buses.first { it.busId == "闽D00003" }
+        assertEquals(BusCrowdLevel.MODERATE, moderate.crowdLevel)
+        assertEquals(listOf("铛铛车"), moderate.vehicleTags)
+
+        assertEquals(2, detail.segmentTraffic.size)
+        assertEquals(1, detail.segmentTraffic[0].fromOrder)
+        assertEquals(2, detail.segmentTraffic[0].toOrder)
+        assertEquals(SegmentTrafficLevel.CONGESTED, detail.segmentTraffic[0].level)
+        assertEquals(600, detail.segmentTraffic[0].distanceMeters)
+        assertEquals(SegmentTrafficLevel.SMOOTH, detail.segmentTraffic[1].level)
+        assertEquals(54.0, detail.segmentTraffic[1].speedKmh!!, 0.01)
     }
 }

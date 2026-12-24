@@ -88,8 +88,7 @@ class AboutViewModelTest {
 
         val state = viewModel.uiState.value.update
         assertTrue(state is AboutUpdateUiState.HasUpdate)
-        val hasUpdate = state as AboutUpdateUiState.HasUpdate
-        assertEquals("0.0.3", hasUpdate.updateInfo.versionName)
+        assertEquals("0.0.3", state.updateInfo.versionName)
         assertEquals(1, fakeChecker.checkCount)
     }
 
@@ -106,7 +105,7 @@ class AboutViewModelTest {
 
         val state = viewModel.uiState.value.update
         assertTrue(state is AboutUpdateUiState.UpToDate)
-        assertEquals("0.0.2", (state as AboutUpdateUiState.UpToDate).currentVersionName)
+        assertEquals("0.0.2", state.currentVersionName)
     }
 
     @Test
@@ -122,7 +121,7 @@ class AboutViewModelTest {
 
         val state = viewModel.uiState.value.update
         assertTrue(state is AboutUpdateUiState.Error)
-        assertEquals("网络连接超时", (state as AboutUpdateUiState.Error).message)
+        assertEquals("网络连接超时", state.message)
     }
 
     /** 关掉结果弹窗后，那一行右边的状态文案要留着：不能变回「点击检测」 */

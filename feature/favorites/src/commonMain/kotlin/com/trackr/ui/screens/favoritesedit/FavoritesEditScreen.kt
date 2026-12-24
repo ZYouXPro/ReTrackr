@@ -2,6 +2,22 @@
 
 package com.trackr.ui.screens.favoritesedit
 
+import com.trackr.core.designsystem.component.CouiPressIconButton
+import com.itos.coui.effect.couiButtonFeedback
+import com.itos.coui.icons.CouiIcons
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.layout.Divider
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as CouiText
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.semantics.Role
+import com.trackr.core.designsystem.coui.CouiMenuHost
+import com.trackr.core.designsystem.coui.CouiRuntime
+import com.itos.coui.menu.rememberCouiMenuAnchor
+import com.itos.coui.menu.couiMenuAnchor
+import com.itos.coui.menu.CouiMenuItem
+import com.trackr.core.designsystem.component.TrackrBackButton
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -28,23 +44,22 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.trackr.core.designsystem.coui.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import com.trackr.core.designsystem.coui.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.trackr.core.designsystem.coui.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.coui.OutlinedTextField
+import com.trackr.core.designsystem.coui.Scaffold
+import com.itos.coui.theme.CouiTheme
+import com.trackr.core.designsystem.coui.SnackbarHost
+import com.trackr.core.designsystem.coui.SnackbarHostState
+import com.trackr.core.designsystem.coui.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import com.trackr.core.designsystem.coui.TextButton
+import com.trackr.core.designsystem.coui.TopAppBar
+import com.trackr.core.designsystem.coui.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -73,6 +88,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -219,6 +235,9 @@ fun FavoritesEditScreen(
     var deletingKey by remember { mutableStateOf<String?>(null) }
     var groupingKey by remember { mutableStateOf<String?>(null) }
     var showTransferMenu by remember { mutableStateOf(false) }
+    val pageColors = CouiPageDefaults.themeColors()
+    val scheme = CouiTheme.colorScheme
+    val dark = CouiTheme.isDark
 
     val groupNames = remember(favoriteGroups) { favoriteGroups.associate { it.id to it.name } }
     val groupIds = remember(favoriteGroups) { favoriteGroups.map { it.id } }
@@ -263,58 +282,64 @@ fun FavoritesEditScreen(
     }
 
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets.safeDrawing,
+        containerColor = pageColors.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text(text = stringResource(FavoritesRes.string.fav_edit_title), fontWeight = FontWeight.Bold) },
+                title = { Text(text = stringResource(FavoritesRes.string.fav_edit_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    TopBarIconButton(
-                        icon = vectorResource(Res.drawable.ic_back),
-                        contentDescription = stringResource(Res.string.action_back),
+                    TrackrBackButton(
                         onClick = { onEvent(FavoritesEditEvent.Back) },
+                        contentDescription = stringResource(Res.string.action_back),
                     )
                 },
                 actions = {
                     if (buildArchive != null && importArchive != null) {
+                        val transferAnchor = rememberCouiMenuAnchor()
+                        val transferItems = listOf(
+                            CouiMenuItem("export", stringResource(FavoritesRes.string.fav_transfer_export)),
+                            CouiMenuItem("import", stringResource(FavoritesRes.string.fav_transfer_import)),
+                        )
                         Box {
                             TopBarIconButton(
-                                icon = vectorResource(Res.drawable.ic_more),
+                                icon = CouiIcons.Outlined.More,
                                 contentDescription = stringResource(FavoritesRes.string.fav_transfer_menu),
-                                onClick = { showTransferMenu = true },
-                                modifier = Modifier.testTag("btn_favorites_transfer"),
+                                onClick = { transferAnchor.open { showTransferMenu = true } },
+                                modifier = Modifier.testTag("btn_favorites_transfer").couiMenuAnchor(transferAnchor),
                             )
-                            DropdownMenu(
+                            CouiMenuHost(
                                 expanded = showTransferMenu,
                                 onDismissRequest = { showTransferMenu = false },
-                                shape = MenuShape.container,
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(FavoritesRes.string.fav_transfer_export)) },
-                                    onClick = {
-                                        showTransferMenu = false
-                                        val now = Clock.System.now().toEpochMilliseconds()
-                                        exportedCount = items.size
-                                        fileTransfer.export(favoritesExportFileName(now), buildArchive(now))
-                                    },
-                                    modifier = Modifier.testTag("btn_favorites_export"),
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(FavoritesRes.string.fav_transfer_import)) },
-                                    onClick = {
-                                        showTransferMenu = false
-                                        fileTransfer.import()
-                                    },
-                                    modifier = Modifier.testTag("btn_favorites_import"),
-                                )
-                            }
+                                items = transferItems,
+                                onItemClick = { item ->
+                                    showTransferMenu = false
+                                    when (item.value) {
+                                        "export" -> {
+                                            val now = Clock.System.now().toEpochMilliseconds()
+                                            exportedCount = items.size
+                                            fileTransfer.export(favoritesExportFileName(now), buildArchive(now))
+                                        }
+                                        "import" -> fileTransfer.import()
+                                    }
+                                },
+                                anchor = transferAnchor,
+                                itemModifier = { item ->
+                                    Modifier.testTag(
+                                        if (item.value == "export") "btn_favorites_export" else "btn_favorites_import"
+                                    )
+                                },
+                            )
                         }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background
+                    containerColor = pageColors.background,
+                    scrolledContainerColor = pageColors.background,
+                    titleContentColor = pageColors.title,
+                    navigationIconContentColor = pageColors.title,
+                    actionIconContentColor = pageColors.title,
                 )
             )
         }
@@ -331,18 +356,18 @@ fun FavoritesEditScreen(
                 end = 16.dp,
                 bottom = innerPadding.calculateBottomPadding() + 24.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(CouiPageDefaults.groupSpacing)
         ) {
             item(key = "groups_title") {
                 SectionTitle(stringResource(FavoritesRes.string.fav_edit_section_groups))
             }
 
             item(key = "groups_card") {
-                // 和其他页面的区块卡同一套：cardContainer（浅色纯白 / 深色比背景亮一档）+ TrackrShape.card 大圆角
+                // COUI-Kit Demo 设置页同款：card 底色 + CouiShape(24dp) 连续曲率圆角卡片
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = TrackrShape.card,
-                    color = TrackrTheme.cardContainer,
+                    shape = CouiShape(24.dp, 3f),
+                    color = pageColors.card,
                 ) {
                     Column {
                         ReorderableColumn(
@@ -361,32 +386,39 @@ fun FavoritesEditScreen(
                         }
 
                         if (favoriteGroups.isNotEmpty()) {
-                            HorizontalDivider(
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                            )
+                            Divider(modifier = Modifier.padding(horizontal = 16.dp))
                         }
 
+                        val addSource = remember { MutableInteractionSource() }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { showCreateGroup = true }
+                                .then(
+                                    if (CouiRuntime.isRobolectric) Modifier
+                                    else Modifier.couiButtonFeedback(dark, addSource, list = true)
+                                )
+                                .clickable(
+                                    interactionSource = addSource,
+                                    indication = null,
+                                    role = Role.Button,
+                                ) { showCreateGroup = true }
                                 .heightIn(min = 56.dp)
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
                                 .testTag("btn_create_favorite_group"),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = vectorResource(Res.drawable.ic_plus),
+                                imageVector = CouiIcons.Filled.Add,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
+                                tint = pageColors.accent,
+                                modifier = Modifier.size(20.dp)
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
                             Text(
                                 text = stringResource(FavoritesRes.string.fav_edit_new_group),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.primary
+                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                                color = pageColors.accent,
+                                textAlign = TextAlign.Start,
                             )
                         }
                     }
@@ -404,17 +436,18 @@ fun FavoritesEditScreen(
                     val dimens = TrackrTheme.dimens
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = TrackrShape.card,
-                        color = TrackrTheme.cardContainer,
+                        shape = CouiShape(24.dp, 3f),
+                        color = pageColors.card,
                     ) {
                         Text(
                             text = stringResource(FavoritesRes.string.fav_edit_empty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = pageColors.summary,
                             modifier = Modifier.padding(
                                 horizontal = dimens.cardPadding,
                                 vertical = dimens.spaceL
-                            )
+                            ),
+                            textAlign = TextAlign.Start,
                         )
                     }
                 }
@@ -422,8 +455,8 @@ fun FavoritesEditScreen(
                 item(key = "favorites_card") {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = TrackrShape.card,
-                        color = TrackrTheme.cardContainer,
+                        shape = CouiShape(24.dp, 3f),
+                        color = pageColors.card,
                     ) {
                         ReorderableColumn(
                             ids = itemKeys,
@@ -448,8 +481,9 @@ fun FavoritesEditScreen(
                 Text(
                     text = stringResource(FavoritesRes.string.fav_edit_hint),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp)
+                    color = pageColors.summary,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                    textAlign = TextAlign.Start,
                 )
             }
         }
@@ -504,12 +538,13 @@ fun FavoritesEditScreen(
             onDismissRequest = { deletingKey = null },
             title = { Text(stringResource(FavoritesRes.string.fav_edit_delete_route_title)) },
             text = { Text(stringResource(FavoritesRes.string.fav_edit_delete_route_body, deletingItem.title())) },
+            destructiveConfirm = true,
             confirmButton = {
                 TextButton(onClick = {
                     deletingKey = null
                     onEvent(FavoritesEditEvent.DeleteItem(deletingItem.key))
                 }) {
-                    Text(stringResource(Res.string.action_delete), color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(Res.string.action_delete))
                 }
             },
             dismissButton = {
@@ -531,13 +566,14 @@ private fun TransitGroup.title(): String =
 
 @Composable
 private fun SectionTitle(text: String) {
-    // 和设置页、搜索页的分组标题同一套语言：kicker（11sp 粗体 + 字距）+ primary。
-    // 上下不再另加间距：LazyColumn 的 spacedBy(16dp) 已经给了，再加会把内容顶下去（小屏上最后一行的删除按钮会被挤出可视区）。
+    // COUI-Kit Demo 的分组标题：12sp medium + 次级文字色，与设置页 `Group(title=…)` 同一套
+    val colors = CouiPageDefaults.themeColors()
     Text(
         text = text,
-        style = MaterialTheme.typography.kicker,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(horizontal = 4.dp)
+        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+        color = colors.summary,
+        modifier = Modifier.padding(horizontal = 4.dp),
+        textAlign = TextAlign.Start,
     )
 }
 
@@ -548,15 +584,16 @@ private fun GroupRow(
     handle: Modifier,
     onEdit: () -> Unit
 ) {
+    val colors = CouiPageDefaults.themeColors()
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         DragHandle(handle)
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(6.dp))
         if (group.color != null) {
             GroupColorDot(group.color, modifier = Modifier.testTag("group_color_dot_${group.id}"))
             Spacer(modifier = Modifier.width(8.dp))
@@ -564,24 +601,32 @@ private fun GroupRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = group.name,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                color = colors.title,
                 // 名字长也不换行：拖动排序按「第一行高度」算，行高得一致
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Start,
             )
             Text(
                 text = if (count == 0) stringResource(FavoritesRes.string.fav_edit_no_routes) else stringResource(FavoritesRes.string.fav_edit_route_count, count),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = colors.summary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Start,
             )
         }
-        IconButton(onClick = onEdit, modifier = Modifier.testTag("btn_edit_group_${group.id}")) {
+        CouiPressIconButton(
+            onClick = onEdit,
+            modifier = Modifier.testTag("btn_edit_group_${group.id}"),
+            size = 44.dp,
+        ) {
             Icon(
-                imageVector = vectorResource(Res.drawable.ic_edit),
+                imageVector = CouiIcons.Outlined.Pen,
                 contentDescription = stringResource(FavoritesRes.string.fav_edit_group_actions),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp)
+                tint = colors.summary,
+                modifier = Modifier.size(20.dp)
             )
         }
     }
@@ -596,42 +641,56 @@ private fun FavoriteRow(
     onClick: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val colors = CouiPageDefaults.themeColors()
+    val dark = CouiTheme.isDark
+    val rowSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            // COUI 列表按压加深蒙层（主机测试的指针事件注入会被其观察器拦下，测试环境退回普通点击）
+            .then(
+                if (CouiRuntime.isRobolectric) Modifier
+                else Modifier.couiButtonFeedback(dark, rowSource, list = true)
+            )
+            .clickable(
+                interactionSource = rowSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .heightIn(min = 56.dp)
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)
             .testTag("favorite_row_${item.key}"),
         verticalAlignment = Alignment.CenterVertically
     ) {
         DragHandle(handle)
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(6.dp))
         when (item) {
             // 老收藏里可能没存到名字：退回线路号，避免只剩一个空徽标（issue #20）
             is FavoriteItem.Stop -> LineBadge(name = item.stop.displayLineName)
             is FavoriteItem.Route -> Icon(
-                imageVector = vectorResource(Res.drawable.ic_route),
+                imageVector = CouiIcons.Outlined.LayoutSpliced,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = colors.accent,
                 modifier = Modifier.size(20.dp)
             )
             // 收藏的站（issue #47）：绿色图钉，和首页一样
             is FavoriteItem.Station -> Icon(
-                imageVector = vectorResource(Res.drawable.ic_place),
+                imageVector = CouiIcons.Filled.Location,
                 contentDescription = null,
                 tint = TrackrTheme.colors.go,
                 modifier = Modifier.size(20.dp)
             )
         }
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = item.title(),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                color = colors.title,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Start,
             )
             Text(
                 text = buildString {
@@ -647,17 +706,22 @@ private fun FavoriteRow(
                     append(groupName ?: stringResource(Res.string.group_none))
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = colors.summary,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Start,
             )
         }
-        IconButton(onClick = onDelete, modifier = Modifier.testTag("btn_delete_favorite_${item.key}")) {
+        CouiPressIconButton(
+            onClick = onDelete,
+            modifier = Modifier.testTag("btn_delete_favorite_${item.key}"),
+            size = 44.dp,
+        ) {
             Icon(
-                imageVector = vectorResource(Res.drawable.ic_delete),
+                imageVector = CouiIcons.Outlined.Delete,
                 contentDescription = stringResource(FavoritesRes.string.fav_edit_delete_favorite),
-                tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
-                modifier = Modifier.size(18.dp)
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(20.dp)
             )
         }
     }
@@ -666,12 +730,13 @@ private fun FavoriteRow(
 /** 拖动把手：长按后上下拖。热区 36dp，比图标本身宽一点，好按 */
 @Composable
 private fun DragHandle(modifier: Modifier) {
+    val colors = CouiPageDefaults.themeColors()
     Box(modifier = modifier.size(36.dp), contentAlignment = Alignment.Center) {
         Icon(
             imageVector = vectorResource(Res.drawable.ic_drag),
             contentDescription = stringResource(FavoritesRes.string.fav_edit_drag),
-            // 拖拽是这一页唯一的排序入口，别用 outlineVariant（浅到看不见）
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+            // 拖拽是这一页唯一的排序入口，别用太浅的描边色（浅到看不见）
+            tint = colors.summary.copy(alpha = 0.8f),
             modifier = Modifier
                 .size(20.dp)
                 .alpha(0.9f)
@@ -1029,7 +1094,7 @@ private fun ReorderableItemBox(
                 shadowElevation = if (lifted) dragElevation else 0f
             }
             .background(
-                if (lifted) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent
+                if (lifted) CouiTheme.colorScheme.container else Color.Transparent
             )
     ) {
         row(
@@ -1109,6 +1174,7 @@ private fun GroupOption(
     testTag: String,
     onClick: () -> Unit
 ) {
+    val colors = CouiPageDefaults.themeColors()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1120,17 +1186,18 @@ private fun GroupOption(
     ) {
         Text(
             text = name,
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+            color = if (selected) colors.accent else colors.title,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.Start,
         )
         if (selected) {
             Icon(
                 imageVector = vectorResource(Res.drawable.ic_check),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = colors.accent,
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -1198,9 +1265,10 @@ private fun EditGroupDialog(
                     else stringResource(FavoritesRes.string.fav_edit_delete_group_body, count)
                 )
             },
+            destructiveConfirm = true,
             confirmButton = {
                 TextButton(onClick = onDelete) {
-                    Text(stringResource(Res.string.action_delete), color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(Res.string.action_delete))
                 }
             },
             dismissButton = {
@@ -1245,8 +1313,9 @@ private fun GroupColorSection(selected: GroupColor?, onSelect: (GroupColor?) -> 
     Spacer(modifier = Modifier.height(16.dp))
     Text(
         text = stringResource(FavoritesRes.string.fav_edit_group_color),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+        color = CouiPageDefaults.themeColors().summary,
+        textAlign = TextAlign.Start,
     )
     Spacer(modifier = Modifier.height(8.dp))
     GroupColorPicker(selected = selected, onSelect = onSelect)

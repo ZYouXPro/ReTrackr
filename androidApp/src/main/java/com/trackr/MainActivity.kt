@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.trackr.app.TrackrRoot
+import com.trackr.core.designsystem.coui.CouiRuntime
 import com.trackr.core.navigation.deeplink.DeepLink
 import com.trackr.core.data.repository.AmapKeyRepository
 import com.trackr.core.domain.platform.MapSdkInitializer
@@ -53,7 +54,12 @@ class MainActivity : ComponentActivity() {
                     ignoreFailure {
                         get<MapSdkInitializer>().initialize(keys.androidKey.value)
                     }
-                }
+                },
+                onOpenSecondaryPage = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && !CouiRuntime.isRobolectric) {
+                    { key -> SecondaryActivity.open(this, key) }
+                } else {
+                    null
+                },
             )
         }
     }

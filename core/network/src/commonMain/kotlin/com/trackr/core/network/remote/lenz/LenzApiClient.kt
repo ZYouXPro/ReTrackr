@@ -38,6 +38,12 @@ class LenzApiClient(
     companion object {
         const val CITY_INDEX_URL = "http://222.76.217.238:8090/App/MyBus/index.xml"
 
+        private val XML_ITEM_PATTERN = Regex("""<item>([\s\S]*?)</item>""")
+        private val XML_NAME_PATTERN = Regex("""<name>(.*?)</name>""")
+        private val XML_IP_PATTERN = Regex("""<serverIP>(.*?)</serverIP>""")
+        private val XML_PORT_PATTERN = Regex("""<serverPort>(.*?)</serverPort>""")
+        private val XML_AREA_PATTERN = Regex("""<areaCode>(.*?)</areaCode>""")
+
         /** 城市归属：省（Trackr 短名）+ 地级市 */
         internal data class CityMeta(val province: String, val region: String)
 
@@ -480,18 +486,13 @@ class LenzApiClient(
 
     internal fun parseCitiesXml(xml: String): List<TransitCity> {
         val result = mutableListOf<TransitCity>()
-        val itemPattern = Regex("""<item>([\s\S]*?)</item>""")
-        val namePattern = Regex("""<name>(.*?)</name>""")
-        val ipPattern = Regex("""<serverIP>(.*?)</serverIP>""")
-        val portPattern = Regex("""<serverPort>(.*?)</serverPort>""")
-        val areaPattern = Regex("""<areaCode>(.*?)</areaCode>""")
 
-        for (match in itemPattern.findAll(xml)) {
+        for (match in XML_ITEM_PATTERN.findAll(xml)) {
             val itemContent = match.groupValues[1]
-            val rawName = namePattern.find(itemContent)?.groupValues?.get(1)?.trim().orEmpty()
-            val ip = ipPattern.find(itemContent)?.groupValues?.get(1)?.trim().orEmpty()
-            val portStr = portPattern.find(itemContent)?.groupValues?.get(1)?.trim().orEmpty()
-            val areaCode = areaPattern.find(itemContent)?.groupValues?.get(1)?.trim().orEmpty()
+            val rawName = XML_NAME_PATTERN.find(itemContent)?.groupValues?.get(1)?.trim().orEmpty()
+            val ip = XML_IP_PATTERN.find(itemContent)?.groupValues?.get(1)?.trim().orEmpty()
+            val portStr = XML_PORT_PATTERN.find(itemContent)?.groupValues?.get(1)?.trim().orEmpty()
+            val areaCode = XML_AREA_PATTERN.find(itemContent)?.groupValues?.get(1)?.trim().orEmpty()
             val port = portStr.toIntOrNull() ?: continue
             if (rawName.isBlank() || ip.isBlank()) continue
             if (ip in UNREACHABLE_HOSTS) continue

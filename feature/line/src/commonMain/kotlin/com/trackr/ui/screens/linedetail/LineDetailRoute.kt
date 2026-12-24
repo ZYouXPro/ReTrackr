@@ -97,6 +97,8 @@ fun LineDetailRoute(
                     if (event.saveAsDefault) viewModel.setPreferredTransitCodeProvider(event.provider)
                     transitCodeLauncher.open(event.provider)
                 }
+                is LineDetailEvent.SetShowTransitCodeButton -> viewModel.setShowTransitCodeButton(event.visible)
+                is LineDetailEvent.SetPreferredTransitCodeProvider -> viewModel.setPreferredTransitCodeProvider(event.provider)
                 is LineDetailEvent.MessageShown -> viewModel.onMessageShown(event.id)
                 LineDetailEvent.ReadAloud -> viewModel.onReadAloud()
                 is LineDetailEvent.OpenStopSheet -> viewModel.openStopSheet(event.stop)

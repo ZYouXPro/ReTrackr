@@ -1467,6 +1467,106 @@ class BusHomeViewModelTest {
         assertEquals("杭州", viewModel.uiState.value.currentCity.cityName)
     }
 
+    /** 系统定位总开关从关变开、首页在前台：不等用户手动刷新，立刻重新定位 */
+    @Test
+    fun testSystemLocationEnabledAgain_whileHomeActive_relocatesImmediately() = runTest(main.dispatcher) {
+        fakeRepository.location.bestFixResult = null
+        fakeRepository.location.systemLocationEnabled = false
+        val viewModel = createViewModel()
+        testScheduler.runCurrent()
+        testScheduler.advanceTimeBy(DefaultLocationRepository.LOCATION_WINDOW_MS + 500L)
+        testScheduler.runCurrent()
+        assertEquals(LocationIssue.ServiceDisabled, viewModel.uiState.value.locationIssue)
+        viewModel.setPollingActive(true)
+        testScheduler.runCurrent()
+        val callsBefore = fakeRepository.location.bestFixCalls.size
+
+        // 用户在快捷开关里把定位重新打开
+        fakeRepository.location.systemLocationEnabled = true
+        grantFreshGpsLocation(31.2, 121.4)
+        testScheduler.runCurrent()
+
+        assertTrue(fakeRepository.location.bestFixCalls.size > callsBefore, "定位重新打开后应立刻重新定位")
+        assertNull(viewModel.uiState.value.locationIssue)
+        assertEquals(31.2, fakeRepository.userLocation.value?.first)
+        viewModel.setPollingActive(false)
+    }
+
+    /** 定位在后台被重新打开：不立刻在后台请求，回到前台时补一次定位 */
+    @Test
+    fun testSystemLocationEnabledAgain_whileBackgrounded_relocatesOnResume() = runTest(main.dispatcher) {
+        fakeRepository.location.bestFixResult = null
+        fakeRepository.location.systemLocationEnabled = false
+        val viewModel = createViewModel()
+        testScheduler.runCurrent()
+        testScheduler.advanceTimeBy(DefaultLocationRepository.LOCATION_WINDOW_MS + 500L)
+        testScheduler.runCurrent()
+        val callsBefore = fakeRepository.location.bestFixCalls.size
+
+        fakeRepository.location.systemLocationEnabled = true
+        testScheduler.runCurrent()
+        assertEquals(callsBefore, fakeRepository.location.bestFixCalls.size, "在后台不急着定位")
+
+        grantFreshGpsLocation(31.3, 121.5)
+        viewModel.retryLocationIfFailed()
+        testScheduler.runCurrent()
+
+        assertTrue(fakeRepository.location.bestFixCalls.size > callsBefore)
+        assertNull(viewModel.uiState.value.locationIssue)
+        assertEquals(31.3, fakeRepository.userLocation.value?.first)
+    }
+
+    /** 刚开定位时首定位可能慢于 4.5 秒窗口：前台会自动重试几次，拿到定位就停 */
+    @Test
+    fun testUnavailableLocation_retriesAutomaticallyWhileHomeActive() = runTest(main.dispatcher) {
+        fakeRepository.location.bestFixResult = null
+        val viewModel = createViewModel()
+        testScheduler.runCurrent()
+        viewModel.setPollingActive(true)
+        testScheduler.runCurrent()
+        assertEquals(LocationIssue.Unavailable, viewModel.uiState.value.locationIssue)
+        assertEquals(1, fakeRepository.location.bestFixCalls.size)
+
+        testScheduler.advanceTimeBy(BusHomeViewModel.AUTO_LOCATION_RETRY_BASE_DELAY_MS + 10L)
+        testScheduler.runCurrent()
+        assertEquals(2, fakeRepository.location.bestFixCalls.size, "3 秒后应自动重试一次")
+
+        grantFreshGpsLocation(31.4, 121.6)
+        testScheduler.advanceTimeBy(BusHomeViewModel.AUTO_LOCATION_RETRY_BASE_DELAY_MS * 2 + 10L)
+        testScheduler.runCurrent()
+        assertEquals(3, fakeRepository.location.bestFixCalls.size)
+        assertNull(viewModel.uiState.value.locationIssue)
+        assertEquals(31.4, fakeRepository.userLocation.value?.first)
+
+        // 已拿到定位就不再自动重试
+        testScheduler.advanceTimeBy(60_000L)
+        testScheduler.runCurrent()
+        assertEquals(3, fakeRepository.location.bestFixCalls.size)
+        viewModel.setPollingActive(false)
+    }
+
+    /** 上一次「这一轮没取到」是瞬时的：隔一会儿回前台会再试，但短时间内不重复空转 */
+    @Test
+    fun testRetryLocationIfFailed_unavailableRetriesAfterCooldown() = runTest(main.dispatcher) {
+        val clock = FakeClock()
+        fakeRepository.location.bestFixResult = null
+        val viewModel = createViewModel(elapsedRealtimeMillis = clock::elapsedMillis)
+        testScheduler.runCurrent()
+        assertEquals(LocationIssue.Unavailable, viewModel.uiState.value.locationIssue)
+        val callsBefore = fakeRepository.location.bestFixCalls.size
+
+        viewModel.retryLocationIfFailed()
+        testScheduler.runCurrent()
+        assertEquals(callsBefore, fakeRepository.location.bestFixCalls.size, "冷却期内不重复定位")
+
+        clock.advanceBy(BusHomeViewModel.UNAVAILABLE_RETRY_COOLDOWN_MS.milliseconds)
+        grantFreshGpsLocation(31.5, 121.7)
+        viewModel.retryLocationIfFailed()
+        testScheduler.runCurrent()
+        assertEquals(callsBefore + 1, fakeRepository.location.bestFixCalls.size)
+        assertNull(viewModel.uiState.value.locationIssue)
+    }
+
     private companion object {
         const val RTT_MS = 300L
         /** 假定的等 GPS 时间（真机没量过；bestFix 的窗口上限是 4.5 秒，拿到够准的定位会提前结束） */

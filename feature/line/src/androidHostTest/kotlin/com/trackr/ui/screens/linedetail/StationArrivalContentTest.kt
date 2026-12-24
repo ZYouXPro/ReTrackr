@@ -1,5 +1,6 @@
 package com.trackr.ui.screens.linedetail
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
@@ -18,6 +19,7 @@ import com.trackr.core.model.LiveBus
 import com.trackr.ui.screens.linedetail.components.StationArrivalContent
 import com.trackr.ui.screens.linedetail.components.StationArrivalTags
 import com.trackr.ui.screens.linedetail.components.busFacts
+import com.trackr.ui.screens.linedetail.components.formatBusesOnLineText
 import kotlinx.datetime.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -382,9 +384,30 @@ class StationArrivalContentTest {
             .config.getOrNull(SemanticsActions.GetTextLayoutResult)
             ?.action
             ?.invoke(results)
+            .let { }
 
         val layout = results.single()
         assertEquals(1, layout.lineCount)
         assertFalse("站名被截成省略号", layout.isLineEllipsized(0))
+    }
+
+    @Test
+    fun formatBusesOnLineText_highlightsViewActionWithAccentColor() {
+        val baseColor = Color(0xFF666666)
+        val accentColor = Color(0xFF007AFF)
+        val styled = formatBusesOnLineText(
+            fullText = "全线 3 辆车在途 · 查看",
+            baseColor = baseColor,
+            actionColor = accentColor,
+        )
+
+        assertEquals("全线 3 辆车在途 · 查看", styled.text)
+        assertEquals(2, styled.spanStyles.size)
+        val prefixSpan = styled.spanStyles[0]
+        val actionSpan = styled.spanStyles[1]
+        assertEquals("全线 3 辆车在途 · ", styled.text.substring(prefixSpan.start, prefixSpan.end))
+        assertEquals(baseColor, prefixSpan.item.color)
+        assertEquals("查看", styled.text.substring(actionSpan.start, actionSpan.end))
+        assertEquals(accentColor, actionSpan.item.color)
     }
 }

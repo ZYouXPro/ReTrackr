@@ -1,7 +1,8 @@
 package com.trackr.ui.components
 
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.theme.CouiTheme
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,9 +22,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Accessible
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.coui.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -63,9 +66,12 @@ import com.trackr.core.designsystem.resources.ic_bus
 import com.trackr.core.designsystem.theme.busChipSpringSpec
 import com.trackr.core.designsystem.theme.busColors
 import com.trackr.core.designsystem.theme.extendedColors
+import com.trackr.core.model.BusCrowdLevel
 import com.trackr.core.model.BusStop
 import com.trackr.core.model.LiveBus
 import com.trackr.core.model.MetroTransfer
+import com.trackr.core.model.SegmentTrafficLevel
+import com.trackr.ui.components.common.BusCrowdDot
 import com.trackr.feature.line.resources.Res as LineRes
 import com.trackr.feature.line.resources.line_rail_arrived
 import com.trackr.feature.line.resources.line_rail_condition
@@ -207,7 +213,8 @@ fun HorizontalRouteRail(
     scrollState: ScrollState,
     onSelectStop: (BusStop) -> Unit,
     onSelectBus: (LiveBus) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    segmentTrafficByFromOrder: Map<Int, SegmentTrafficLevel> = emptyMap()
 ) {
     if (stops.isEmpty()) return
 
@@ -218,18 +225,26 @@ fun HorizontalRouteRail(
     val contentWidth = RailSidePadding * 2 + RailColumnWidth * stops.size
     val selectedOrder = selectedStop?.order ?: 1
     val busColors = MaterialTheme.busColors
+    val trafficColors = rememberTrafficColors()
+    val hasTraffic = remember(segmentTrafficByFromOrder) {
+        segmentTrafficByFromOrder.hasKnownTraffic()
+    }
+    val isDark = CouiTheme.isDark
+    val selectedAccent = CouiTheme.colorScheme.accentOnSurface
     val placements = remember(stops, buses) { placeBuses(stops, buses) }
     val density = LocalDensity.current
 
     // 轨道是一条连续的线：先把逐段颜色合并成尽量少的同色段，再一次性画出来（不再每段挖箭头缺口）
-    val trackRuns = remember(stops, selectedOrder, busColors) {
+    val trackRuns = remember(stops, selectedOrder, busColors, segmentTrafficByFromOrder, trafficColors) {
         mergeTrackRuns(
             stops.zipWithNext { from, to ->
                 getRouteSegmentColor(
                     fromOrder = from.order,
                     toOrder = to.order,
                     currentSelectedOrder = selectedOrder,
-                    busColors = busColors
+                    busColors = busColors,
+                    trafficLevel = segmentTrafficByFromOrder[from.order] ?: SegmentTrafficLevel.UNKNOWN,
+                    trafficColors = trafficColors
                 )
             }
         )
@@ -294,11 +309,13 @@ fun HorizontalRouteRail(
                         if (bus.isInTransit) {
                             RailBusTrackMarker(
                                 position = animatedPosition,
-                                color = if (isSelected) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    busColors.busChipContent
-                                },
+                                color = resolveRailBusMarkerColor(
+                                    isSelected = isSelected,
+                                    hasTraffic = hasTraffic,
+                                    isDark = isDark,
+                                    selectedAccentColor = selectedAccent,
+                                    defaultTransitColor = busColors.busChipContent,
+                                ),
                                 haloColor = MaterialTheme.colorScheme.background
                             )
                         }
@@ -307,6 +324,7 @@ fun HorizontalRouteRail(
                             position = animatedPosition,
                             tier = placement.tier,
                             isSelected = isSelected,
+                            hasTraffic = hasTraffic,
                             onClick = { onSelectBus(bus) }
                         )
                     }
@@ -367,8 +385,9 @@ private fun RailStopColumn(
     modifier: Modifier = Modifier
 ) {
     val busColors = MaterialTheme.busColors
+    // 选中站名与首页线路名 LineBadge 同款 COUI 强调色（不依赖 Material 取色开关）
     val nameColor = when {
-        isSelected -> MaterialTheme.colorScheme.primary
+        isSelected -> CouiTheme.colorScheme.accentOnSurface
         isPassed -> busColors.busPassedGray
         else -> MaterialTheme.colorScheme.onSurface
     }
@@ -455,7 +474,7 @@ private fun RailMetroChip(transfer: MetroTransfer, height: Dp) {
         modifier = Modifier
             .height(height)
             .widthIn(max = RailColumnWidth - 6.dp)
-            .clip(RoundedCornerShape(2.5.dp))
+            .clip(CouiShape(2.5.dp, 2.5f))
             .background(background)
             .padding(horizontal = 3.dp),
         contentAlignment = Alignment.Center
@@ -623,29 +642,31 @@ private fun RailBusChip(
     position: Float,
     tier: Int,
     isSelected: Boolean,
+    hasTraffic: Boolean,
     onClick: () -> Unit
 ) {
     val density = LocalDensity.current
     val busColors = MaterialTheme.busColors
     val arrived = bus.isArrived
-    val containerColor = when {
-        isSelected -> MaterialTheme.colorScheme.primaryContainer
-        arrived -> busColors.busArrivingAmber
-        else -> busColors.busChipContainer
-    }
-    val contentColor = when {
-        isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
-        arrived -> Color.White
-        else -> busColors.busChipContent
-    }
+    val isDark = CouiTheme.isDark
+    val couiScheme = CouiTheme.colorScheme
+    val chipColors = resolveRailBusChipColors(
+        isSelected = isSelected,
+        isArrived = arrived,
+        hasTraffic = hasTraffic,
+        isDark = isDark,
+        selectedAccentColor = couiScheme.accentOnSurface,
+        selectedControlAccentColor = couiScheme.controlAccent,
+        selectedOnAccentColor = couiScheme.onAccent,
+        busColors = busColors,
+    )
     val shortPlate = remember(bus.plateOrFleetNo) { formatBusChipShortText(bus.plateOrFleetNo) }
 
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(9.dp),
-        color = containerColor,
-        contentColor = contentColor,
-        border = if (isSelected) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
+        shape = CouiShape(9.dp, 2.5f),
+        color = chipColors.container,
+        contentColor = chipColors.content,
         modifier = Modifier
             .offset {
                 val centerPx = with(density) {
@@ -660,25 +681,37 @@ private fun RailBusChip(
             .width(RailChipWidth)
             .height(RailChipHeight)
     ) {
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = vectorResource(Res.drawable.ic_bus),
-                contentDescription = null,
-                modifier = Modifier.size(11.dp)
-            )
-            Spacer(Modifier.width(2.dp))
-            Text(
-                text = if (arrived) stringResource(LineRes.string.line_rail_arrived) else shortPlate,
-                fontSize = 9.sp,
-                lineHeight = 10.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // 无障碍车用无障碍图标顶替普通公交图标，窄车标里也能一眼认出来
+                Icon(
+                    imageVector = if (bus.isAccessible) Icons.AutoMirrored.Filled.Accessible else vectorResource(Res.drawable.ic_bus),
+                    contentDescription = if (bus.isAccessible) "无障碍车辆" else null,
+                    modifier = Modifier.size(11.dp)
+                )
+                Spacer(Modifier.width(2.dp))
+                Text(
+                    text = if (arrived) stringResource(LineRes.string.line_rail_arrived) else shortPlate,
+                    fontSize = 9.sp,
+                    lineHeight = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (bus.crowdLevel != BusCrowdLevel.UNKNOWN) {
+                BusCrowdDot(
+                    level = bus.crowdLevel,
+                    size = 5.dp,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(start = 2.dp, top = 2.dp)
+                )
+            }
         }
     }
 }

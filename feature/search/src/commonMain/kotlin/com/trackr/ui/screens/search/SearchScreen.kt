@@ -1,5 +1,6 @@
 package com.trackr.ui.screens.search
 
+import com.trackr.core.designsystem.coui.tapThroughWhileScrolling
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,6 +12,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,16 +34,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import com.trackr.core.designsystem.coui.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import com.trackr.core.designsystem.coui.IconButton
+import com.trackr.core.designsystem.coui.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Scaffold
+import com.trackr.core.designsystem.coui.OutlinedTextField
+import com.trackr.core.designsystem.coui.OutlinedTextFieldDefaults
+import com.trackr.core.designsystem.coui.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.trackr.core.designsystem.coui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,6 +58,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -77,6 +81,12 @@ import com.trackr.core.designsystem.resources.ic_search
 import com.trackr.core.designsystem.component.TopBarIconButton
 import com.trackr.core.designsystem.theme.TrackrShape
 import com.trackr.core.designsystem.theme.TrackrTheme
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as CouiText
+import com.itos.coui.theme.CouiTheme
+import androidx.compose.ui.draw.clip
 import com.trackr.core.designsystem.theme.kicker
 import com.trackr.core.designsystem.theme.item
 import com.trackr.core.model.BusLineDirection
@@ -140,15 +150,37 @@ fun SearchScreen(
             )
         }
     ) { innerPadding ->
-        val result = state.searchResult
+        SearchResultsBody(
+            state = state,
+            queryText = queryText,
+            innerPadding = innerPadding,
+            onEvent = onEvent,
+            showProgress = false,
+        )
+    }
+}
+
+/**
+ * 可复用的搜索正文（最近搜索词 / 空结果提示 / 线路与车站结果列表）：
+ * 既供独立 [SearchScreen]（长辈版/旧入口测试）使用，也供标准版首页 COUI 顶栏搜索原地展开复用。
+ */
+@Composable
+fun SearchResultsBody(
+    state: SearchUiState,
+    queryText: String,
+    innerPadding: PaddingValues,
+    onEvent: (SearchEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    showProgress: Boolean = false,
+) {
+    val result = state.searchResult
+    Box(modifier = modifier.fillMaxSize()) {
         when {
             queryText.isBlank() -> SearchHistoryView(
                 history = state.searchHistory,
+                innerPadding = innerPadding,
                 onEvent = onEvent,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .consumeWindowInsets(innerPadding)
-                    .padding(innerPadding)
+                modifier = Modifier.fillMaxSize()
             )
 
             !state.isSearching && result != null && result.lines.isEmpty() && result.stops.isEmpty() -> EmptyStateView(
@@ -156,6 +188,7 @@ fun SearchScreen(
                 subMessage = stringResource(SearchRes.string.search_empty_hint),
                 icon = vectorResource(Res.drawable.ic_search),
                 modifier = Modifier
+                    .fillMaxSize()
                     .consumeWindowInsets(innerPadding)
                     .padding(innerPadding)
             )
@@ -164,6 +197,13 @@ fun SearchScreen(
                 result = result,
                 innerPadding = innerPadding,
                 onEvent = onEvent
+            )
+        }
+        if (showProgress && state.isSearching) {
+            LinearProgressIndicator(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = innerPadding.calculateTopPadding())
             )
         }
     }
@@ -183,7 +223,7 @@ private fun SearchTopBar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
+            .background(CouiTheme.colorScheme.background)
             .statusBarsPadding()
     ) {
         Row(
@@ -196,6 +236,8 @@ private fun SearchTopBar(
                 icon = vectorResource(Res.drawable.ic_back),
                 contentDescription = stringResource(Res.string.action_back),
                 onClick = { onEvent(SearchEvent.Back) },
+                // 搜索页的自定义顶栏不在 COUI TopAppBar 内，退回圆形按压按钮避免缺背景源
+                inCouiTopBar = false,
             )
             OutlinedTextField(
                 value = query,
@@ -212,11 +254,11 @@ private fun SearchTopBar(
                     )
                 },
                 singleLine = true,
-                shape = CircleShape,
+                shape = CouiShape(999.dp, 2f),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = TrackrTheme.cardContainer,
-                    unfocusedContainerColor = TrackrTheme.cardContainer,
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    focusedContainerColor = CouiTheme.colorScheme.card,
+                    unfocusedContainerColor = CouiTheme.colorScheme.card,
+                    focusedBorderColor = CouiTheme.colorScheme.accent,
                     unfocusedBorderColor = Color.Transparent,
                 ),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -225,7 +267,7 @@ private fun SearchTopBar(
                     Icon(
                         imageVector = vectorResource(Res.drawable.ic_search),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = CouiTheme.colorScheme.accent
                     )
                 },
                 trailingIcon = {
@@ -243,27 +285,30 @@ private fun SearchTopBar(
     }
 }
 
-/** 没输入时：最近搜过的词 */
+/** 没输入时：最近搜过的词（留白放在滚动容器内侧，既可滚入顶栏模糊下方，也不受底部留白压缩视口） */
 @Composable
 private fun SearchHistoryView(
     history: List<String>,
+    innerPadding: PaddingValues,
     onEvent: (SearchEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
     if (history.isEmpty()) return
     val dimens = TrackrTheme.dimens
+    val layoutDirection = LocalLayoutDirection.current
     var showClearDialog by rememberSaveable { mutableStateOf(false) }
 
     if (showClearDialog) {
         AlertDialog(
             onDismissRequest = { showClearDialog = false },
             title = { Text(stringResource(SearchRes.string.search_clear_history_title)) },
+            destructiveConfirm = true,
             confirmButton = {
                 TextButton(onClick = {
                     showClearDialog = false
                     onEvent(SearchEvent.ClearHistory)
                 }) {
-                    Text(stringResource(Res.string.action_clear), color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(Res.string.action_clear))
                 }
             },
             dismissButton = {
@@ -274,18 +319,25 @@ private fun SearchHistoryView(
 
     Column(
         modifier = modifier
+            .consumeWindowInsets(innerPadding)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = dimens.spaceL, vertical = dimens.spaceS)
+            .padding(
+                start = innerPadding.calculateStartPadding(layoutDirection) + dimens.spaceL,
+                end = innerPadding.calculateEndPadding(layoutDirection) + dimens.spaceL,
+                top = innerPadding.calculateTopPadding() + dimens.spaceM,
+                bottom = innerPadding.calculateBottomPadding() + dimens.spaceXl,
+            )
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
+            CouiText(
                 text = stringResource(SearchRes.string.search_recent),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                kind = CouiTextKind.GroupTitle,
+                color = CouiPageDefaults.themeColors().summary,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Start,
             )
             TextButton(onClick = { showClearDialog = true }) { Text(stringResource(Res.string.action_clear)) }
         }
@@ -317,22 +369,23 @@ private fun HistoryChip(word: String, onClick: () -> Unit, onRemove: () -> Unit)
         modifier = Modifier
             .height(36.dp)
             .clip(shape)
-            .background(TrackrTheme.cardContainer, shape),
+            .background(CouiTheme.colorScheme.card, shape),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
                 .fillMaxHeight()
                 .clickable(onClick = onClick)
+                .tapThroughWhileScrolling(onClick = onClick)
                 .padding(start = dimens.spaceM, end = dimens.spaceXs),
             contentAlignment = Alignment.Center
         ) {
-            Text(
+            CouiText(
                 text = word,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+                kind = CouiTextKind.ItemTitle,
+                color = CouiTheme.colorScheme.onSurface,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Box(
@@ -340,6 +393,7 @@ private fun HistoryChip(word: String, onClick: () -> Unit, onRemove: () -> Unit)
                 .fillMaxHeight()
                 .width(40.dp)
                 .clickable(onClick = onRemove)
+                .tapThroughWhileScrolling(onClick = onRemove)
                 .semantics { contentDescription = "删除 $word" },
             contentAlignment = Alignment.Center
         ) {
@@ -347,7 +401,7 @@ private fun HistoryChip(word: String, onClick: () -> Unit, onRemove: () -> Unit)
                 imageVector = vectorResource(Res.drawable.ic_close),
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = CouiTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -372,7 +426,7 @@ private fun SearchResultList(
             top = innerPadding.calculateTopPadding(),
             bottom = innerPadding.calculateBottomPadding() + dimens.spaceXl
         ),
-        verticalArrangement = Arrangement.spacedBy(SegmentedGap)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(items = rows, key = { it.key }, contentType = { it.contentType }) { row ->
             when (row) {
@@ -387,12 +441,13 @@ private fun SearchResultList(
 @Composable
 private fun SectionHeader(title: String) {
     val dimens = TrackrTheme.dimens
-    // 分组名用 kicker：11sp 粗体 + 字距，跟设置页的分组标题同一套语言
-    Text(
+    // COUI 分组标题：12sp Medium 次要文字色
+    CouiText(
         text = title,
-        style = MaterialTheme.typography.kicker,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = dimens.spaceXs, top = dimens.spaceL, bottom = dimens.spaceS)
+        kind = CouiTextKind.GroupTitle,
+        color = CouiPageDefaults.themeColors().summary,
+        modifier = Modifier.padding(start = 8.dp, top = dimens.spaceS, bottom = 4.dp),
+        textAlign = androidx.compose.ui.text.style.TextAlign.Start,
     )
 }
 
@@ -431,14 +486,15 @@ private fun ResultRow(
     content: @Composable RowScope.() -> Unit
 ) {
     val dimens = TrackrTheme.dimens
-    val shape = rowShape(position)
+    val shape = CouiShape(24.dp, 3f)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(TrackrTheme.cardContainer, shape)
-            .heightIn(min = 60.dp)
+            .background(CouiTheme.colorScheme.card, shape)
+            .heightIn(min = 56.dp)
             .clickable(onClick = onClick)
+            .tapThroughWhileScrolling(onClick = onClick)
             .padding(horizontal = dimens.spaceL, vertical = dimens.spaceM),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(dimens.spaceM),
@@ -460,20 +516,22 @@ private fun rowShape(position: RowPosition): Shape {
 @Composable
 private fun TwoLineText(title: String, subtitle: String, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
-        Text(
+        CouiText(
             text = title,
-            style = MaterialTheme.typography.item,
-            color = MaterialTheme.colorScheme.onSurface,
+            kind = CouiTextKind.ItemTitle,
+            color = CouiTheme.colorScheme.onSurface,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Start,
         )
         if (subtitle.isNotEmpty()) {
-            Text(
+            CouiText(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                kind = CouiTextKind.ItemSummary,
+                color = CouiTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Start,
             )
         }
     }
@@ -484,6 +542,6 @@ private fun Chevron() {
     Icon(
         imageVector = vectorResource(Res.drawable.ic_chevron_right),
         contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant
+        tint = CouiTheme.colorScheme.onSurfaceVariant
     )
 }

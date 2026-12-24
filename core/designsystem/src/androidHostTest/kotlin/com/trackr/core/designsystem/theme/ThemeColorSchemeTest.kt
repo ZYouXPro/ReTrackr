@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.test.core.app.ApplicationProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.trackr.core.model.*
+import com.itos.coui.theme.CouiPresets
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -57,8 +58,8 @@ class ThemeColorSchemeTest {
     }
 
     @Test
-    @Config(sdk = [30])
-    fun unsupportedSystemColorsFallBackToSavedPreset() {
+    @Config(sdk = [34])
+    fun systemColorsAreUsedOnSupportedPlatforms() {
         var supported: SystemThemeColors? = null
         var actual = Color.Unspecified
         rule.setContent {
@@ -66,8 +67,8 @@ class ThemeColorSchemeTest {
             actual = rememberThemeColorScheme(ThemeColors(source = ThemeColorSource.System, preset = ThemeSeed.Teal), false).primary
         }
         rule.waitForIdle()
-        assertNull(supported)
-        assertEquals(generatedThemeColorScheme(Color(0xFF00796B), ThemeColorStyle.TonalSpot, false).primary, actual)
+        assertNotNull(supported)
+        assertEquals(supported!!.light.primary, actual)
     }
 
     @Test
@@ -88,7 +89,12 @@ class ThemeColorSchemeTest {
     @Test
     fun notificationAccentFollowsThemeColorsAndUsesContainerInDarkMode() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val rose = ThemeColors(source = ThemeColorSource.Preset, preset = ThemeSeed.Rose, style = ThemeColorStyle.TonalSpot)
+        val rose = ThemeColors(
+            source = ThemeColorSource.Preset,
+            preset = ThemeSeed.Rose,
+            style = ThemeColorStyle.TonalSpot,
+            useMaterialColors = true,
+        )
         val expectedLight = generatedThemeColorScheme(Color(0xFFB34F78), ThemeColorStyle.TonalSpot, false)
         val expectedDark = generatedThemeColorScheme(Color(0xFFB34F78), ThemeColorStyle.TonalSpot, true)
 
@@ -100,7 +106,28 @@ class ThemeColorSchemeTest {
         assertEquals(expectedLight.outlineVariant.toArgb(), light.trackColor)
         assertEquals(expectedDark.primary.toArgb(), dark.primary)
         assertEquals(expectedDark.primaryContainer.toArgb(), dark.accentBg)
-        // 换主题色通知颜色跟着变（默认岩灰 vs 樱粉）
-        assertNotEquals(notificationThemeAccent(context, ThemeColors(), false).primary, light.primary)
+        // 换主题色通知颜色跟着变（Material 配色下的岩灰 vs 樱粉）
+        val slate = ThemeColors(
+            source = ThemeColorSource.Preset,
+            preset = ThemeSeed.Blue,
+            style = ThemeColorStyle.TonalSpot,
+            useMaterialColors = true,
+        )
+        assertNotEquals(notificationThemeAccent(context, slate, false).primary, light.primary)
+    }
+
+    @Test
+    fun notificationAccentUsesCouiStandardBlueWhenMaterialColorsDisabled() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        // 默认 useMaterialColors = false：走 COUI 原生配色，不论预设 / 自定义都取 COUI 标准蓝
+        val nativeLight = notificationThemeAccent(context, ThemeColors(), dark = false)
+        val nativeDark = notificationThemeAccent(context, ThemeColors(), dark = true)
+        assertEquals(CouiPresets.Light.accent.toArgb(), nativeLight.primary)
+        assertEquals(CouiPresets.Light.accent.toArgb(), nativeLight.accentBg)
+        assertEquals(CouiPresets.Dark.accent.toArgb(), nativeDark.primary)
+        assertEquals(CouiPresets.Dark.accent.toArgb(), nativeDark.accentBg)
+        // 换预设种子也不受影响（只有开启 Material 取色才按主题生成）
+        val custom = ThemeColors(source = ThemeColorSource.Custom, customRgb = 0xB34F78)
+        assertEquals(nativeLight.primary, notificationThemeAccent(context, custom, dark = false).primary)
     }
 }

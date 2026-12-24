@@ -22,7 +22,6 @@
     <string name="fav_edit_delete_group_body">分组会被删掉，里面 %1$s 条收藏会变成「不分组」。</string>
     <string name="fav_edit_group_dialog_title">分组</string>
     <string name="fav_edit_delete_this_group">删除这个分组</string>
-    <string name="fav_edit_change_group">改分组</string>
     <string name="fav_edit_group_picker_title">放到哪个分组</string>
     <string name="fav_edit_group_color">颜色</string>
     <!-- 导入 / 导出（备份成一份 JSON，换手机时带过去） -->

@@ -90,6 +90,8 @@ class DefaultLocationRepository(
 
     override fun isSystemLocationEnabled(): Boolean = source.isLocationEnabled()
 
+    override fun systemLocationEnabledChanges(): Flow<Boolean> = source.locationEnabledChanges()
+
     private fun ageOf(fix: UserFix): Long = clock.elapsedMillis() - fix.elapsedMillis
 
     private fun accuracyOf(fix: UserFix): Float = fix.accuracyMeters ?: Float.MAX_VALUE

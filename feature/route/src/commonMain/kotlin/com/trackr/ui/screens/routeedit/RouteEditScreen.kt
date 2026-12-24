@@ -2,9 +2,17 @@
 
 package com.trackr.ui.screens.routeedit
 
+import com.trackr.core.designsystem.coui.tapThroughWhileScrolling
+import com.trackr.core.designsystem.component.TrackrChipTabRow
+import com.trackr.core.designsystem.component.TrackrChipTabItem
+import com.trackr.core.designsystem.component.TrackrBackButton
+import com.trackr.core.designsystem.component.TrackrBottomSheet
+import com.trackr.core.designsystem.coui.rememberSheetDismissThen
+import com.itos.coui.shape.CouiShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,45 +31,52 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
+import com.trackr.core.designsystem.coui.Button
+import com.trackr.core.designsystem.coui.Card
+import com.trackr.core.designsystem.coui.CardDefaults
+import com.trackr.core.designsystem.coui.Checkbox
+import com.trackr.core.designsystem.coui.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
+import com.trackr.core.designsystem.coui.FilterChip
+import com.trackr.core.designsystem.coui.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.InputChip
+import com.trackr.core.designsystem.coui.IconButton
+import com.trackr.core.designsystem.coui.InputChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.coui.ModalBottomSheet
+import com.trackr.core.designsystem.coui.OutlinedButton
+import com.trackr.core.designsystem.coui.OutlinedTextField
+import com.trackr.core.designsystem.coui.Scaffold
+import com.itos.coui.theme.CouiTheme
+import com.trackr.core.designsystem.coui.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
+import com.trackr.core.designsystem.coui.TextButton
+import com.trackr.core.designsystem.coui.TopAppBar
+import com.trackr.core.designsystem.coui.TopAppBarDefaults
+import com.trackr.core.designsystem.coui.SheetValue
+import com.trackr.core.designsystem.coui.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.trackr.core.designsystem.component.TopBarIconButton
 import com.trackr.core.designsystem.component.TrackrBottomActionBar
+import com.trackr.core.designsystem.component.couiPressScale
 import com.trackr.core.designsystem.resources.Res
 import com.trackr.core.designsystem.resources.action_back
 import com.trackr.core.designsystem.resources.action_save
@@ -138,19 +153,22 @@ fun RouteEditScreen(
                 title = {
                     Text(
                         text = if (state.isEditing) "编辑路线" else "新建多段路线",
-                        fontWeight = FontWeight.Bold
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = { onEvent(RouteEditEvent.Back) }) {
-                        Icon(
-                            imageVector = vectorResource(Res.drawable.ic_back),
-                            contentDescription = stringResource(Res.string.action_back)
-                        )
-                    }
+                    TrackrBackButton(
+                        onClick = { onEvent(RouteEditEvent.Back) },
+                        contentDescription = stringResource(Res.string.action_back),
+                    )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    containerColor = CouiTheme.colorScheme.background,
+                    scrolledContainerColor = CouiTheme.colorScheme.background,
+                    titleContentColor = CouiTheme.colorScheme.onSurface,
+                    navigationIconContentColor = CouiTheme.colorScheme.onSurface,
+                    actionIconContentColor = CouiTheme.colorScheme.onSurface,
                 )
             )
         },
@@ -208,25 +226,23 @@ fun RouteEditScreen(
                     )
 
                     if (state.favoriteGroups.isNotEmpty()) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            FilterChip(
-                                selected = state.selectedFavoriteGroupId == null,
-                                onClick = { onEvent(RouteEditEvent.SelectFavoriteGroup(null)) },
-                                label = { Text(stringResource(Res.string.group_none)) }
-                            )
-                            state.favoriteGroups.forEach { fg ->
-                                FilterChip(
-                                    selected = state.selectedFavoriteGroupId == fg.id,
-                                    onClick = { onEvent(RouteEditEvent.SelectFavoriteGroup(fg.id)) },
-                                    label = { Text(fg.name) }
-                                )
+                        val groupNoneLabel = stringResource(Res.string.group_none)
+                        val groupItems = remember(groupNoneLabel, state.favoriteGroups) {
+                            buildList(state.favoriteGroups.size + 1) {
+                                add(TrackrChipTabItem(key = null, label = groupNoneLabel))
+                                state.favoriteGroups.forEach { fg ->
+                                    add(TrackrChipTabItem(key = fg.id, label = fg.name))
+                                }
                             }
                         }
+                        val onSelectGroup: (Any?) -> Unit = remember(onEvent) {
+                            { onEvent(RouteEditEvent.SelectFavoriteGroup(it as String?)) }
+                        }
+                        TrackrChipTabRow(
+                            items = groupItems,
+                            selectedKey = state.selectedFavoriteGroupId,
+                            onSelect = onSelectGroup,
+                        )
                     }
                 }
             }
@@ -474,11 +490,12 @@ private fun StepRow(
     enabled: Boolean = true
 ) {
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = CouiShape(10.dp, 2.5f),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = enabled, onClick = onClick)
+            .tapThroughWhileScrolling(onClick = onClick, enabled = enabled)
             .testTag(tag)
     ) {
         Row(
@@ -521,13 +538,12 @@ private fun StopPickerSheet(
     onPick: (DraftStop) -> Unit,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(
+    TrackrBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        )
+        title = "选择第 ${sheet.legIndex + 1} 程上车站",
     ) {
+        // 必须在面板内容里取，才能拿到面板提供的退场动画入口
+        val dismissThen = rememberSheetDismissThen()
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -535,11 +551,6 @@ private fun StopPickerSheet(
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = "选择第 ${sheet.legIndex + 1} 程上车站",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
             OutlinedTextField(
                 value = sheet.query,
                 onValueChange = onQueryChange,
@@ -589,7 +600,7 @@ private fun StopPickerSheet(
                                     .joinToString(" · ")
                                     .ifBlank { "公交站" },
                                 icon = Res.drawable.ic_place,
-                                onClick = { onPick(stop.toDraftStop()) }
+                                onClick = { dismissThen { onPick(stop.toDraftStop()) } }
                             )
                         }
                     }
@@ -609,16 +620,18 @@ private fun StopPickerSheet(
                                 subtitle = fav.platformLabel.ifBlank { "收藏站点" },
                                 icon = Res.drawable.ic_star,
                                 onClick = {
-                                    onPick(
-                                        DraftStop(
-                                            stopId = fav.stopId,
-                                            name = fav.stopName,
-                                            physicalStId = fav.physicalStId,
-                                            namesakeStId = fav.namesakeStId,
-                                            wgsLat = fav.wgsLat,
-                                            wgsLng = fav.wgsLng
+                                    dismissThen {
+                                        onPick(
+                                            DraftStop(
+                                                stopId = fav.stopId,
+                                                name = fav.stopName,
+                                                physicalStId = fav.physicalStId,
+                                                namesakeStId = fav.namesakeStId,
+                                                wgsLat = fav.wgsLat,
+                                                wgsLng = fav.wgsLng
+                                            )
                                         )
-                                    )
+                                    }
                                 }
                             )
                         }
@@ -642,7 +655,7 @@ private fun StopPickerSheet(
                                     .filter { it.isNotBlank() }
                                     .joinToString(" · "),
                                 icon = Res.drawable.ic_my_location,
-                                onClick = { onPick(stop.toDraftStop()) }
+                                onClick = { dismissThen { onPick(stop.toDraftStop()) } }
                             )
                         }
                     }
@@ -673,6 +686,7 @@ private fun StopOptionRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
+            .tapThroughWhileScrolling(onClick = onClick)
             .padding(vertical = 10.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -706,12 +720,11 @@ private fun LinePickerSheet(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(
+    TrackrBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        )
+        title = "${sheet.stopName} · 选线路",
+        onDone = onConfirm,
+        doneEnabled = sheet.selectedLineIds.isNotEmpty() && !sheet.isLoading && !sheet.isSwitchingPlatform,
     ) {
         Column(
             modifier = Modifier
@@ -720,47 +733,63 @@ private fun LinePickerSheet(
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "${sheet.stopName} · 选线路",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
-                Button(
-                    onClick = onConfirm,
-                    enabled = sheet.selectedLineIds.isNotEmpty() && !sheet.isLoading && !sheet.isSwitchingPlatform
-                ) {
-                    Text("确定（${sheet.selectedLineIds.size}）")
-                }
-            }
+            Text(
+                text = "已选 ${sheet.selectedLineIds.size} 条",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
             if (sheet.platforms.size > 1) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                val scheme = CouiTheme.colorScheme
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = "方向 / 站台",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    // 面板内使用轻量级 COUI 胶囊行，避免重型 AGSL ChipTab 与 200dp saveLayer 导致 Sheet 入退场掉帧
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        sheet.platforms.forEachIndexed { idx, _ ->
+                        items(
+                            count = sheet.platforms.size,
+                            key = { idx -> "platform_$idx" },
+                            contentType = { "platform_chip" },
+                        ) { idx ->
+                            val selected = idx == sheet.selectedPlatformIndex
                             val label = sheet.platformLabels.getOrNull(idx)
                                 ?.takeIf { it.isNotBlank() }
                                 ?: "站台 ${idx + 1}"
-                            FilterChip(
-                                selected = idx == sheet.selectedPlatformIndex,
-                                onClick = { onSelectPlatform(idx) },
-                                label = { Text(label) },
-                                modifier = Modifier.testTag("platform_chip_$idx")
-                            )
+                            val interactionSource = remember { MutableInteractionSource() }
+                            Box(
+                                modifier = Modifier
+                                    .height(32.dp)
+                                    .couiPressScale(interactionSource, pressedScale = 0.94f)
+                                    .clip(CircleShape)
+                                    .background(if (selected) scheme.accent.copy(alpha = 0.14f) else scheme.card)
+                                    .clickable(
+                                        interactionSource = interactionSource,
+                                        indication = null,
+                                        role = Role.Tab,
+                                        onClick = { if (!selected) onSelectPlatform(idx) },
+                                    )
+                                    .tapThroughWhileScrolling { if (!selected) onSelectPlatform(idx) }
+                                    .testTag("platform_chip_$idx")
+                                    .padding(horizontal = 14.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                    ),
+                                    color = if (selected) scheme.accentOnSurface else scheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 }
@@ -858,13 +887,12 @@ private fun AlightPickerSheet(
     onClear: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(
+    TrackrBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        )
+        title = "选择第 ${sheet.legIndex + 1} 程下车站",
     ) {
+        // 必须在面板内容里取，才能拿到面板提供的退场动画入口
+        val dismissThen = rememberSheetDismissThen()
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -872,17 +900,12 @@ private fun AlightPickerSheet(
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "选择第 ${sheet.legIndex + 1} 程下车站",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
-                if (sheet.isLastLeg) {
+            if (sheet.isLastLeg) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     TextButton(onClick = onClear) {
                         Text("不设下车站")
                     }
@@ -974,7 +997,7 @@ private fun AlightPickerSheet(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { onPick(option) }
+                                    .clickable { dismissThen { onPick(option) } }
                                     .padding(vertical = 10.dp, horizontal = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {

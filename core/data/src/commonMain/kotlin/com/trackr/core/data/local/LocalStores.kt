@@ -33,6 +33,8 @@ data class TransitLocalSnapshot(
     /** 数据源（`EngineMode` 的名字）；旧的聚合配置在读出时已换成主数据源 */
     val engineMode: String? = null,
     val transitCodeProvider: String? = null,
+    /** 首页悬浮底栏左侧搜索按钮显不显示；没存过为 null，按显示 */
+    val showBottomSearchButton: Boolean? = null,
     /** 首页「乘车码」悬浮按钮显不显示；没存过为 null，按显示 */
     val showTransitCodeButton: Boolean? = null,
     /** 上车后自动结束追踪（issue #32）；没存过为 null，按开 */
@@ -57,6 +59,8 @@ data class TransitLocalSnapshot(
     val uiMode: String? = null,
     /** 走向条样式（`RailMode` 的名字）；没存过为 null，按横排 */
     val railMode: String? = null,
+    /** 系统原生预测性返回动画（Android 14+）；没存过为 null，按开 */
+    val nativePredictiveBack: Boolean? = null,
     /** 深浅色偏好（`ThemeMode` 的名字）；没存过为 null，按跟随系统 */
     val themeMode: String? = null,
     val themeColorsJson: String? = null,
@@ -71,6 +75,7 @@ interface TransitLocalStore {
     suspend fun saveSelectedCityJson(json: String)
     suspend fun saveEngineMode(name: String)
     suspend fun saveTransitCodeProvider(id: String)
+    suspend fun saveShowBottomSearchButton(enabled: Boolean)
     suspend fun saveShowTransitCodeButton(enabled: Boolean)
     suspend fun saveAutoStopAfterBoarding(enabled: Boolean)
     suspend fun saveVoiceAlerts(enabled: Boolean)
@@ -85,6 +90,7 @@ interface TransitLocalStore {
     suspend fun saveAlertThresholdStops(stops: Int)
     suspend fun saveUiMode(name: String)
     suspend fun saveRailMode(name: String)
+    suspend fun saveNativePredictiveBack(enabled: Boolean)
     suspend fun saveThemeMode(name: String)
     suspend fun saveThemeColors(json: String)
     suspend fun saveFontScalePromptDismissed(dismissed: Boolean)

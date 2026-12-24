@@ -1,7 +1,9 @@
 package com.trackr.feature.bus.citypicker
 
+import androidx.compose.runtime.Immutable
 import com.trackr.core.model.ProvinceCityCatalog
 import com.trackr.core.model.TransitCity
+import kotlin.concurrent.Volatile
 
 /**
  * 城市选择器右侧列表的一行：省 → 地级市 → 县级市/县 三级。
@@ -22,8 +24,8 @@ sealed interface CityPickerRow {
         override val key: String get() = "county_${city.uniqueKey}"
     }
 
-    /** 上级地级市本身不在城市列表里时的分组标题（不可点） */
-    data class PrefectureHeader(val name: String, val province: String) : CityPickerRow {
+    /** 上级地级市本身不在城市列表里时的分组标题（不可选，展开县级市用）；[countyCount] 为其下县级市数量 */
+    data class PrefectureHeader(val name: String, val province: String, val countyCount: Int = 0) : CityPickerRow {
         override val key: String get() = "header_$name"
     }
 }
@@ -72,7 +74,7 @@ fun buildCityPickerRows(cities: List<TransitCity>): List<CityPickerRow> {
         if (prefKey in handledPrefKeys) continue
         val displayPref = prefDisplayNameByKey[prefKey] ?: prefKey
         val province = counties.firstOrNull()?.province.orEmpty()
-        rows.add(CityPickerRow.PrefectureHeader(displayPref, province))
+        rows.add(CityPickerRow.PrefectureHeader(displayPref, province, counties.size))
         counties.forEach { rows.add(CityPickerRow.County(it)) }
     }
 
@@ -99,4 +101,150 @@ fun buildQuickCities(cities: List<TransitCity>, hotCities: List<TransitCity>? = 
     val shenzhenIndex = rest.indexOfFirst { ProvinceCityCatalog.cleanCityName(it.cityName) == "深圳" }
     val insertAt = if (shenzhenIndex >= 0) shenzhenIndex + 1 else rest.size
     return rest.toMutableList().apply { add(insertAt, xiamen) }
+}
+
+/** 省列表里的一张卡片：地级市（或其缺失时的地级市标题）与其下县级市合并成一张卡，中间用分割线隔开 */
+@Immutable
+internal data class ProvinceCitySection(
+    val key: String,
+    val city: TransitCity? = null,
+    val headerName: String? = null,
+    val headerProvince: String = "",
+    val counties: List<TransitCity> = emptyList(),
+)
+
+/** 把摊平的 City / County 行收敛成「一张卡 = 地级市 + 其下县级市」的分组 */
+internal fun buildProvinceSections(rows: List<CityPickerRow>): List<ProvinceCitySection> {
+    val sections = ArrayList<ProvinceCitySection>(rows.size)
+    var i = 0
+    while (i < rows.size) {
+        when (val row = rows[i]) {
+            is CityPickerRow.City -> {
+                val counties = ArrayList<TransitCity>()
+                if (row.countyCount > 0) {
+                    var j = i + 1
+                    while (j < rows.size && rows[j] is CityPickerRow.County && counties.size < row.countyCount) {
+                        counties.add((rows[j] as CityPickerRow.County).city)
+                        j++
+                    }
+                }
+                sections.add(
+                    ProvinceCitySection(
+                        key = "section_${row.key}",
+                        city = row.city,
+                        counties = counties,
+                    )
+                )
+                i += 1 + counties.size
+            }
+
+            is CityPickerRow.PrefectureHeader -> {
+                val counties = ArrayList<TransitCity>()
+                var j = i + 1
+                while (j < rows.size && rows[j] is CityPickerRow.County) {
+                    counties.add((rows[j] as CityPickerRow.County).city)
+                    j++
+                }
+                sections.add(
+                    ProvinceCitySection(
+                        key = "section_${row.key}",
+                        headerName = row.name,
+                        headerProvince = row.province,
+                        counties = counties,
+                    )
+                )
+                i += 1 + counties.size
+            }
+
+            is CityPickerRow.County -> {
+                // 兜底：孤立的县级市也渲染成卡片，不丢条目
+                sections.add(
+                    ProvinceCitySection(
+                        key = "section_${row.key}",
+                        counties = listOf(row.city),
+                    )
+                )
+                i++
+            }
+        }
+    }
+    return sections
+}
+
+@Immutable
+internal data class IndexedCity(
+    val city: TransitCity,
+    val nameLower: String,
+    val pinyinLower: String,
+    val prefectureLower: String,
+    val province: String,
+    val provinceLower: String,
+)
+
+/**
+ * 城市选择器完整不可变索引：一次性在后台线程预构建去重表、搜索小写索引、按省分组、各省卡片分组与默认热城列表，
+ * 打开城市选择器首帧直接 O(1) 命中，主线程零遍历、零分组计算。
+ */
+@Immutable
+internal class CityPickerIndex(
+    val effectiveCities: List<TransitCity>,
+    val searchEntries: List<IndexedCity>,
+    val provinceMap: Map<String, List<TransitCity>>,
+    val availableProvinces: List<String>,
+    val sectionsByProvince: Map<String, List<ProvinceCitySection>>,
+    val defaultQuickCities: List<TransitCity>,
+) {
+    fun sectionsFor(province: String): List<ProvinceCitySection> = sectionsByProvince[province].orEmpty()
+}
+
+internal fun buildCityPickerIndex(cities: List<TransitCity>): CityPickerIndex {
+    val effectiveCities = cities.distinctBy { it.uniqueKey }
+    val searchEntries = ArrayList<IndexedCity>(effectiveCities.size)
+    val map = linkedMapOf<String, MutableList<TransitCity>>()
+    for (p in ProvinceCityCatalog.PROVINCE_ORDER) {
+        map[p] = mutableListOf()
+    }
+    for (city in effectiveCities) {
+        val prov = city.province.ifBlank {
+            ProvinceCityCatalog.inferProvince(city.cityName, city.mygolbsCityCode ?: city.lenzAreaCode)
+        }
+        map.getOrPut(prov) { mutableListOf() }.add(city)
+        searchEntries.add(
+            IndexedCity(
+                city = city,
+                nameLower = city.cityName.lowercase(),
+                pinyinLower = city.pinyin.lowercase(),
+                prefectureLower = city.effectivePrefecture.orEmpty().lowercase(),
+                province = prov,
+                provinceLower = prov.lowercase(),
+            )
+        )
+    }
+    val nonEmptyMap = map.filterValues { it.isNotEmpty() }
+    val sectionsByProvince = HashMap<String, List<ProvinceCitySection>>(nonEmptyMap.size * 2)
+    for ((prov, list) in nonEmptyMap) {
+        sectionsByProvince[prov] = buildProvinceSections(buildCityPickerRows(list))
+    }
+    return CityPickerIndex(
+        effectiveCities = effectiveCities,
+        searchEntries = searchEntries,
+        provinceMap = nonEmptyMap,
+        availableProvinces = nonEmptyMap.keys.toList(),
+        sectionsByProvince = sectionsByProvince,
+        defaultQuickCities = buildQuickCities(effectiveCities, null),
+    )
+}
+
+/** 进程级引用缓存：关窗后不销毁索引，配合 ViewModel 启动后台预热让开窗首帧耗时归零。 */
+internal object CityPickerIndexCache {
+    @Volatile
+    private var cached: Pair<List<TransitCity>, CityPickerIndex>? = null
+
+    fun getOrBuild(cities: List<TransitCity>): CityPickerIndex {
+        val hit = cached
+        if (hit != null && hit.first === cities) return hit.second
+        val built = buildCityPickerIndex(cities)
+        cached = cities to built
+        return built
+    }
 }

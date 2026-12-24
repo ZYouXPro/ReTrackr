@@ -1,5 +1,6 @@
 package com.trackr.feature.bus.elder
 
+import com.trackr.core.designsystem.coui.tapThroughWhileScrolling
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,14 +24,14 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
+import com.trackr.core.designsystem.coui.CircularProgressIndicator
+import com.trackr.core.designsystem.coui.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.coui.Scaffold
+import com.trackr.core.designsystem.coui.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.trackr.core.designsystem.coui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -224,7 +225,11 @@ fun ElderBusHomeScreen(
     if (state.isTransitCodeSheetOpen) {
         TransitCodeChooserSheet(
             onDismiss = { onEvent(BusHomeEvent.TransitCodeSheetDismissed) },
-            onSelect = { provider, save -> onEvent(BusHomeEvent.TransitCodeChosen(provider, save)) }
+            onSelect = { provider, save -> onEvent(BusHomeEvent.TransitCodeChosen(provider, save)) },
+            showTransitCodeButton = state.showTransitCodeButton,
+            onShowTransitCodeButtonChange = { onEvent(BusHomeEvent.SetShowTransitCodeButton(it)) },
+            preferredTransitCodeProvider = state.preferredTransitCodeProvider,
+            onPreferredTransitCodeProviderChange = { onEvent(BusHomeEvent.SetPreferredTransitCodeProvider(it)) },
         )
     }
 }
@@ -593,6 +598,7 @@ private fun ElderNearbyStopCard(stop: NearbyStopUi, onOpenStop: () -> Unit, onOp
                     .fillMaxWidth()
                     .heightIn(min = ElderButtonHeight)
                     .clickable(onClick = onOpenStop)
+                    .tapThroughWhileScrolling(onClick = onOpenStop)
                     .padding(horizontal = dimens.cardPadding, vertical = dimens.spaceS),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -627,6 +633,7 @@ private fun ElderNearbyLineRow(line: NearbyLineUi, onClick: () -> Unit) {
             .fillMaxWidth()
             .heightIn(min = ElderButtonHeight)
             .clickable(onClick = onClick)
+            .tapThroughWhileScrolling(onClick = onClick)
             .padding(horizontal = dimens.cardPadding, vertical = dimens.spaceS)
             .testTag(ElderBusHomeTags.nearbyLine(line.key)),
         verticalAlignment = Alignment.CenterVertically

@@ -30,6 +30,7 @@ class RoomDataStoreTransitStore(
             selectedCityJson = prefs[SettingsKeys.SELECTED_CITY_JSON],
             engineMode = prefs[SettingsKeys.ENGINE_MODE],
             transitCodeProvider = prefs[SettingsKeys.PREFERRED_TRANSIT_CODE_PROVIDER],
+            showBottomSearchButton = prefs[SettingsKeys.SHOW_BOTTOM_SEARCH_BUTTON],
             showTransitCodeButton = prefs[SettingsKeys.SHOW_TRANSIT_CODE_BUTTON],
             autoStopAfterBoarding = prefs[SettingsKeys.AUTO_STOP_AFTER_BOARDING],
             voiceAlerts = prefs[SettingsKeys.VOICE_ALERTS],
@@ -44,6 +45,7 @@ class RoomDataStoreTransitStore(
             alertThresholdStops = prefs[SettingsKeys.ALERT_THRESHOLD_STOPS],
             uiMode = prefs[SettingsKeys.UI_MODE],
             railMode = prefs[SettingsKeys.RAIL_MODE],
+            nativePredictiveBack = prefs[SettingsKeys.NATIVE_PREDICTIVE_BACK],
             themeMode = prefs[SettingsKeys.THEME_MODE],
             themeColorsJson = prefs[SettingsKeys.THEME_COLORS],
             fontScalePromptDismissed = prefs[SettingsKeys.FONT_SCALE_PROMPT_DISMISSED],
@@ -65,6 +67,10 @@ class RoomDataStoreTransitStore(
 
     override suspend fun saveNearbyStopsCount(count: Int) {
         settings.edit { it[SettingsKeys.NEARBY_STOPS_COUNT] = count }
+    }
+
+    override suspend fun saveShowBottomSearchButton(enabled: Boolean) {
+        settings.edit { it[SettingsKeys.SHOW_BOTTOM_SEARCH_BUTTON] = enabled }
     }
 
     override suspend fun saveShowTransitCodeButton(enabled: Boolean) {
@@ -117,6 +123,10 @@ class RoomDataStoreTransitStore(
 
     override suspend fun saveRailMode(name: String) {
         settings.edit { it[SettingsKeys.RAIL_MODE] = name }
+    }
+
+    override suspend fun saveNativePredictiveBack(enabled: Boolean) {
+        settings.edit { it[SettingsKeys.NATIVE_PREDICTIVE_BACK] = enabled }
     }
 
     override suspend fun saveThemeColors(json: String) {

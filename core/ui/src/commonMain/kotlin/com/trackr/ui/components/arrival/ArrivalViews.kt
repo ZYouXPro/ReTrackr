@@ -1,10 +1,12 @@
 package com.trackr.ui.components.arrival
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.coui.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -14,7 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.trackr.core.designsystem.theme.TrackrShape
+import com.itos.coui.theme.CouiTheme
 import com.trackr.core.designsystem.theme.TrackrTheme
 import com.trackr.core.designsystem.theme.numeral
 import com.trackr.core.domain.arrival.ArrivalDisplay
@@ -77,24 +79,50 @@ fun ArrivalTrailing(arrival: ArrivalUi, modifier: Modifier = Modifier) {
 }
 
 /**
- * 线路号徽标：Expressive 的胶囊形（全圆角）+ 品牌浅蓝底 + 粗体线路名。
+ * 线路号 / 站点名徽标（全 App 统一）：与 COUI 弹出式菜单「选中的选项」同款——
+ * `CouiShape(28.dp)` 连续圆角、强调色 12% 透明度底 + 强调色文字（无描边、不依赖 Material 取色开关），
+ * 在白色卡片上也能一眼认出名字。
  * 名字为空时不画空壳，免得只剩一个空白圆角块（issue #20）。
  */
 @Composable
-fun LineBadge(name: String, modifier: Modifier = Modifier) {
+fun LineBadge(
+    name: String,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
     if (name.isBlank()) return
-    Surface(
-        shape = TrackrShape.pill,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        modifier = modifier
-    ) {
+    val selectedColor = CouiTheme.colorScheme.accentOnSurface
+    val containerColor = selectedColor.copy(alpha = 0.12f)
+    if (onClick != null) {
+        Surface(
+            onClick = onClick,
+            shape = CircleShape,
+            color = containerColor,
+            contentColor = selectedColor,
+            modifier = modifier,
+        ) {
+            Text(
+                text = name,
+                style = MaterialTheme.typography.labelLarge,
+                color = selectedColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .widthIn(min = 44.dp)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                textAlign = TextAlign.Center,
+            )
+        }
+    } else {
+        // 无点击态时直接用单层硬件胶囊 Text，省去 Surface + CompositionLocalProvider 嵌套及 Outline.Generic 折线裁剪
         Text(
             text = name,
             style = MaterialTheme.typography.labelLarge,
+            color = selectedColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
+            modifier = modifier
+                .background(containerColor, CircleShape)
                 .widthIn(min = 44.dp)
                 .padding(horizontal = 10.dp, vertical = 4.dp),
             textAlign = TextAlign.Center,

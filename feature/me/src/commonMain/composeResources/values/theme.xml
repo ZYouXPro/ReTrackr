@@ -1,8 +1,10 @@
 <resources>
     <string name="theme_title">主题与颜色</string>
-    <string name="theme_mode">明暗模式</string>
+    <string name="theme_mode">主题模式</string>
     <string name="theme_preview">效果预览</string>
-    <string name="theme_colors">主题颜色</string>
+    <string name="theme_use_material">使用 Material 主题配色</string>
+    <string name="theme_use_material_desc">关闭时使用 COUI 默认配色；开启后可自定义取色</string>
+    <string name="theme_coui_default">COUI 默认配色</string>
     <string name="theme_system">系统颜色</string>
     <string name="theme_preset">预设颜色</string>
     <string name="theme_custom">自定义</string>
@@ -13,7 +15,6 @@
     <string name="theme_style">配色风格</string>
     <string name="theme_style_managed">风格跟随系统</string>
     <string name="theme_style_managed_desc">选择上方的具体颜色，即可自选配色风格</string>
-    <string name="theme_saved">即时生效 · 自动保存</string>
     <string name="theme_elder">长辈版使用高对比配色；颜色偏好已保留，退出长辈版后恢复。</string>
     <string name="theme_hex">HEX 色值</string>
     <string name="theme_hex_error">请输入六位 HEX 色值，例如 #1F5FD6</string>
@@ -44,7 +45,6 @@
     <string name="theme_monochrome_desc">黑白风格不受种子色影响；到站状态色仍保留</string>
     <string name="theme_rainbow_desc">彩色强调色，搭配中性背景</string>
     <string name="theme_fruit_desc">多组色相，形成更丰富的颜色搭配</string>
-    <string name="theme_preview_stop">科技园①</string>
     <string name="theme_preview_towards">往 深圳湾口岸</string>
     <string name="theme_preview_arriving">快到了</string>
     <string name="theme_preview_distance">还有 1 站 · 约 2 分钟</string>
@@ -52,7 +52,4 @@
     <string name="theme_preview_last">末班已过</string>
     <string name="theme_preview_favorites">我的收藏</string>
     <string name="theme_preview_track">开始追踪</string>
-    <string name="theme_preview_bus">公交</string>
-    <string name="theme_preview_route">路线</string>
-    <string name="theme_preview_me">设置</string>
 </resources>

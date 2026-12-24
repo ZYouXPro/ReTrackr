@@ -4,7 +4,6 @@
     <string name="action_retry">重试</string>
     <string name="action_close">关闭</string>
     <string name="action_back">返回</string>
-    <string name="state_loading">加载中…</string>
     <string name="data_source_chelaile">来乐数据</string>
     <string name="data_source_mygolbs">恭交数据</string>
     <string name="data_source_lenz">初心数据</string>

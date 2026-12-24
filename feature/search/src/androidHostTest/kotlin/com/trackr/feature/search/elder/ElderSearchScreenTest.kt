@@ -310,6 +310,7 @@ class ElderSearchScreenTest {
         composeTestRule.onNodeWithText("按这里说话").assertDoesNotExist()
     }
 
+    @Suppress("DEPRECATION")
     private fun installRecognizer() {
         val context = RuntimeEnvironment.getApplication()
         val info = ResolveInfo().apply {

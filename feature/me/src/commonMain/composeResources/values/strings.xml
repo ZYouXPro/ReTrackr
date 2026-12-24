@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- feature/me 的页面文案（第 28 步从代码里搬出来）。 -->
 <resources>
-    <string name="me_theme_mode">深浅色模式</string>
     <string name="me_theme_system">跟随系统</string>
     <string name="me_theme_light">浅色</string>
     <string name="me_theme_dark">深色</string>
@@ -50,11 +49,15 @@
     <string name="me_elder_mode_desc">字更大，按钮更大</string>
     <string name="me_rail_mode">走向条样式</string>
     <string name="me_rail_mode_desc">线路详情页的站点怎么排</string>
+    <string name="me_native_predictive_back">预测性返回动画</string>
+    <string name="me_native_predictive_back_desc">二级页面使用系统原生手势返回转场动画</string>
     <string name="me_group_travel">出行</string>
     <string name="me_auto_refresh_location">自动刷新定位</string>
     <string name="me_auto_refresh_location_desc">定时刷新附近站点和收藏的实时到站；关掉后只在下拉刷新时更新</string>
     <string name="me_location_accuracy">位置精度</string>
     <string name="me_location_accuracy_desc">查询附近站点时发给数据源的坐标精度</string>
+    <string name="me_bottom_search_button">显示悬浮底栏搜索按钮</string>
+    <string name="me_bottom_search_button_desc">关掉后首页悬浮底栏左侧不再显示搜索按钮</string>
     <string name="me_transit_code_button">显示乘车码按钮</string>
     <string name="me_transit_code_button_desc">关掉后首页、线路页、站点页都不再显示</string>
     <string name="me_arrival_alert">到站前提醒</string>
@@ -68,9 +71,6 @@
     <string name="me_export_boarding_trace_desc">自动结束没生效时发给开发者排查；记录只存在本机，含追踪时的位置</string>
     <string name="me_voice_alerts">语音播报提醒</string>
     <string name="me_voice_alerts_desc">快到站、到站、换乘时除了通知和振动，再念一遍给你听</string>
-    <string name="me_reminders">定时提醒</string>
-    <string name="me_reminders_none">没有</string>
-    <string name="me_reminders_count">%1$s 个</string>
     <string name="me_group_notify">通知</string>
     <string name="me_live_notify">实时通知</string>
     <string name="me_live_notify_desc">追踪时显示车辆位置与到站进度</string>
@@ -91,8 +91,6 @@
     <string name="me_version">版本 %1$s</string>
     <string name="me_data_source">默认数据源</string>
     <string name="me_data_source_desc">当目标城市不支持时将会自动使用其他源</string>
-    <string name="me_reminders_empty">还没有定时提醒</string>
-    <string name="me_reminders_empty_hint">在线路页或路线详情页点时钟图标新建</string>
     <string name="me_reminder_edit_title">编辑提醒</string>
     <string name="me_reminder_delete">删除提醒</string>
     <string name="me_reminder_repeat">重复</string>
@@ -118,7 +116,7 @@
     <string name="me_reminder_gone_hint">可能已经在别处删掉了，回「设置」看看现在的提醒。</string>
     <string name="me_reminder_time_hint">%1$s · 点一下改时间</string>
     <string name="me_reminder_change_time">改时间</string>
-    <string name="me_reminder_no_alarm_permission">没开「闹钟和提醒」权限，到点只发通知，不会自动开始追踪。</string>
+    <string name="me_reminder_no_alarm_permission">没开「闹钟和提醒」权限，系统可能延后提醒；开启后到点准时通知并自动开始追踪。</string>
     <string name="me_reminder_go_settings">去设置</string>
     <string name="me_reminder_set_time">设定时间</string>
 
@@ -130,8 +128,6 @@
     <string name="me_live_guide_fallback">未开启也能正常追踪，只是进度只在通知栏里。</string>
     <string name="me_live_guide_go">前往开启</string>
     <string name="me_live_guide_later">暂不开启</string>
-    <string name="me_reminder_board_tag">第 %1$s 站上车</string>
-    <string name="me_reminder_watch_tag">候车</string>
     <string name="reminders_title">定时</string>
     <string name="reminders_active_count">%1$d 个启用</string>
     <string name="reminders_none_active">暂未开启</string>
@@ -154,5 +150,7 @@
     <string name="reminders_picker_title">从收藏新建定时</string>
     <string name="reminders_picker_empty">还没有收藏的线路或路线，可在线路页或路线详情页点时钟图标新建。</string>
     <string name="reminders_exact_alarm_title">需要「闹钟和提醒」权限</string>
-    <string name="reminders_exact_alarm_body">未开启时，到点只发通知，无法自动开始追踪。</string>
+    <string name="reminders_exact_alarm_body">未开启时，系统会延后提醒时间，到点也可能只发通知、无法自动开始追踪。</string>
+    <string name="reminders_notify_permission_title">通知权限未开启</string>
+    <string name="reminders_notify_permission_body">系统里没给乐追通知权限，到点提醒不会出现，也无法保存新的提醒。</string>
 </resources>

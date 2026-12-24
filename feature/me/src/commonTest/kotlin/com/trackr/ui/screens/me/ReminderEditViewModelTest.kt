@@ -118,17 +118,21 @@ class ReminderEditViewModelTest {
     }
 
     @Test
-    fun exactAlarmHint_onlyWhenAutoStartAndNoExactPermission() {
+    fun exactAlarmHint_shownWheneverExactPermissionMissing() {
         alarms.exactAllowed = false
         val viewModel = createViewModel()
 
-        // 自动追踪没开：不提示
-        assertFalse(viewModel.uiState.value.showExactAlarmHint)
+        // 没给「闹钟和提醒」权限时，仅通知的提醒也可能被系统延后，同样要提示
+        assertTrue(viewModel.uiState.value.showExactAlarmHint)
 
         viewModel.onEvent(ReminderEditEvent.SetAutoStart(true))
         assertTrue(viewModel.uiState.value.showExactAlarmHint)
 
         viewModel.onEvent(ReminderEditEvent.SetAutoStart(false))
+        assertTrue(viewModel.uiState.value.showExactAlarmHint)
+
+        alarms.exactAllowed = true
+        viewModel.onScreenResumed()
         assertFalse(viewModel.uiState.value.showExactAlarmHint)
     }
 

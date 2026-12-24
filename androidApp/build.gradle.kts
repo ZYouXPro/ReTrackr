@@ -3,7 +3,7 @@ import java.io.RandomAccessFile
 import java.util.Properties
 
 // 约定插件 trackr.android.application（build-logic/convention）统一配置：
-// compileSdk 37 / minSdk 26 / targetSdk 36、JDK 21 工具链、Java 17 字节码、单元测试（含 Android 资源、2 GB 堆），
+// compileSdk 37 / minSdk 31 / targetSdk 36、JDK 21 工具链、Java 17 字节码、单元测试（含 Android 资源、2 GB 堆），
 // 以及 Compose 编译器的稳定性配置与 reports（./gradlew :androidApp:compileReleaseKotlin -PcomposeReports --rerun）。
 plugins {
     alias(libs.plugins.trackr.android.application)
@@ -34,8 +34,8 @@ val amapAndroidKeyRelease = localOrEnv("AMAP_ANDROID_KEY_RELEASE").ifBlank { ama
 val amapWebServiceKey = localOrEnv("AMAP_WEB_KEY")
 
 // 版本号唯一来源：defaultConfig 与 APK 产物命名都读这里，改一处即可
-val appVersionCode = 99
-val appVersionName = "0.9.9"
+val appVersionCode = 200
+val appVersionName = "2.0.0"
 
 android {
     namespace = "com.trackr"
@@ -112,13 +112,13 @@ android {
         }
     }
 
-    // 两个 ABI 各出一个包，不把 56 MB 原生库塞进同一个 APK：arm64 约 51 MB、armv7 约 40 MB。
-    // 产物在 build/outputs/apk/release/androidApp-<abi>-release.apk。
+    // 仅构建 arm64-v8a，避免同时打 32 位包拉长构建时间。
+    // 产物在 build/outputs/apk/release/ReTrackr-<versionName>-zyoux-arm64-v8a-release.apk。
     splits {
         abi {
             isEnable = true
             reset()
-            include("arm64-v8a", "armeabi-v7a")
+            include("arm64-v8a")
             isUniversalApk = false
         }
     }
@@ -142,7 +142,7 @@ android {
 
 /*
  * 产物命名：ReTrackr-<versionName>-zyoux-<abi>-<buildType>.apk
- *   例：ReTrackr-0.9.9-zyoux-arm64-v8a-release.apk
+ *   例：ReTrackr-2.0.0-zyoux-arm64-v8a-release.apk
  * ABI 分包时每个包按自己的 ABI 命名；没开分包时用 universal 占位。
  * 名字必须在这里就是对的：发布用的是这个文件名，别再靠事后改名纠正。
  */

@@ -1,8 +1,13 @@
 package com.trackr.ui.screens.linedetail.components
 
+import com.trackr.core.designsystem.coui.tapThroughWhileScrolling
+import com.itos.coui.shape.CouiCapsuleShape
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.theme.CouiTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,18 +22,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import com.trackr.core.designsystem.component.couiPressScale
+import com.trackr.core.designsystem.coui.Button
+import com.trackr.core.designsystem.coui.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.coui.OutlinedButton
+import com.trackr.core.designsystem.coui.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -121,14 +126,27 @@ fun BusFollowContent(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(32.dp)) {
-                Icon(
-                    imageVector = vectorResource(Res.drawable.ic_back),
-                    contentDescription = stringResource(Res.string.action_back),
-                    modifier = Modifier.size(18.dp)
-                )
+            val backSource = remember { MutableInteractionSource() }
+            Surface(
+                onClick = onBack,
+                shape = CouiCapsuleShape,
+                color = CouiTheme.colorScheme.container,
+                contentColor = CouiTheme.colorScheme.onSurface,
+                interactionSource = backSource,
+                modifier = Modifier
+                    .size(32.dp)
+                    .couiPressScale(backSource, pressedScale = 0.88f),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = vectorResource(Res.drawable.ic_back),
+                        contentDescription = stringResource(Res.string.action_back),
+                        tint = CouiTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.width(8.dp))
             Column(modifier = Modifier.weight(1f)) {
                 val followedPlate = followedBus?.let { sanitizePlateOrFleetNo(it.plateOrFleetNo) }?.ifBlank { null }
                 Text(
@@ -144,6 +162,15 @@ fun BusFollowContent(
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (followedBus != null &&
+                    (followedBus.crowdLevel != com.trackr.core.model.BusCrowdLevel.UNKNOWN || followedBus.vehicleTags.isNotEmpty())
+                ) {
+                    com.trackr.ui.components.common.BusFeatureBadges(
+                        crowdLevel = followedBus.crowdLevel,
+                        vehicleTags = followedBus.vehicleTags,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
             }
         }
 
@@ -165,10 +192,11 @@ fun BusFollowContent(
         } else {
             val stopsLeftToTerminus = (lineDetail.stops.size - followedBus.order).coerceAtLeast(0)
 
-            // 统计概要卡
+            // 统计概要卡（COUI 无描边柔底子块，与外层卡片拉开层次）
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surface,
+                shape = CouiShape(18.dp, 3f),
+                color = CouiTheme.colorScheme.container,
+                contentColor = CouiTheme.colorScheme.onSurface,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -402,7 +430,7 @@ private fun FollowTrackButton(
         when (action) {
             is FollowTrackAction.Available -> Button(
                 onClick = onClick,
-                shape = MaterialTheme.shapes.medium,
+                shape = CouiCapsuleShape,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
                 Text(
@@ -415,7 +443,7 @@ private fun FollowTrackButton(
 
             is FollowTrackAction.Tracking -> OutlinedButton(
                 onClick = onClick,
-                shape = MaterialTheme.shapes.medium,
+                shape = CouiCapsuleShape,
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
@@ -431,23 +459,25 @@ private fun FollowTrackButton(
         if (hasFollowUpRoutes && action !is FollowTrackAction.Passed) {
             Spacer(modifier = Modifier.height(8.dp))
             Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.surface,
+                shape = CouiShape(16.dp, 3f),
+                color = CouiTheme.colorScheme.container,
+                contentColor = CouiTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onOpenFollowUpPicker)
+                    .tapThroughWhileScrolling(onClick = onOpenFollowUpPicker)
                     .testTag("row_follow_up_route")
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = stringResource(LineRes.string.line_follow_next_label),
                         fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = CouiTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
@@ -455,9 +485,9 @@ private fun FollowTrackButton(
                         fontSize = 13.sp,
                         fontWeight = if (followUpRouteName != null) FontWeight.SemiBold else FontWeight.Normal,
                         color = if (followUpRouteName != null) {
-                            MaterialTheme.colorScheme.primary
+                            CouiTheme.colorScheme.controlAccent
                         } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
+                            CouiTheme.colorScheme.onSurfaceVariant
                         },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -466,7 +496,7 @@ private fun FollowTrackButton(
                     Icon(
                         imageVector = vectorResource(Res.drawable.ic_chevron_right),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = CouiTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(16.dp)
                     )
                 }

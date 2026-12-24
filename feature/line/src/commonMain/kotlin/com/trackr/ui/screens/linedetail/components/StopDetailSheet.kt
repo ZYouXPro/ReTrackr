@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import com.trackr.core.designsystem.coui.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.trackr.core.designsystem.component.TrackrBottomSheet
+import com.trackr.core.designsystem.coui.rememberSheetDismissThen
 import com.trackr.core.designsystem.theme.TrackrTheme
 import com.trackr.core.model.BusStop
 import com.trackr.core.model.MetroTransfer
@@ -53,7 +54,12 @@ fun StopDetailSheet(
     onDismiss: () -> Unit
 ) {
     val dimens = TrackrTheme.dimens
-    TrackrBottomSheet(onDismissRequest = onDismiss) {
+    TrackrBottomSheet(
+        onDismissRequest = onDismiss,
+        title = stop.name,
+    ) {
+        // 必须在面板内容里取，才能拿到面板提供的退场动画入口
+        val dismissThen = rememberSheetDismissThen()
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -61,12 +67,6 @@ fun StopDetailSheet(
                 .padding(horizontal = dimens.spaceXl)
                 .padding(bottom = dimens.spaceXl)
         ) {
-            Text(
-                text = stop.name,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
             if (stop.metroTransfers.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(dimens.spaceS))
                 Text(
@@ -84,14 +84,14 @@ fun StopDetailSheet(
                 icon = TrackrIcons.Swap,
                 title = stringResource(LineRes.string.line_stop_sheet_same_stop_lines),
                 subtitle = stringResource(LineRes.string.line_stop_sheet_same_stop_lines_desc),
-                onClick = onOpenSameStopLines
+                onClick = { dismissThen { onOpenSameStopLines() } }
             )
             Spacer(modifier = Modifier.height(dimens.spaceM))
             StopSheetAction(
                 icon = TrackrIcons.Navigation,
                 title = stringResource(LineRes.string.line_stop_sheet_map),
                 subtitle = stringResource(LineRes.string.line_stop_sheet_map_desc),
-                onClick = onNavigateToMap
+                onClick = { dismissThen { onNavigateToMap() } }
             )
         }
     }

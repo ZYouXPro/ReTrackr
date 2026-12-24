@@ -10,7 +10,8 @@ import com.trackr.core.model.TransitGroup
 import com.trackr.core.model.TransitLeg
 import com.trackr.core.model.WatchLine
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,10 +22,10 @@ import kotlin.test.assertTrue
 
 class ScheduledReminderEndTimeTest {
 
-    private val tz = TimeZone.of("Asia/Shanghai")
+    private val tz = TimeZoneContext.System.get("Asia/Shanghai")
 
     private fun millis(year: Int, month: Int, day: Int, hour: Int, minute: Int, second: Int = 0): Long =
-        LocalDateTime(year, month, day, hour, minute, second).toInstant(tz).toEpochMilliseconds()
+        LocalDateTime(year, month, day, hour, minute, second).toInstant(tz, TransitionHandler.USE_OFFSET_BEFORE).toEpochMilliseconds()
 
     @Test
     fun sameDayWindow_beforeEnd_returnsTodayEndMillis() {

@@ -13,7 +13,10 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":core:model"))
+            // 弹层型目的地用 design system 的 COUI 底部面板兼容层
+            implementation(project(":core:designsystem"))
             implementation(libs.compose.mp.runtime)
+            implementation(libs.coui.material3)
             implementation(libs.compose.mp.runtime.saveable)
             implementation(libs.compose.mp.animation)
             // 第 18 步：BottomSheetSceneStrategy 用 ModalBottomSheet

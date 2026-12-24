@@ -10,6 +10,7 @@ import android.os.Build
 import android.provider.Settings
 import android.util.Log
 import androidx.core.app.AlarmManagerCompat
+import androidx.core.app.NotificationManagerCompat
 import com.trackr.core.data.local.ReminderScheduleStateStore
 import com.trackr.core.data.local.SerialWriter
 import com.trackr.core.domain.platform.ReminderAlarms
@@ -34,6 +35,14 @@ class ReminderAlarmScheduler(
     private val appContext: Context = context.applicationContext ?: context
 
     override fun canScheduleExact(): Boolean = canScheduleExact(appContext)
+
+    /**
+     * 保存 / 开启提醒前确认系统通知总开关是开着的。
+     * 以前用接口默认实现恒返回 true：通知权限被拒时提醒照样保存，到点 `notify` 被系统丢掉，
+     * 用户只看到「已设好提醒」却永远收不到通知。返回 false 时仓库会明确提示去开启通知。
+     */
+    override suspend fun requestPermission(): Boolean =
+        runCatching { NotificationManagerCompat.from(appContext).areNotificationsEnabled() }.getOrDefault(true)
 
     override fun openExactAlarmSettings(): Boolean = openExactAlarmSettings(appContext)
 
@@ -209,30 +218,22 @@ class ReminderAlarmScheduler(
             val pendingIntent = createPendingIntent(context, reminder.id)
 
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    if (alarmManager.canScheduleExactAlarms()) {
-                        AlarmManagerCompat.setExactAndAllowWhileIdle(
-                            alarmManager,
-                            AlarmManager.RTC_WAKEUP,
-                            nextTriggerMillis,
-                            pendingIntent
-                        )
-                    } else {
-                        alarmManager.setAndAllowWhileIdle(
-                            AlarmManager.RTC_WAKEUP,
-                            nextTriggerMillis,
-                            pendingIntent
-                        )
-                    }
-                } else {
+                val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
+                if (exact) {
                     AlarmManagerCompat.setExactAndAllowWhileIdle(
                         alarmManager,
                         AlarmManager.RTC_WAKEUP,
                         nextTriggerMillis,
                         pendingIntent
                     )
+                } else {
+                    alarmManager.setAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        nextTriggerMillis,
+                        pendingIntent
+                    )
                 }
-                Log.d(TAG, "Scheduled reminder ${reminder.id} at $nextTriggerMillis")
+                Log.i(TAG, "Scheduled reminder ${reminder.id} at $nextTriggerMillis (exact=$exact)")
             } catch (e: SecurityException) {
                 Log.w(TAG, "Cannot schedule exact alarm, falling back to standard alarm", e)
                 alarmManager.setAndAllowWhileIdle(
