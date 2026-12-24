@@ -9,6 +9,7 @@ import com.trackr.core.data.repository.AmapRouteGateway
 import com.trackr.core.domain.platform.AmapSdkKeyApplier
 import com.trackr.core.domain.platform.MapSdkInitializer
 import com.trackr.core.navigation.TrackrNavigator
+import com.trackr.core.navigation.TrackrTransitions
 import com.trackr.core.navigation.ScreenKey
 import com.trackr.data.remote.amap.AmapSdkTransitService
 import com.trackr.data.remote.amap.AndroidAmapRouteGateway
@@ -27,7 +28,7 @@ import org.koin.core.parameter.parametersOf
 import org.koin.dsl.module
 
 actual fun EntryProviderScope<NavKey>.routeEntries(navigator: TrackrNavigator) {
-    entry<ScreenKey.RoutePlan> {
+    entry<ScreenKey.RoutePlan>(metadata = TrackrTransitions.tabMetadata) {
         // 规划页和路线详情页共用这两个 ViewModel，取 Activity 级（TrackrRoot 里已经先取过一次）
         val appOwner = LocalAppViewModelStoreOwner.current
         val routePlanViewModel: RoutePlanViewModel = koinViewModel(viewModelStoreOwner = appOwner)

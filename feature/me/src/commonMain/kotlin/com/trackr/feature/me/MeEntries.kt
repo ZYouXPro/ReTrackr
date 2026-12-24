@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.trackr.core.navigation.TrackrNavigator
+import com.trackr.core.navigation.TrackrTransitions
 import com.trackr.core.navigation.ScreenKey
 import com.trackr.ui.screens.me.AboutEvent
 import com.trackr.ui.screens.me.AboutScreen
@@ -39,11 +40,11 @@ import org.koin.core.parameter.parametersOf
  * 我的（根页）、定时提醒编辑、高德 Key、关于。
  */
 fun EntryProviderScope<NavKey>.meEntries(navigator: TrackrNavigator) {
-    entry<ScreenKey.Reminders> {
+    entry<ScreenKey.Reminders>(metadata = TrackrTransitions.tabMetadata) {
         RemindersRoute(viewModel = koinViewModel(), navigator = navigator)
     }
 
-    entry<ScreenKey.More> {
+    entry<ScreenKey.More>(metadata = TrackrTransitions.tabMetadata) {
         MeRoute(viewModel = koinViewModel(), navigator = navigator)
     }
 

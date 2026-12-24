@@ -59,14 +59,16 @@ class TabSwitchTransitionTest {
         composeTestRule.setContent { Host { nav = it } }
         composeTestRule.waitForIdle()
 
-        // 首页 → 定时（在右边）→ 设置（再往右）→ 首页（回到最左）
+        // 首页 → 定时（在右边）→ 设置（再往右）→ 定时（往左回）→ 首页（回到最左）
         composeTestRule.runOnUiThread { nav?.selectTab(ScreenKey.Reminders) }
         composeTestRule.waitForIdle()
         composeTestRule.runOnUiThread { nav?.selectTab(ScreenKey.More) }
         composeTestRule.waitForIdle()
+        composeTestRule.runOnUiThread { nav?.selectTab(ScreenKey.Reminders) }
+        composeTestRule.waitForIdle()
         composeTestRule.runOnUiThread { nav?.selectTab(ScreenKey.Home) }
         composeTestRule.waitForIdle()
-        // 再往左翻回去，验证反向是 -1（切过去再切回来看着要对称）
+        // 再往右翻回定时，验证来回切换对称
         composeTestRule.runOnUiThread { nav?.selectTab(ScreenKey.Reminders) }
         composeTestRule.waitForIdle()
 
@@ -74,6 +76,14 @@ class TabSwitchTransitionTest {
         val real = transitions.filter { (from, to, _) -> from != to }
         println("TRANSITIONS: $real")
         assertTrue("页签切换必须被识别出来：$real", real.isNotEmpty())
+        assertTrue(
+            "定时 → 设置 应为 +1：$real",
+            real.any { (from, to, dir) -> from == ScreenKey.Reminders && to == ScreenKey.More && dir == 1 }
+        )
+        assertTrue(
+            "设置 → 定时 应为 -1：$real",
+            real.any { (from, to, dir) -> from == ScreenKey.More && to == ScreenKey.Reminders && dir == -1 }
+        )
 
         real.forEach { (from, to, direction) ->
             assertTrue("$from → $to 应该是页签切换", from in TopLevel.tabs && to in TopLevel.tabs)
@@ -112,5 +122,12 @@ class TabSwitchTransitionTest {
 
         println("CHILD DIRECTIONS: $directions")
         assertTrue("进线路详情不该被当成页签切换：$directions", directions.all { it == 0 })
+    }
+
+    /** 验证 tabMetadata 同时覆盖 push 与 pop 通道，供 PredictiveBackNavDisplay 识别双向页签切换 */
+    @Test
+    fun tabMetadata_containsBothPushAndPopTransitionSpecs() {
+        assertTrue(TrackrTransitions.tabMetadata.containsKey(NavDisplay.TransitionKey.toString()))
+        assertTrue(TrackrTransitions.tabMetadata.containsKey(NavDisplay.PopTransitionKey.toString()))
     }
 }

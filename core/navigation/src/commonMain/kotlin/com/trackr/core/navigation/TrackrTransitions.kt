@@ -12,6 +12,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.ui.unit.IntOffset
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
+import androidx.navigation3.ui.NavDisplay
 
 /**
  * 页面转场。两种滑动，都是整页横滑：
@@ -53,6 +54,22 @@ object TrackrTransitions {
     }
 
     /**
+     * 供顶层页签（`Home / RoutePlan / Reminders / More`）挂在 `NavEntry.metadata` 上，
+     * 让 `PredictiveBackNavDisplay` 在底栏页签互切时按左右顺序整页横滑；
+     * 进出二级子页时返回 `null`，交回 `PredictiveBackNavDisplay` 的默认预测性返回转场。
+     */
+    val tabMetadata: Map<String, Any> =
+        NavDisplay.transitionSpec {
+            val from = topKeyOf(initialState)
+            val to = topKeyOf(targetState)
+            if (isTabSwitchBetween(from, to)) tabSlide(from!!, to!!) else null
+        } + NavDisplay.popTransitionSpec {
+            val from = topKeyOf(initialState)
+            val to = topKeyOf(targetState)
+            if (isTabSwitchBetween(from, to)) tabSlide(from!!, to!!) else null
+        }
+
+    /**
      * 从 [from] 到 [to] 是不是「页签之间切换」。
      *
      * 两边都得是顶层页签才算，且不能是同一个（同 Key 不会触发转场，写全是为了让纯函数好测）。
@@ -87,7 +104,7 @@ object TrackrTransitions {
      * 子页的 Key 都有参数（`LineDetail:...` / `ReminderEdit:...`），名字也不在 tabs 里，
      * 对不上就返回 null，那一路按栈内跳转走滑动，是想要的保守行为。
      */
-    private fun topKeyOf(scene: Scene<NavKey>): ScreenKey? {
+    private fun topKeyOf(scene: Scene<*>): ScreenKey? {
         val contentKey = scene.entries.lastOrNull()?.contentKey as? String ?: return null
         val name = contentKey.substringBefore(':')
         return TopLevel.tabs.firstOrNull { it.toString() == name }

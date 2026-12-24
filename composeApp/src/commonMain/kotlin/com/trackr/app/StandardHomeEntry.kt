@@ -7,6 +7,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.trackr.core.navigation.ScreenKey
 import com.trackr.core.navigation.TrackrNavigator
+import com.trackr.core.navigation.TrackrTransitions
 import com.trackr.feature.bus.home.BusHomeRoute
 import com.trackr.feature.bus.home.BusHomeViewModel
 import com.trackr.feature.bus.home.HomeInlineSearch
@@ -27,7 +28,7 @@ internal fun EntryProviderScope<NavKey>.standardBusHomeEntry(
     isSearching: () -> Boolean,
     onSearchingChange: (Boolean) -> Unit,
 ) {
-    entry<ScreenKey.Home> {
+    entry<ScreenKey.Home>(metadata = TrackrTransitions.tabMetadata) {
         val homeViewModel: BusHomeViewModel = koinViewModel(viewModelStoreOwner = LocalAppViewModelStoreOwner.current)
         val searchViewModel: SearchViewModel = koinViewModel()
         val searching = isSearching()
