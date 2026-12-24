@@ -3,7 +3,6 @@ package com.trackr.util
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.pm.Signature
-import android.os.Build
 import java.security.MessageDigest
 import java.util.Locale
 
@@ -27,20 +26,13 @@ object SignatureUtils {
             val pm = context.packageManager
             val packageName = context.packageName
 
-            val certificate = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                val packageInfo = pm.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
-                val signingInfo = packageInfo.signingInfo ?: return@runCatching ""
-                if (signingInfo.hasMultipleSigners()) {
-                    // 多签名者场景无签名历史，取 APK 内容签名的第一个
-                    signingInfo.apkContentsSigners?.firstOrNull()
-                } else {
-                    selectCurrentFromHistory(signingInfo.signingCertificateHistory)
-                }
+            val packageInfo = pm.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+            val signingInfo = packageInfo.signingInfo ?: return@runCatching ""
+            val certificate = if (signingInfo.hasMultipleSigners()) {
+                // 多签名者场景无签名历史，取 APK 内容签名的第一个
+                signingInfo.apkContentsSigners?.firstOrNull()
             } else {
-                @Suppress("DEPRECATION")
-                val packageInfo = pm.getPackageInfo(packageName, PackageManager.GET_SIGNATURES)
-                @Suppress("DEPRECATION")
-                packageInfo.signatures?.firstOrNull()
+                selectCurrentFromHistory(signingInfo.signingCertificateHistory)
             }
 
             if (certificate == null) return@runCatching ""

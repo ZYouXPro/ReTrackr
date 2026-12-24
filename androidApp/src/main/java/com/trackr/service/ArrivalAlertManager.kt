@@ -22,7 +22,6 @@ import com.trackr.core.model.LegPhase
 import com.trackr.core.model.TrackingSessionState
 import com.trackr.service.vendor.LiveUpdatePromotion
 import com.trackr.service.vendor.XiaomiFocusAdapter
-import com.trackr.core.domain.platform.ignoreFailure
 
 /**
  * 负责管理高优先级到站/进站预警通知渠道及震动声音提醒
@@ -97,7 +96,7 @@ class ArrivalAlertNotifier(
             requestCode = NOTIFICATION_ID_EXPIRED,
             timeoutMillis = TIMEOUT_STATUS_MILLIS
         )
-        ignoreFailure { NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_EXPIRED, notification) }
+        notifySafely(context, NOTIFICATION_ID_EXPIRED, notification)
     }
 
     fun triggerTrackingInterrupted(context: Context, state: TrackingSessionState) {
@@ -110,7 +109,7 @@ class ArrivalAlertNotifier(
             requestCode = NOTIFICATION_ID_INTERRUPTED,
             timeoutMillis = TIMEOUT_STATUS_MILLIS
         )
-        ignoreFailure { NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_INTERRUPTED, notification) }
+        notifySafely(context, NOTIFICATION_ID_INTERRUPTED, notification)
     }
 
     /**
@@ -131,7 +130,17 @@ class ArrivalAlertNotifier(
             requestCode = NOTIFICATION_ID_BOARDED,
             timeoutMillis = TIMEOUT_STATUS_MILLIS
         )
-        ignoreFailure { NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_BOARDED, notification) }
+        notifySafely(context, NOTIFICATION_ID_BOARDED, notification)
+    }
+
+    private fun notifySafely(context: Context, notificationId: Int, notification: Notification) {
+        try {
+            NotificationManagerCompat.from(context).notify(notificationId, notification)
+        } catch (_: SecurityException) {
+            // Android 13+ 用户拒绝 POST_NOTIFICATIONS 权限时静默忽略
+        } catch (_: Exception) {
+            // 通知服务异常时静默忽略
+        }
     }
 
     /** 最长追踪时长写成文案（「3 小时」），常量改了文案自动跟着变 */
@@ -144,23 +153,21 @@ class ArrivalAlertNotifier(
      * 确保高优先级预警渠道创建完毕
      */
     fun ensureNotificationChannel(context: Context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-                ?: return
-            val existing = notificationManager.getNotificationChannel(CHANNEL_ID_ALERT)
-            if (existing == null) {
-                val channel = NotificationChannel(
-                    CHANNEL_ID_ALERT,
-                    CHANNEL_NAME_ALERT,
-                    NotificationManager.IMPORTANCE_HIGH
-                ).apply {
-                    description = "当追踪的公交车即将到站或已经进站时发送高优先级浮动与震动强提醒"
-                    enableVibration(true)
-                    vibrationPattern = APPROACHING_VIBRATION_PATTERN
-                    setShowBadge(true)
-                }
-                notificationManager.createNotificationChannel(channel)
+        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            ?: return
+        val existing = notificationManager.getNotificationChannel(CHANNEL_ID_ALERT)
+        if (existing == null) {
+            val channel = NotificationChannel(
+                CHANNEL_ID_ALERT,
+                CHANNEL_NAME_ALERT,
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "当追踪的公交车即将到站或已经进站时发送高优先级浮动与震动强提醒"
+                enableVibration(true)
+                vibrationPattern = APPROACHING_VIBRATION_PATTERN
+                setShowBadge(true)
             }
+            notificationManager.createNotificationChannel(channel)
         }
     }
 
@@ -480,13 +487,8 @@ class ArrivalAlertNotifier(
     }
 
     private fun getVibrator(context: Context): Vibrator? {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val manager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
-            manager?.defaultVibrator
-        } else {
-            @Suppress("DEPRECATION")
-            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-        }
+        val manager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+        return manager?.defaultVibrator
     }
 
     companion object {

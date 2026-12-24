@@ -6,11 +6,11 @@ import android.content.Context
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.provider.Settings
 import android.util.Log
 import androidx.core.app.AlarmManagerCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.edit
 import com.trackr.core.data.local.ReminderScheduleStateStore
 import com.trackr.core.data.local.SerialWriter
 import com.trackr.core.domain.platform.ReminderAlarms
@@ -64,7 +64,6 @@ class ReminderAlarmScheduler(
          * 供 UI 设置提醒时判断是否需要引导用户开启「闹钟和提醒」权限。
          */
         fun canScheduleExact(context: Context): Boolean {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return false
             return alarmManager.canScheduleExactAlarms()
         }
@@ -74,7 +73,6 @@ class ReminderAlarmScheduler(
          * Android 12 以下不用授权，直接返回 false（编辑页那时也不会显示「去设置」）。
          */
         fun openExactAlarmSettings(context: Context): Boolean {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
             val packageUri = Uri.fromParts("package", context.packageName, null)
             val intents = listOf(
                 Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, packageUri),
@@ -218,7 +216,7 @@ class ReminderAlarmScheduler(
             val pendingIntent = createPendingIntent(context, reminder.id)
 
             try {
-                val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
+                val exact = alarmManager.canScheduleExactAlarms()
                 if (exact) {
                     AlarmManagerCompat.setExactAndAllowWhileIdle(
                         alarmManager,
@@ -314,11 +312,11 @@ class SharedPrefsReminderScheduleState(context: Context) : ReminderScheduleState
     }
 
     override fun record(reminderId: String, triggerAtMillis: Long) {
-        prefs.edit().putLong(KEY_PREFIX_NEXT_TRIGGER + reminderId, triggerAtMillis).apply()
+        prefs.edit { putLong(KEY_PREFIX_NEXT_TRIGGER + reminderId, triggerAtMillis) }
     }
 
     override fun remove(reminderId: String) {
-        prefs.edit().remove(KEY_PREFIX_NEXT_TRIGGER + reminderId).apply()
+        prefs.edit { remove(KEY_PREFIX_NEXT_TRIGGER + reminderId) }
     }
 
     companion object {

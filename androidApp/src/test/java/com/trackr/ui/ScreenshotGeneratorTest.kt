@@ -742,11 +742,12 @@ class ScreenshotGeneratorTest {
         mainDispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
 
         // 7. 综合枢纽站点详情 (Light Theme)；第 21 步起页面无状态，直接喂 VM 的状态
+        val stopState = vm.uiState.value
         composeTestRule.setContent {
             TrackrTheme(darkTheme = false) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     StopDetailScreen(
-                        state = vm.uiState.value,
+                        state = stopState,
                         onEvent = {}
                     )
                 }
@@ -817,12 +818,13 @@ class ScreenshotGeneratorTest {
         mainDispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
 
         // 8. 实时搜索界面 (Light Theme)
+        val searchState = vm.uiState.value
         composeTestRule.setContent {
             TrackrTheme(darkTheme = false) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     // 第 23 步：无状态 SearchScreen(state, queryText, onEvent)
                     // 输入框文字单独传 ViewModel 的 Compose 快照，不从 state.searchQuery 取
-                    SearchScreen(state = vm.uiState.value, queryText = vm.queryText, onEvent = {})
+                    SearchScreen(state = searchState, queryText = vm.queryText, onEvent = {})
                 }
             }
         }

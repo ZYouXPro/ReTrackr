@@ -3,8 +3,8 @@ package com.trackr.util
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.widget.Toast
+import androidx.core.net.toUri
 import com.trackr.core.model.TransitCodeProvider
 
 /**
@@ -37,7 +37,7 @@ object TransitCodeHelper {
      */
     fun openAlipayTransitCode(context: Context): Boolean {
         try {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(SCHEME_ALIPAY_TRANSIT)).apply {
+            val intent = Intent(Intent.ACTION_VIEW, SCHEME_ALIPAY_TRANSIT.toUri()).apply {
                 setPackage(PACKAGE_ALIPAY)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
@@ -46,7 +46,7 @@ object TransitCodeHelper {
         } catch (_: Exception) {
             // 降级尝试：不限 package 直接打开
             try {
-                val fallbackIntent = Intent(Intent.ACTION_VIEW, Uri.parse(SCHEME_ALIPAY_TRANSIT)).apply {
+                val fallbackIntent = Intent(Intent.ACTION_VIEW, SCHEME_ALIPAY_TRANSIT.toUri()).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 context.startActivity(fallbackIntent)
@@ -72,7 +72,7 @@ object TransitCodeHelper {
      */
     fun openUnionPayTransitCode(context: Context): Boolean {
         try {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(SCHEME_UNIONPAY_TRANSIT)).apply {
+            val intent = Intent(Intent.ACTION_VIEW, SCHEME_UNIONPAY_TRANSIT.toUri()).apply {
                 setPackage(PACKAGE_UNIONPAY)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
@@ -81,7 +81,7 @@ object TransitCodeHelper {
         } catch (_: Exception) {
             // 降级尝试：不限定 package 直接调用系统解析
             try {
-                val fallbackIntent = Intent(Intent.ACTION_VIEW, Uri.parse(SCHEME_UNIONPAY_TRANSIT)).apply {
+                val fallbackIntent = Intent(Intent.ACTION_VIEW, SCHEME_UNIONPAY_TRANSIT.toUri()).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 context.startActivity(fallbackIntent)

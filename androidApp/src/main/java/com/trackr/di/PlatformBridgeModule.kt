@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.net.toUri
 import com.trackr.BuildConfig
 import com.trackr.core.data.local.LocalMigrationFlags
 import com.trackr.core.data.local.StoreMigrationFlags
@@ -249,12 +250,7 @@ fun androidAppVersion(context: Context): AppVersionInfo {
             @Suppress("DEPRECATION")
             context.packageManager.getPackageInfo(context.packageName, 0)
         }
-        val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            packageInfo.longVersionCode.toInt()
-        } else {
-            @Suppress("DEPRECATION")
-            packageInfo.versionCode
-        }
+        val versionCode = packageInfo.longVersionCode.toInt()
         val versionName = packageInfo.versionName ?: "0.0.1"
         versionCode to versionName
     }.getOrDefault(1 to "0.0.1")
@@ -285,7 +281,7 @@ class AndroidExternalMapNavigator(context: Context) : ExternalMapNavigator {
     }
 
     private fun launch(uri: String, packageName: String? = null): Boolean = try {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val intent = Intent(Intent.ACTION_VIEW, uri.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (packageName != null) intent.setPackage(packageName)
         appContext.startActivity(intent)
         true

@@ -1,7 +1,6 @@
 package com.trackr.service
 
 import android.content.Context
-import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.trackr.core.data.repository.TrackingRepository
@@ -45,8 +44,7 @@ class AndroidTrackingController(
             starter(appContext, session.sessionId)
             true
         } catch (e: IllegalStateException) {
-            val notAllowed = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                e is android.app.ForegroundServiceStartNotAllowedException
+            val notAllowed = e is android.app.ForegroundServiceStartNotAllowedException
             Log.w(TAG, "Cannot start tracking service (fgsNotAllowed=$notAllowed)", e)
             repository.restore(session, previous)
             false

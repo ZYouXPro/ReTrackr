@@ -211,7 +211,7 @@ private fun FavoriteContent(
             )
             Spacer(GlanceModifier.defaultWeight())
             Text(
-                text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(updatedAtMillis)),
+                text = formatWidgetUpdateTime(updatedAtMillis),
                 style = TextStyle(color = TextTertiary, fontSize = 11.sp),
                 modifier = GlanceModifier.padding(end = 6.dp)
             )
@@ -255,3 +255,6 @@ private fun FavoriteContent(
         )
     }
 }
+
+private fun formatWidgetUpdateTime(updatedAtMillis: Long): String =
+    SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(updatedAtMillis))

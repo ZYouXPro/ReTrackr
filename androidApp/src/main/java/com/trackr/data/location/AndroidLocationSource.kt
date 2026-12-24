@@ -10,7 +10,6 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
-import android.os.Build
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
@@ -48,13 +47,9 @@ class AndroidLocationSource(context: Context) : LocationSource {
             PackageManager.PERMISSION_GRANTED
 
     override fun hasBackgroundLocationPermission(): Boolean =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            hasPrecisePermission() &&
-                ContextCompat.checkSelfPermission(appContext, Manifest.permission.ACCESS_BACKGROUND_LOCATION) ==
-                PackageManager.PERMISSION_GRANTED
-        } else {
-            hasPrecisePermission()
-        }
+        hasPrecisePermission() &&
+            ContextCompat.checkSelfPermission(appContext, Manifest.permission.ACCESS_BACKGROUND_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
 
     override fun hasAnyPermission(): Boolean =
         hasPrecisePermission() ||
@@ -158,7 +153,7 @@ class AndroidLocationSource(context: Context) : LocationSource {
     private fun pickTrackingProviders(lm: LocationManager, tier: LocationCadence.Tier): List<String> {
         val enabled = runCatching { lm.getProviders(true) }.getOrDefault(emptyList())
         return buildList {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && LocationManager.FUSED_PROVIDER in enabled) {
+            if (LocationManager.FUSED_PROVIDER in enabled) {
                 add(LocationManager.FUSED_PROVIDER)
                 return@buildList
             }

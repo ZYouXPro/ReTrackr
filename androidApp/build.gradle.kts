@@ -218,7 +218,7 @@ dependencies {
     testImplementation(libs.turbine)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.compose.ui.test.junit4)
-    testRuntimeOnly("org.robolectric:android-all:14-robolectric-10818077")
+    testRuntimeOnly(libs.robolectric.android.all)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)

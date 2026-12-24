@@ -7,13 +7,14 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
-import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.graphics.drawable.IconCompat
+import androidx.core.graphics.toColorInt
+import androidx.core.net.toUri
 import com.trackr.R
 import com.trackr.core.domain.arrival.ArrivalRules
 import com.trackr.core.domain.arrival.ArrivalState
@@ -97,23 +98,21 @@ class LiveProgressNotifier(
      * 确保常驻低干扰渠道创建
      */
     fun ensureNotificationChannel(context: Context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-                ?: return
-            val existing = notificationManager.getNotificationChannel(CHANNEL_ID_LIVE_PROGRESS)
-            if (existing == null) {
-                val channel = NotificationChannel(
-                    CHANNEL_ID_LIVE_PROGRESS,
-                    CHANNEL_NAME_LIVE_PROGRESS,
-                    NotificationManager.IMPORTANCE_LOW
-                ).apply {
-                    description = "常驻显示当前正在追踪公交的站间进度、剩余站数与预估时间"
-                    setShowBadge(false)
-                    enableLights(false)
-                    enableVibration(false)
-                }
-                notificationManager.createNotificationChannel(channel)
+        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            ?: return
+        val existing = notificationManager.getNotificationChannel(CHANNEL_ID_LIVE_PROGRESS)
+        if (existing == null) {
+            val channel = NotificationChannel(
+                CHANNEL_ID_LIVE_PROGRESS,
+                CHANNEL_NAME_LIVE_PROGRESS,
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = "常驻显示当前正在追踪公交的站间进度、剩余站数与预估时间"
+                setShowBadge(false)
+                enableLights(false)
+                enableVibration(false)
             }
+            notificationManager.createNotificationChannel(channel)
         }
     }
 
@@ -669,7 +668,7 @@ class LiveProgressNotifier(
             TransitCodeProvider.ASK_ALWAYS ->
                 if (TransitCodeHelper.isAlipayInstalled(context)) TransitCodeProvider.ALIPAY else TransitCodeProvider.UNIONPAY
         }
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(DeepLinkUris.transitCode(provider)))
+        val intent = Intent(Intent.ACTION_VIEW, DeepLinkUris.transitCode(provider).toUri())
             .setClassName(context.packageName, "com.trackr.MainActivity")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         return PendingIntent.getActivity(
@@ -684,7 +683,7 @@ class LiveProgressNotifier(
     internal fun contentIntent(context: Context, watch: WatchNotice?): Intent {
         val sessionId = watch?.sessionId.orEmpty()
         if (watch?.boardChoice != null && sessionId.isNotBlank()) {
-            return Intent(Intent.ACTION_VIEW, Uri.parse(DeepLinkUris.chooseBoardedBus(sessionId)))
+            return Intent(Intent.ACTION_VIEW, DeepLinkUris.chooseBoardedBus(sessionId).toUri())
                 .setClassName(context.packageName, "com.trackr.MainActivity")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
@@ -882,14 +881,14 @@ class LiveProgressNotifier(
         private const val MAX_SHORT_TEXT_LENGTH = 7
 
         /** 未取到主题设置时的兜底：进度条未行驶段 / 标点 */
-        private val COLOR_REMAINING = Color.parseColor("#FF3B608C")
+        private val COLOR_REMAINING = "#FF3B608C".toColorInt()
 
         /**
          * 通知强调色兜底：设计系统 v3 品牌蓝。正常路径由 [notificationThemeAccent]
          * 按当前主题色计算；只有读不到设置时才用它。系统拿它当染色通知的背景 /
          * 非染色通知的图标强调色，深色底保证系统配出的前景色是可读的白色（issue #31 浅底浅字）。
          */
-        internal val COLOR_ACCENT = Color.parseColor("#FF1F5FD6")
+        internal val COLOR_ACCENT = "#FF1F5FD6".toColorInt()
 
         /** 读取失败时的兜底值，与设置项默认值（开启）一致；常驻通知和强提醒共用 */
         internal const val LIVE_NOTIFICATION_ENABLED_FALLBACK = true

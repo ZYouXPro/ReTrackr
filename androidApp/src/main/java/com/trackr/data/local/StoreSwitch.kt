@@ -1,6 +1,7 @@
 package com.trackr.data.local
 
 import android.content.Context
+import androidx.core.content.edit
 import com.trackr.BuildConfig
 import java.io.File
 
@@ -46,6 +47,8 @@ object StoreSwitch {
     /** 这次以旧存储启动：代数 +1（同步写盘，下次启动一定能看到） */
     fun recordOldStoreSession(context: Context) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        prefs.edit().putInt(KEY_OLD_STORE_SESSIONS, prefs.getInt(KEY_OLD_STORE_SESSIONS, 0) + 1).commit()
+        prefs.edit(commit = true) {
+            putInt(KEY_OLD_STORE_SESSIONS, prefs.getInt(KEY_OLD_STORE_SESSIONS, 0) + 1)
+        }
     }
 }

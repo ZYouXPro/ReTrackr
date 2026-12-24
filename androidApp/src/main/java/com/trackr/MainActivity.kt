@@ -37,9 +37,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            window.isNavigationBarContrastEnforced = false
-        }
+        window.isNavigationBarContrastEnforced = false
 
         // 页面跳转和乘车码都只在新 Intent 上处理；配置变更 / 进程重建恢复时不重放历史链接。
         handleIntent(intent, navigate = savedInstanceState == null)

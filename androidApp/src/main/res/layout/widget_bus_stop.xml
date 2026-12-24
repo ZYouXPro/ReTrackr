@@ -53,18 +53,15 @@
                 android:textStyle="bold" />
 
             <TextView
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="上海 · 来乐数据"
                 android:textColor="#49454F"
                 android:textSize="11sp" />
-
-            <!-- RemoteViews 中必须使用 FrameLayout 等合法标签作为弹簧占位，不能直接使用 View -->
-            <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
 
             <TextView
                 android:layout_width="wrap_content"

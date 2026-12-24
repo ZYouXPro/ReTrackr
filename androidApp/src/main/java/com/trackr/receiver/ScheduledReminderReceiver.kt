@@ -6,7 +6,6 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.core.app.NotificationCompat
@@ -461,7 +460,6 @@ class ScheduledReminderReceiver : BroadcastReceiver(), KoinComponent {
          * 不用等到第一次触发才出现；接收器发通知前也会兜底调用。
          */
         fun ensureChannel(context: Context) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
             val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                 ?: return
             if (notificationManager.getNotificationChannel(CHANNEL_ID_SCHEDULED) != null) return

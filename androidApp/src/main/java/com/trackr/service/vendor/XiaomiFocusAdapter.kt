@@ -2,12 +2,12 @@ package com.trackr.service.vendor
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.net.toUri
 import com.trackr.core.domain.arrival.ArrivalState
 import com.trackr.core.domain.arrival.ArrivalText
 import com.trackr.core.domain.math.RouteProjectionMath
@@ -15,7 +15,6 @@ import com.trackr.core.model.LegPhase
 import com.trackr.core.model.TrackingSessionState
 import com.trackr.service.LiveProgressNotifier
 import org.json.JSONObject
-import com.trackr.core.domain.platform.ignoreFailure
 
 /**
  * 小米（澎湃OS / MIUI）焦点通知、超级岛的端侧协议适配器。
@@ -84,7 +83,7 @@ object XiaomiFocusAdapter {
     fun canShowFocus(context: Context): Boolean {
         if (!isXiaomiRom()) return true
         return try {
-            val uri = Uri.parse("content://miui.statusbar.notification.public")
+            val uri = "content://miui.statusbar.notification.public".toUri()
             val bundle = Bundle().apply { putString("package", context.packageName) }
             val result = context.contentResolver.call(uri, "canShowFocus", null, bundle)
             result?.getBoolean("canShowFocus", false) ?: false
@@ -97,17 +96,10 @@ object XiaomiFocusAdapter {
      * 打开系统应用通知设置页，便于用户开启“焦点通知 / 灵动通知”开关
      */
     fun openNotificationSettings(context: Context) {
-        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                putExtra(Settings.EXTRA_CHANNEL_ID, LiveProgressNotifier.CHANNEL_ID_LIVE_PROGRESS)
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            }
-        } else {
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = Uri.fromParts("package", context.packageName, null)
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            }
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            putExtra(Settings.EXTRA_CHANNEL_ID, LiveProgressNotifier.CHANNEL_ID_LIVE_PROGRESS)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
         try {
             context.startActivity(intent)
@@ -146,7 +138,7 @@ object XiaomiFocusAdapter {
      */
     fun cancelFocusNotification(context: Context, notificationId: Int) {
         if (!isXiaomiRom()) return
-        ignoreFailure {
+        try {
             val manager = NotificationManagerCompat.from(context)
             val cancellation = NotificationCompat.Builder(context, LiveProgressNotifier.CHANNEL_ID_LIVE_PROGRESS)
                 .setSmallIcon(com.trackr.R.drawable.ic_stat_trackr)
@@ -157,6 +149,10 @@ object XiaomiFocusAdapter {
             // 小米状态栏服务在 notify 时读取 cancel 参数；随后撤掉普通通知兜底。
             manager.notify(notificationId, cancellation)
             manager.cancel(notificationId)
+        } catch (_: SecurityException) {
+            // 缺少 POST_NOTIFICATIONS 权限时静默忽略
+        } catch (_: Exception) {
+            // 忽略厂商通知服务异常
         }
     }
 

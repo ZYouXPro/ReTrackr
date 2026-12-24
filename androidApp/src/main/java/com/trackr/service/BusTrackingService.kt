@@ -406,7 +406,7 @@ class BusTrackingService : LifecycleService() {
         } else {
             0
         }
-        if (wantLocation && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        if (wantLocation) {
             val withLocation = baseType or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
             try {
                 foregroundStarter(notificationId, notification, withLocation)

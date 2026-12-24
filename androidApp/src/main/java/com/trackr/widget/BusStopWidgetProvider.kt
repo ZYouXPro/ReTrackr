@@ -3,7 +3,6 @@ package com.trackr.widget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
@@ -56,7 +55,6 @@ class BusStopWidgetProvider : GlanceAppWidgetReceiver() {
          * 使用 ShortcutManagerCompat 将前 3 个常用候车站注册为桌面长按图标快捷方式
          */
         fun updateDynamicShortcuts(context: Context, favorites: List<FavoriteStationLine>) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) return
             try {
                 val shortcuts = favorites.take(3).mapIndexed { index, fav ->
                     val intent = DeepLinkIntents.activityIntent(context, fav.lineDetailLink()).apply {

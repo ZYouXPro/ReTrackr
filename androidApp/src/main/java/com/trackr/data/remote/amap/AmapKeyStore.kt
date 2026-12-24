@@ -2,6 +2,7 @@ package com.trackr.data.remote.amap
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 
 /**
  * 高德 Key 的本地持久化（两个独立槽位，严格分槽，互不回落）。
@@ -80,7 +81,7 @@ class AmapKeyStorage(context: Context) {
             editor.putBoolean(KEY_MIGRATED_FROM_LEGACY, true)
             // 先确保新文件落盘，再删旧值，避免中途被杀导致 Key 丢失
             if (editor.commit()) {
-                legacy.edit().remove(KEY_ANDROID).remove(KEY_WEB).apply()
+                legacy.edit { remove(KEY_ANDROID); remove(KEY_WEB) }
             }
         }
 
@@ -100,7 +101,7 @@ class AmapKeyStorage(context: Context) {
         }
 
         fun writeAndroidKey(prefs: SharedPreferences?, key: String?) {
-            prefs?.edit()?.putString(KEY_ANDROID, key?.trim()?.ifBlank { null })?.apply()
+            prefs?.edit { putString(KEY_ANDROID, key?.trim()?.ifBlank { null }) }
         }
 
         fun writeWebKey(context: Context, key: String?) {
@@ -108,7 +109,7 @@ class AmapKeyStorage(context: Context) {
         }
 
         fun writeWebKey(prefs: SharedPreferences?, key: String?) {
-            prefs?.edit()?.putString(KEY_WEB, key?.trim()?.ifBlank { null })?.apply()
+            prefs?.edit { putString(KEY_WEB, key?.trim()?.ifBlank { null }) }
         }
     }
 }

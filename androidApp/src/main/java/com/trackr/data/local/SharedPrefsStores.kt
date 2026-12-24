@@ -3,6 +3,7 @@ package com.trackr.data.local
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
+import androidx.core.content.edit
 import com.trackr.core.data.legacy.LegacyDataSource
 import com.trackr.core.data.local.AmapKeyStore
 import com.trackr.core.data.local.FavoritesSnapshot
@@ -83,110 +84,109 @@ class SharedPrefsTransitStore(private val prefs: SharedPreferences) : TransitLoc
     )
 
     override suspend fun saveSelectedCityJson(json: String) {
-        prefs.edit().putString(KEY_SELECTED_CITY, json).apply()
+        prefs.edit { putString(KEY_SELECTED_CITY, json) }
     }
 
     override suspend fun saveEngineMode(name: String) {
-        prefs.edit().putString(KEY_ENGINE_MODE, name).apply()
+        prefs.edit { putString(KEY_ENGINE_MODE, name) }
     }
 
     override suspend fun saveTransitCodeProvider(id: String) {
-        prefs.edit().putString(KEY_TRANSIT_CODE_PROVIDER, id).apply()
+        prefs.edit { putString(KEY_TRANSIT_CODE_PROVIDER, id) }
     }
 
     override suspend fun saveNearbyStopsCount(count: Int) {
-        prefs.edit().putInt(KEY_NEARBY_STOPS_COUNT, count).apply()
+        prefs.edit { putInt(KEY_NEARBY_STOPS_COUNT, count) }
     }
 
     override suspend fun saveShowBottomSearchButton(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_SHOW_BOTTOM_SEARCH_BUTTON, enabled).apply()
+        prefs.edit { putBoolean(KEY_SHOW_BOTTOM_SEARCH_BUTTON, enabled) }
     }
 
     override suspend fun saveShowTransitCodeButton(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_SHOW_TRANSIT_CODE_BUTTON, enabled).apply()
+        prefs.edit { putBoolean(KEY_SHOW_TRANSIT_CODE_BUTTON, enabled) }
     }
 
     override suspend fun saveAutoStopAfterBoarding(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_AUTO_STOP_AFTER_BOARDING, enabled).apply()
+        prefs.edit { putBoolean(KEY_AUTO_STOP_AFTER_BOARDING, enabled) }
     }
 
     override suspend fun saveVoiceAlerts(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_VOICE_ALERTS, enabled).apply()
+        prefs.edit { putBoolean(KEY_VOICE_ALERTS, enabled) }
     }
 
     override suspend fun saveSortLinesByArrival(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_SORT_LINES_BY_ARRIVAL, enabled).apply()
+        prefs.edit { putBoolean(KEY_SORT_LINES_BY_ARRIVAL, enabled) }
     }
 
     override suspend fun saveFavoritesCurrentCityOnly(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_FAVORITES_CURRENT_CITY_ONLY, enabled).apply()
+        prefs.edit { putBoolean(KEY_FAVORITES_CURRENT_CITY_ONLY, enabled) }
     }
 
     override suspend fun saveFavoritesExpandLimit(limit: Int) {
-        prefs.edit().putInt(KEY_FAVORITES_EXPAND_LIMIT, limit).apply()
+        prefs.edit { putInt(KEY_FAVORITES_EXPAND_LIMIT, limit) }
     }
 
     override suspend fun saveFavoritesHintDismissed(dismissed: Boolean) {
-        prefs.edit().putBoolean(KEY_FAVORITES_HINT_DISMISSED, dismissed).apply()
+        prefs.edit { putBoolean(KEY_FAVORITES_HINT_DISMISSED, dismissed) }
     }
 
     override suspend fun saveAutoRefreshLocation(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_AUTO_REFRESH_LOCATION, enabled).apply()
+        prefs.edit { putBoolean(KEY_AUTO_REFRESH_LOCATION, enabled) }
     }
 
     override suspend fun saveNearbyLocationPolicy(name: String) {
-        prefs.edit().putString(KEY_NEARBY_LOCATION_POLICY, name).apply()
+        prefs.edit { putString(KEY_NEARBY_LOCATION_POLICY, name) }
     }
 
-
     override suspend fun saveLiveNotificationEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_LIVE_NOTIFICATION, enabled).apply()
+        prefs.edit { putBoolean(KEY_LIVE_NOTIFICATION, enabled) }
     }
 
     override suspend fun saveShowOnLockScreen(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_SHOW_ON_LOCK_SCREEN, enabled).apply()
+        prefs.edit { putBoolean(KEY_SHOW_ON_LOCK_SCREEN, enabled) }
     }
 
     override suspend fun saveAlertThresholdStops(stops: Int) {
-        prefs.edit().putInt(KEY_ALERT_THRESHOLD_STOPS, stops).apply()
+        prefs.edit { putInt(KEY_ALERT_THRESHOLD_STOPS, stops) }
     }
 
     override suspend fun saveUiMode(name: String) {
-        prefs.edit().putString(KEY_UI_MODE, name).apply()
+        prefs.edit { putString(KEY_UI_MODE, name) }
     }
 
     override suspend fun saveRailMode(name: String) {
-        prefs.edit().putString(KEY_RAIL_MODE, name).apply()
+        prefs.edit { putString(KEY_RAIL_MODE, name) }
     }
 
     override suspend fun saveNativePredictiveBack(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_NATIVE_PREDICTIVE_BACK, enabled).apply()
+        prefs.edit { putBoolean(KEY_NATIVE_PREDICTIVE_BACK, enabled) }
     }
 
     override suspend fun saveThemeColors(json: String) {
-        prefs.edit().putString(KEY_THEME_COLORS, json).apply()
+        prefs.edit { putString(KEY_THEME_COLORS, json) }
     }
 
     override suspend fun saveThemeMode(name: String) {
-        prefs.edit().putString(KEY_THEME_MODE, name).apply()
+        prefs.edit { putString(KEY_THEME_MODE, name) }
     }
 
     override suspend fun saveFontScalePromptDismissed(dismissed: Boolean) {
-        prefs.edit().putBoolean(KEY_FONT_SCALE_PROMPT_DISMISSED, dismissed).apply()
+        prefs.edit { putBoolean(KEY_FONT_SCALE_PROMPT_DISMISSED, dismissed) }
     }
 
     override suspend fun saveSearchHistory(list: List<String>) {
-        prefs.edit().putString(KEY_SEARCH_HISTORY, legacyJson.encodeToString(list)).apply()
+        prefs.edit { putString(KEY_SEARCH_HISTORY, legacyJson.encodeToString(list)) }
     }
 
     override suspend fun clearSearchHistory() {
-        prefs.edit().remove(KEY_SEARCH_HISTORY).apply()
+        prefs.edit { remove(KEY_SEARCH_HISTORY) }
     }
 
     override suspend fun favoritesGroupMigrationVersion(): Int = prefs.getInt(KEY_FAVORITES_GROUP_MIGRATION_VERSION, 0)
 
     override suspend fun saveFavoritesGroupMigrationVersion(version: Int) {
-        prefs.edit().putInt(KEY_FAVORITES_GROUP_MIGRATION_VERSION, version).apply()
+        prefs.edit { putInt(KEY_FAVORITES_GROUP_MIGRATION_VERSION, version) }
     }
 
     companion object {
@@ -271,14 +271,14 @@ class SharedPrefsRouteGroupStore(private val prefs: SharedPreferences) {
 
     fun saveGroups(list: List<TransitGroup>) {
         try {
-            prefs.edit().putString(KEY_GROUPS_JSON, legacyJson.encodeToString(list)).apply()
+            prefs.edit { putString(KEY_GROUPS_JSON, legacyJson.encodeToString(list)) }
         } catch (_: Exception) {
         }
     }
 
     fun saveFavoriteGroups(list: List<FavoriteGroup>) {
         try {
-            prefs.edit().putString(KEY_FAVORITE_GROUPS_JSON, legacyJson.encodeToString(list)).apply()
+            prefs.edit { putString(KEY_FAVORITE_GROUPS_JSON, legacyJson.encodeToString(list)) }
         } catch (_: Exception) {
         }
     }
@@ -288,7 +288,7 @@ class SharedPrefsRouteGroupStore(private val prefs: SharedPreferences) {
 
     fun markFavoriteGroupsInitialized() {
         try {
-            prefs.edit().putBoolean(KEY_FAVORITE_GROUPS_INITIALIZED, true).apply()
+            prefs.edit { putBoolean(KEY_FAVORITE_GROUPS_INITIALIZED, true) }
         } catch (_: Exception) {
         }
     }
@@ -299,14 +299,14 @@ class SharedPrefsRouteGroupStore(private val prefs: SharedPreferences) {
 
     fun saveFavoriteStations(list: List<FavoriteStation>) {
         try {
-            prefs.edit().putString(KEY_FAVORITE_STATIONS, legacyJson.encodeToString(list)).apply()
+            prefs.edit { putString(KEY_FAVORITE_STATIONS, legacyJson.encodeToString(list)) }
         } catch (_: Exception) {
         }
     }
 
     fun saveFavoriteItems(list: List<FavoriteItemRecord>) {
         try {
-            prefs.edit().putString(KEY_FAVORITE_ITEMS, legacyJson.encodeToString(list)).apply()
+            prefs.edit { putString(KEY_FAVORITE_ITEMS, legacyJson.encodeToString(list)) }
         } catch (_: Exception) {
         }
     }
@@ -314,12 +314,11 @@ class SharedPrefsRouteGroupStore(private val prefs: SharedPreferences) {
     /** 将无法解析的原始 JSON 备份到 `<key>_corrupt_backup_<时间戳>`，同一 key 只保留最近一份 */
     private fun backupCorruptJson(key: String, rawJson: String) {
         val backupPrefix = key + CORRUPT_BACKUP_SUFFIX
-        val editor = prefs.edit()
-        prefs.all.keys
-            .filter { it.startsWith(backupPrefix) }
-            .forEach { editor.remove(it) }
-        editor.putString(backupPrefix + System.currentTimeMillis(), rawJson)
-        editor.apply()
+        val staleKeys = prefs.all.keys.filter { it.startsWith(backupPrefix) }
+        prefs.edit {
+            staleKeys.forEach { remove(it) }
+            putString(backupPrefix + System.currentTimeMillis(), rawJson)
+        }
     }
 
     companion object {
@@ -380,7 +379,7 @@ class SharedPrefsFavoritesStore(
 
     override suspend fun write(change: FavoritesWrite) {
         change.stops?.let { stops ->
-            transitPrefs.edit().putString(SharedPrefsTransitStore.KEY_FAVORITES, legacyJson.encodeToString(stops)).apply()
+            transitPrefs.edit { putString(SharedPrefsTransitStore.KEY_FAVORITES, legacyJson.encodeToString(stops)) }
         }
         // 旧版删收藏分组时就是先写收藏分组、再写路线
         change.groups?.let { routeGroups.saveFavoriteGroups(it) }
@@ -421,18 +420,17 @@ class SharedPrefsReminderStore(private val prefs: SharedPreferences) : ReminderS
 
     override suspend fun save(list: List<ScheduledReminder>) {
         try {
-            prefs.edit().putString(KEY_REMINDERS_JSON, legacyJson.encodeToString(list)).apply()
+            prefs.edit { putString(KEY_REMINDERS_JSON, legacyJson.encodeToString(list)) }
         } catch (_: Exception) {
         }
     }
 
     private fun backupCorruptJson(rawJson: String) {
-        val editor = prefs.edit()
-        prefs.all.keys
-            .filter { it.startsWith(KEY_CORRUPT_BACKUP_PREFIX) }
-            .forEach { editor.remove(it) }
-        editor.putString(KEY_CORRUPT_BACKUP_PREFIX + System.currentTimeMillis(), rawJson)
-        editor.apply()
+        val staleKeys = prefs.all.keys.filter { it.startsWith(KEY_CORRUPT_BACKUP_PREFIX) }
+        prefs.edit {
+            staleKeys.forEach { remove(it) }
+            putString(KEY_CORRUPT_BACKUP_PREFIX + System.currentTimeMillis(), rawJson)
+        }
     }
 
     companion object {
@@ -463,7 +461,7 @@ class SharedPrefsAmapKeyStore(private val prefs: SharedPreferences?) : AmapKeySt
         ?.getBoolean(KEY_PRIVACY_CONSENT, false)
 
     override suspend fun savePrivacyConsent(consented: Boolean) {
-        prefs?.edit()?.putBoolean(KEY_PRIVACY_CONSENT, consented)?.apply()
+        prefs?.edit { putBoolean(KEY_PRIVACY_CONSENT, consented) }
     }
 
     private companion object {

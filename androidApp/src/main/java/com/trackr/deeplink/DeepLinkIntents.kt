@@ -2,7 +2,7 @@ package com.trackr.deeplink
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import com.trackr.MainActivity
 import com.trackr.core.model.DataSourceType
 import com.trackr.core.model.TransitCodeProvider
@@ -41,7 +41,7 @@ object DeepLinkIntents {
 
     /** 打开 [MainActivity] 并带上 [link] 的显式 Intent（PendingIntent 用；flags 由调用方加）。 */
     fun activityIntent(context: Context, link: String): Intent =
-        Intent(Intent.ACTION_VIEW, Uri.parse(link)).setClass(context, MainActivity::class.java)
+        Intent(Intent.ACTION_VIEW, link.toUri()).setClass(context, MainActivity::class.java)
 
     /** 解析 [intent] 里的链接；没有或不合法返回 null。 */
     fun parse(intent: Intent?): DeepLink? = DeepLinkParser.parse(linkOf(intent))
