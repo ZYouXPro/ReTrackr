@@ -560,4 +560,47 @@ class BusHomeScreenTest {
         composeTestRule.onNodeWithText("深圳").assertIsDisplayed()
     }
 
+    @Test
+    fun favorites_expandLimitMenu_selectsCountAndUpdatesCollapsedRows() {
+        val items = (1..6).map { index ->
+            FavoriteItem.Stop(
+                stop = fav.copy(id = "fl_$index", lineId = "ll_$index", lineName = "${index}路", targetStopName = "站$index"),
+                groupId = null,
+                sortOrder = index - 1,
+            )
+        }
+        val initial = BusHomeMapper.derive(
+            BusHomeUiState(),
+            BusHomeUiState(currentCity = shenzhen, favoriteItems = items, favoritesExpandLimit = 4)
+        )
+        val stateHolder = mutableStateOf(initial)
+        composeTestRule.setContent {
+            TrackrTheme {
+                BusHomeScreen(state = stateHolder.value, onEvent = { events += it })
+            }
+        }
+
+        // 「编辑」右侧显示默认展开数胶囊「4条」，点开菜单包含 1–18 条并选择「2 条」
+        composeTestRule.onNodeWithTag(BusHomeTags.EDIT_FAVORITES).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(BusHomeTags.FAVORITES_EXPAND_LIMIT_TRIGGER).assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithTag(BusHomeTags.favoritesExpandLimitOption(1)).assertExists()
+        composeTestRule.onNodeWithTag(BusHomeTags.favoritesExpandLimitOption(18)).assertExists()
+        composeTestRule.onNodeWithTag(BusHomeTags.favoritesExpandLimitOption(2)).performClick()
+        assertEquals(listOf<BusHomeEvent>(BusHomeEvent.SetFavoritesExpandLimit(2)), events)
+
+        // 改为 2 条后默认只展示前 2 条，底部提示还有 4 条
+        stateHolder.value = initial.copy(favoritesExpandLimit = 2)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag(BusHomeTags.favoriteRow(items[1].key)).assertIsDisplayed()
+        assertEquals(0, composeTestRule.onAllNodesWithTag(BusHomeTags.favoriteRow(items[2].key)).fetchSemanticsNodes().size)
+        composeTestRule.onNodeWithText("展开全部（还有 4 条）").assertIsDisplayed()
+
+        // 改为 18 条（>= 总数 6 条）后全部展示且不再显示底部折叠按钮
+        stateHolder.value = initial.copy(favoritesExpandLimit = 18)
+        composeTestRule.waitForIdle()
+        assertEquals(0, composeTestRule.onAllNodesWithTag(BusHomeTags.FAVORITES_EXPAND_TOGGLE).fetchSemanticsNodes().size)
+        composeTestRule.onNodeWithTag(BusHomeTags.LIST).performScrollToNode(hasText("站6上车"))
+        composeTestRule.onNodeWithTag(BusHomeTags.favoriteRow(items[5].key)).assertIsDisplayed()
+    }
+
 }

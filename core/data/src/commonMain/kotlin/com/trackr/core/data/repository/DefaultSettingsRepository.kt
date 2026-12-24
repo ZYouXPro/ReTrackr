@@ -49,6 +49,10 @@ class DefaultSettingsRepository private constructor(
     override val sortLinesByArrival: StateFlow<Boolean> = _sortLinesByArrival.asStateFlow()
     private val _favoritesCurrentCityOnly = MutableStateFlow(initial.favoritesCurrentCityOnly ?: false)
     override val favoritesCurrentCityOnly: StateFlow<Boolean> = _favoritesCurrentCityOnly.asStateFlow()
+    private val _favoritesExpandLimit = MutableStateFlow(
+        (initial.favoritesExpandLimit ?: FavoritesExpandLimit.DEFAULT).coerceIn(FavoritesExpandLimit.MIN, FavoritesExpandLimit.MAX)
+    )
+    override val favoritesExpandLimit: StateFlow<Int> = _favoritesExpandLimit.asStateFlow()
     private val _favoritesHintDismissed = MutableStateFlow(initial.favoritesHintDismissed ?: false)
     override val favoritesHintDismissed: StateFlow<Boolean> = _favoritesHintDismissed.asStateFlow()
 
@@ -153,6 +157,12 @@ class DefaultSettingsRepository private constructor(
     override fun setFavoritesCurrentCityOnly(enabled: Boolean) {
         _favoritesCurrentCityOnly.value = enabled
         writer.enqueue { store.saveFavoritesCurrentCityOnly(enabled) }
+    }
+
+    override fun setFavoritesExpandLimit(limit: Int) {
+        val clamped = limit.coerceIn(FavoritesExpandLimit.MIN, FavoritesExpandLimit.MAX)
+        _favoritesExpandLimit.value = clamped
+        writer.enqueue { store.saveFavoritesExpandLimit(clamped) }
     }
 
     override fun dismissFavoritesHint() {

@@ -36,6 +36,7 @@ class RoomDataStoreTransitStore(
             voiceAlerts = prefs[SettingsKeys.VOICE_ALERTS],
             sortLinesByArrival = prefs[SettingsKeys.SORT_LINES_BY_ARRIVAL],
             favoritesCurrentCityOnly = prefs[SettingsKeys.FAVORITES_CURRENT_CITY_ONLY],
+            favoritesExpandLimit = prefs[SettingsKeys.FAVORITES_EXPAND_LIMIT],
             favoritesHintDismissed = prefs[SettingsKeys.FAVORITES_HINT_DISMISSED],
             autoRefreshLocation = prefs[SettingsKeys.AUTO_REFRESH_LOCATION],
             nearbyLocationPolicy = prefs[SettingsKeys.NEARBY_LOCATION_POLICY],
@@ -91,6 +92,10 @@ class RoomDataStoreTransitStore(
 
     override suspend fun saveFavoritesCurrentCityOnly(enabled: Boolean) {
         settings.edit { it[SettingsKeys.FAVORITES_CURRENT_CITY_ONLY] = enabled }
+    }
+
+    override suspend fun saveFavoritesExpandLimit(limit: Int) {
+        settings.edit { it[SettingsKeys.FAVORITES_EXPAND_LIMIT] = limit }
     }
 
     override suspend fun saveFavoritesHintDismissed(dismissed: Boolean) {

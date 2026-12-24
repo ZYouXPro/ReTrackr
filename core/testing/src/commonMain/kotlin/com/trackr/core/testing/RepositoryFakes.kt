@@ -19,6 +19,7 @@ import com.trackr.core.model.GroupColor
 import com.trackr.core.model.FavoriteItem
 import com.trackr.core.model.FavoriteStation
 import com.trackr.core.model.FavoriteStationLine
+import com.trackr.core.model.FavoritesExpandLimit
 import com.trackr.core.model.LineTimetable
 import com.trackr.core.model.NearbyStop
 import com.trackr.core.model.TransitCity
@@ -82,6 +83,8 @@ class FakeSettingsRepository(
     override val sortLinesByArrival: StateFlow<Boolean> = _sortLinesByArrival.asStateFlow()
     private val _favoritesCurrentCityOnly = MutableStateFlow(false)
     override val favoritesCurrentCityOnly: StateFlow<Boolean> = _favoritesCurrentCityOnly.asStateFlow()
+    private val _favoritesExpandLimit = MutableStateFlow(FavoritesExpandLimit.DEFAULT)
+    override val favoritesExpandLimit: StateFlow<Int> = _favoritesExpandLimit.asStateFlow()
     private val _favoritesHintDismissed = MutableStateFlow(false)
     override val favoritesHintDismissed: StateFlow<Boolean> = _favoritesHintDismissed.asStateFlow()
 
@@ -183,6 +186,10 @@ class FakeSettingsRepository(
 
     override fun setFavoritesCurrentCityOnly(enabled: Boolean) {
         _favoritesCurrentCityOnly.value = enabled
+    }
+
+    override fun setFavoritesExpandLimit(limit: Int) {
+        _favoritesExpandLimit.value = limit.coerceIn(FavoritesExpandLimit.MIN, FavoritesExpandLimit.MAX)
     }
 
     override fun dismissFavoritesHint() {

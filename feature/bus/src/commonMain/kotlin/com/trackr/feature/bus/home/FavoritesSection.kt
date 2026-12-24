@@ -70,6 +70,7 @@ import com.trackr.core.designsystem.theme.TrackrShape
 import com.trackr.core.designsystem.theme.TrackrTheme
 import com.trackr.core.designsystem.theme.groupAccentColor
 import com.trackr.core.designsystem.theme.item
+import com.trackr.core.model.FavoritesExpandLimit
 import com.trackr.feature.bus.resources.Res as BusRes
 import com.trackr.feature.bus.resources.bus_favorites_all
 import com.trackr.feature.bus.resources.bus_favorites_all_cities
@@ -78,6 +79,9 @@ import com.trackr.feature.bus.resources.bus_favorites_collapse
 import com.trackr.feature.bus.resources.bus_favorites_current_city_only
 import com.trackr.feature.bus.resources.bus_favorites_empty
 import com.trackr.feature.bus.resources.bus_favorites_expand
+import com.trackr.feature.bus.resources.bus_favorites_expand_limit_header
+import com.trackr.feature.bus.resources.bus_favorites_expand_limit_item
+import com.trackr.feature.bus.resources.bus_favorites_expand_limit_trigger
 import com.trackr.feature.bus.resources.bus_favorites_group_city_empty
 import com.trackr.feature.bus.resources.bus_favorites_group_empty
 import com.trackr.feature.bus.resources.bus_favorites_hint_dismiss
@@ -94,13 +98,13 @@ import com.trackr.ui.icons.TrackrIcons
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 
-/** 收藏栏折叠时默认显示的行数（issue #61）；超过此数量才折叠并显示底部「展开全部 / 收起」 */
-internal const val COLLAPSED_FAVORITES_LIMIT = 4
+/** 收藏栏折叠时默认显示的行数（issue #61）；实际阈值可在首页「编辑」右侧菜单中按 1–18 条自由调整 */
+internal const val COLLAPSED_FAVORITES_LIMIT = FavoritesExpandLimit.DEFAULT
 
 /**
  * 「收藏」：车和路线一个列表（§4.3：key = `stop_x` / `route_x`，contentType 两种）；
- * 有分组时上面一排 chips（全部 + 各分组），右上角「全部城市 / 仅本市」筛选（有跨城收藏或已开启时出现）+「编辑」；
- * 超过 [COLLAPSED_FAVORITES_LIMIT] 条时默认折叠，底部点「展开全部 / 收起」（issue #61）。
+ * 有分组时上面一排 chips（全部 + 各分组），右上角「全部城市 / 仅本市」筛选（有跨城收藏或已开启时出现）+「新建路线」+「编辑」+ 默认展开条数菜单；
+ * 超过当前设置的默认展开条数（默认 4，范围 1–18）时默认折叠，底部点「展开全部 / 收起」（issue #61）。
  */
 internal fun LazyListScope.favoritesSection(state: BusHomeUiState, onEvent: (BusHomeEvent) -> Unit) {
     val hasAny = state.favoriteItems.isNotEmpty() || state.favoriteGroups.isNotEmpty()
@@ -109,9 +113,12 @@ internal fun LazyListScope.favoritesSection(state: BusHomeUiState, onEvent: (Bus
     item(key = "fav_header", contentType = "section_header") {
         SectionHeader(
             title = stringResource(BusRes.string.bus_favorites_title),
-            // 「新建路线」一直在（一条收藏都没有时也能起一条自建路线），筛选和「编辑」按需出现
+            // 「新建路线」一直在（一条收藏都没有时也能起一条自建路线），筛选、「编辑」与默认展开数菜单按需出现
             trailing = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     if (showCityFilter) {
                         FavoritesCityFilterToggle(
                             currentCityOnly = state.favoritesCurrentCityOnly,
@@ -124,11 +131,14 @@ internal fun LazyListScope.favoritesSection(state: BusHomeUiState, onEvent: (Bus
                         modifier = Modifier.testTag("btn_home_create_route"),
                     )
                     if (hasAny) {
-                        Spacer(Modifier.width(8.dp))
                         TrackrPillButton(
                             text = stringResource(Res.string.action_edit),
                             onClick = { onEvent(BusHomeEvent.EditFavorites) },
                             modifier = Modifier.testTag(BusHomeTags.EDIT_FAVORITES),
+                        )
+                        FavoritesExpandLimitToggle(
+                            currentLimit = state.favoritesExpandLimit,
+                            onChange = { onEvent(BusHomeEvent.SetFavoritesExpandLimit(it)) },
                         )
                     }
                 }
@@ -181,9 +191,10 @@ internal fun LazyListScope.favoritesSection(state: BusHomeUiState, onEvent: (Bus
         }
     } else {
         val totalCount = state.favoriteRows.size
-        val canCollapse = totalCount > COLLAPSED_FAVORITES_LIMIT
+        val collapseLimit = state.favoritesExpandLimit.coerceIn(FavoritesExpandLimit.MIN, FavoritesExpandLimit.MAX)
+        val canCollapse = totalCount > collapseLimit
         val visibleRows = if (canCollapse && !state.isFavoritesExpanded) {
-            state.favoriteRows.take(COLLAPSED_FAVORITES_LIMIT)
+            state.favoriteRows.take(collapseLimit)
         } else {
             state.favoriteRows
         }
@@ -207,7 +218,7 @@ internal fun LazyListScope.favoritesSection(state: BusHomeUiState, onEvent: (Bus
             item(key = "fav_expand_toggle", contentType = "fav_expand_toggle") {
                 FavoritesExpandToggle(
                     expanded = state.isFavoritesExpanded,
-                    hiddenCount = totalCount - COLLAPSED_FAVORITES_LIMIT,
+                    hiddenCount = totalCount - collapseLimit,
                     onClick = { onEvent(BusHomeEvent.ToggleFavoritesExpanded) }
                 )
             }
@@ -255,6 +266,56 @@ private fun FavoritesCityFilterToggle(
                 Modifier.testTag(
                     if (item.value) BusHomeTags.FAVORITES_CITY_FILTER_CURRENT else BusHomeTags.FAVORITES_CITY_FILTER_ALL
                 )
+            },
+        )
+    }
+}
+
+/** 收藏栏默认展开数量弹出式菜单（GitHub issue #2）：紧邻「编辑」右侧，支持 1–18 条自由选择（默认 4 条） */
+@Composable
+private fun FavoritesExpandLimitToggle(
+    currentLimit: Int,
+    onChange: (Int) -> Unit,
+) {
+    val clampedLimit = currentLimit.coerceIn(FavoritesExpandLimit.MIN, FavoritesExpandLimit.MAX)
+    var expanded by remember { mutableStateOf(false) }
+    val anchor = rememberCouiMenuAnchor()
+    val headerText = stringResource(BusRes.string.bus_favorites_expand_limit_header)
+    val triggerText = stringResource(BusRes.string.bus_favorites_expand_limit_trigger, clampedLimit)
+    val items = (FavoritesExpandLimit.MIN..FavoritesExpandLimit.MAX).map { count ->
+        CouiMenuItem(
+            value = count,
+            text = stringResource(BusRes.string.bus_favorites_expand_limit_item, count),
+            selected = count == clampedLimit,
+        )
+    }
+    Box {
+        TrackrPillButton(
+            text = triggerText,
+            onClick = { anchor.open { expanded = true } },
+            modifier = Modifier
+                .couiMenuAnchor(anchor)
+                .testTag(BusHomeTags.FAVORITES_EXPAND_LIMIT_TRIGGER),
+            trailing = {
+                Icon(
+                    imageVector = vectorResource(Res.drawable.ic_arrow_drop_down),
+                    contentDescription = headerText,
+                    modifier = Modifier.size(20.dp)
+                )
+            },
+        )
+        CouiMenuHost(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            items = items,
+            headerText = headerText,
+            onItemClick = { item ->
+                expanded = false
+                if (item.value != clampedLimit) onChange(item.value)
+            },
+            anchor = anchor,
+            itemModifier = { item ->
+                Modifier.testTag(BusHomeTags.favoritesExpandLimitOption(item.value))
             },
         )
     }

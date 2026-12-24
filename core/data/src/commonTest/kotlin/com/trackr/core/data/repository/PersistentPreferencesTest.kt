@@ -24,6 +24,7 @@ class PersistentPreferencesTest {
         first.setShowTransitCodeButton(false)
         first.setNativePredictiveBack(false)
         first.setFavoritesCurrentCityOnly(true)
+        first.setFavoritesExpandLimit(99)
         first.dismissFavoritesHint()
         first.dismissFontScalePrompt()
         first.flushWrites()
@@ -38,6 +39,7 @@ class PersistentPreferencesTest {
         assertFalse(reopened.showTransitCodeButton.value)
         assertFalse(reopened.nativePredictiveBack.value)
         assertTrue(reopened.favoritesCurrentCityOnly.value)
+        assertEquals(FavoritesExpandLimit.MAX, reopened.favoritesExpandLimit.value)
         assertTrue(reopened.favoritesHintDismissed.value)
         assertTrue(reopened.fontScalePromptDismissed.value)
     }
@@ -46,7 +48,7 @@ class PersistentPreferencesTest {
     fun malformedValuesFallBackToUsableDefaults() = runTest {
         val store = MemoryPreferencesStore(TransitLocalSnapshot(
             selectedCityJson = "{broken", engineMode = "unknown", themeColorsJson = "not json",
-            nearbyStopsCount = -2, alertThresholdStops = 99, uiMode = "unknown", themeMode = "unknown"
+            nearbyStopsCount = -2, alertThresholdStops = 99, favoritesExpandLimit = -3, uiMode = "unknown", themeMode = "unknown"
         ))
         val settings = DefaultSettingsRepository.create(store, SerialWriter(backgroundScope))
         assertEquals("上海", settings.selectedCity.value.cityName)
@@ -55,6 +57,7 @@ class PersistentPreferencesTest {
         assertEquals(ThemeMode.System, settings.themeMode.value)
         assertEquals(1, settings.nearbyStopsCount.value)
         assertEquals(AlertThreshold.MAX_STOPS, settings.alertThresholdStops.value)
+        assertEquals(FavoritesExpandLimit.MIN, settings.favoritesExpandLimit.value)
     }
 
     @Test
@@ -89,6 +92,7 @@ private class MemoryPreferencesStore(var snapshot: TransitLocalSnapshot = Transi
     override suspend fun saveVoiceAlerts(enabled: Boolean) { snapshot = snapshot.copy(voiceAlerts = enabled) }
     override suspend fun saveSortLinesByArrival(enabled: Boolean) { snapshot = snapshot.copy(sortLinesByArrival = enabled) }
     override suspend fun saveFavoritesCurrentCityOnly(enabled: Boolean) { snapshot = snapshot.copy(favoritesCurrentCityOnly = enabled) }
+    override suspend fun saveFavoritesExpandLimit(limit: Int) { snapshot = snapshot.copy(favoritesExpandLimit = limit) }
     override suspend fun saveFavoritesHintDismissed(dismissed: Boolean) { snapshot = snapshot.copy(favoritesHintDismissed = dismissed) }
     override suspend fun saveAutoRefreshLocation(enabled: Boolean) { snapshot = snapshot.copy(autoRefreshLocation = enabled) }
     override suspend fun saveNearbyLocationPolicy(name: String) { snapshot = snapshot.copy(nearbyLocationPolicy = name) }

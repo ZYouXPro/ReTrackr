@@ -107,6 +107,9 @@ interface SettingsRepository {
     /** 首页收藏栏仅显示当前城市的收藏（issue #61），默认关（显示全部城市） */
     val favoritesCurrentCityOnly: StateFlow<Boolean>
 
+    /** 首页收藏栏默认展开条数（1–18），默认 4 条 */
+    val favoritesExpandLimit: StateFlow<Int>
+
     /**
      * 首页收藏栏的新手提示卡（「在线路页点 ☆，常坐的车会出现在这里」）已经点过「知道了」，默认 false。
      *
@@ -179,6 +182,9 @@ interface SettingsRepository {
     fun setVoiceAlerts(enabled: Boolean)
     fun setSortLinesByArrival(enabled: Boolean)
     fun setFavoritesCurrentCityOnly(enabled: Boolean)
+
+    /** 首页收藏栏默认展开条数，超出 1–18 时夹到范围内 */
+    fun setFavoritesExpandLimit(limit: Int)
 
     /** 收藏栏提示卡点「知道了」：只写一次，之后不再显示 */
     fun dismissFavoritesHint()

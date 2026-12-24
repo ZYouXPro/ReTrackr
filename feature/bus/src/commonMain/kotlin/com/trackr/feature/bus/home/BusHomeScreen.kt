@@ -86,6 +86,8 @@ internal object BusHomeTags {
     const val FAVORITES_CITY_FILTER_TRIGGER = "bus_home_fav_city_filter"
     const val FAVORITES_CITY_FILTER_ALL = "bus_home_fav_city_all"
     const val FAVORITES_CITY_FILTER_CURRENT = "bus_home_fav_city_current"
+    const val FAVORITES_EXPAND_LIMIT_TRIGGER = "bus_home_fav_expand_limit"
+    fun favoritesExpandLimitOption(limit: Int) = "bus_home_fav_expand_limit_$limit"
     const val FAVORITES_EXPAND_TOGGLE = "bus_home_fav_expand_toggle"
     const val FAVORITES_SHOW_ALL_CITIES = "bus_home_fav_show_all_cities"
 

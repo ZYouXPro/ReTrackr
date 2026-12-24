@@ -255,6 +255,13 @@ object AlertThreshold {
     const val DEFAULT_STOPS: Int = 2
 }
 
+/** 首页收藏栏默认展开条数范围（GitHub issue #2）：默认 4 条，最低 1 条，最高 18 条 */
+object FavoritesExpandLimit {
+    const val MIN: Int = 1
+    const val MAX: Int = 18
+    const val DEFAULT: Int = 4
+}
+
 /** 换成 [stops] 站提醒（夹到 [AlertThreshold] 范围内）的同一个目标 */
 fun TrackingTarget.withAlertThresholdStops(stops: Int): TrackingTarget {
     val value = stops.coerceIn(AlertThreshold.MIN_STOPS, AlertThreshold.MAX_STOPS)

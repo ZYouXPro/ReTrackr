@@ -304,6 +304,13 @@ class BusHomeViewModel(
             }
         }
 
+        // 收藏栏默认展开条数（1–18，默认 4）
+        viewModelScope.launch {
+            settings.favoritesExpandLimit.collect { limit ->
+                edit { it.copy(favoritesExpandLimit = limit) }
+            }
+        }
+
         // 收藏栏新手提示卡点过「知道了」没有
         viewModelScope.launch {
             settings.favoritesHintDismissed.collect { dismissed ->
@@ -349,6 +356,10 @@ class BusHomeViewModel(
             BusHomeEvent.RetryLocation -> refreshLocationAndNearby()
             is BusHomeEvent.SetNearbySortByArrival -> settings.setSortLinesByArrival(event.enabled)
             is BusHomeEvent.SetFavoritesCurrentCityOnly -> settings.setFavoritesCurrentCityOnly(event.enabled)
+            is BusHomeEvent.SetFavoritesExpandLimit -> {
+                settings.setFavoritesExpandLimit(event.limit)
+                edit { it.copy(isFavoritesExpanded = false) }
+            }
             BusHomeEvent.ToggleFavoritesExpanded -> edit { it.copy(isFavoritesExpanded = !it.isFavoritesExpanded) }
             BusHomeEvent.DismissFavoritesHint -> settings.dismissFavoritesHint()
             is BusHomeEvent.StopTracking -> stopTracking(event.sessionId, event.watchLineId)

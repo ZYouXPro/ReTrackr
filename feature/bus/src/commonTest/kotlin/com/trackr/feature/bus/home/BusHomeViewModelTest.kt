@@ -1384,6 +1384,32 @@ class BusHomeViewModelTest {
         assertFalse(viewModel.uiState.value.isFavoritesExpanded)
     }
 
+    @Test
+    fun testSetFavoritesExpandLimit_persistsClampsAndResetsExpanded() = runTest(main.dispatcher) {
+        val viewModel = createViewModel()
+        testScheduler.runCurrent()
+
+        assertEquals(4, viewModel.uiState.value.favoritesExpandLimit)
+        viewModel.onEvent(BusHomeEvent.ToggleFavoritesExpanded)
+        assertTrue(viewModel.uiState.value.isFavoritesExpanded)
+
+        viewModel.onEvent(BusHomeEvent.SetFavoritesExpandLimit(10))
+        testScheduler.runCurrent()
+        assertEquals(10, fakeRepository.settings.favoritesExpandLimit.value)
+        assertEquals(10, viewModel.uiState.value.favoritesExpandLimit)
+        assertFalse(viewModel.uiState.value.isFavoritesExpanded)
+
+        viewModel.onEvent(BusHomeEvent.SetFavoritesExpandLimit(99))
+        testScheduler.runCurrent()
+        assertEquals(18, fakeRepository.settings.favoritesExpandLimit.value)
+        assertEquals(18, viewModel.uiState.value.favoritesExpandLimit)
+
+        viewModel.onEvent(BusHomeEvent.SetFavoritesExpandLimit(0))
+        testScheduler.runCurrent()
+        assertEquals(1, fakeRepository.settings.favoritesExpandLimit.value)
+        assertEquals(1, viewModel.uiState.value.favoritesExpandLimit)
+    }
+
     // ---- 首页刷新的串行往返（虚拟时间）：每个网络请求 / 等 GPS 都给固定延迟，量「开页到身边的附近站出来」要多久 ----
     // 用户在上海浦东（离市中心十几公里），按查询坐标回不同的站：城市中心点查出来的不算数
 

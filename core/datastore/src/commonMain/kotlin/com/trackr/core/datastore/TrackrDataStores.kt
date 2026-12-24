@@ -67,6 +67,9 @@ object SettingsKeys {
     /** 首页收藏栏仅显示当前城市的收藏（issue #61）；没有 = 关（显示全部城市） */
     val FAVORITES_CURRENT_CITY_ONLY = booleanPreferencesKey("favorites_current_city_only")
 
+    /** 首页收藏栏默认展开条数（1–18）；没有 = 4 */
+    val FAVORITES_EXPAND_LIMIT = intPreferencesKey("favorites_expand_limit")
+
     /**
      * 首页收藏栏「在线路页点 ☆，常坐的车会出现在这里」这张提示卡点过「知道了」；没有 = 还没点过（照常显示）。
      * 点过之后这张卡不再出现——它是新手引导，不是常驻的空状态文案。

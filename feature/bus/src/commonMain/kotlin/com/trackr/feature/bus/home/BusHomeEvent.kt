@@ -33,6 +33,9 @@ sealed interface BusHomeEvent {
     /** 「收藏」标题旁的按城市筛选：全部城市 ↔ 仅本市（issue #61） */
     data class SetFavoritesCurrentCityOnly(val enabled: Boolean) : BusHomeEvent
 
+    /** 「收藏」标题右侧弹出菜单选择默认展开条数（1–18，默认 4） */
+    data class SetFavoritesExpandLimit(val limit: Int) : BusHomeEvent
+
     /** 「收藏」列表底部的展开 / 收起（issue #61） */
     data object ToggleFavoritesExpanded : BusHomeEvent
 
