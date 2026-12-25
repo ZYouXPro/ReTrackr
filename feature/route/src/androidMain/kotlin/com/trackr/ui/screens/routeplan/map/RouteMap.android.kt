@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MyLocation
 import com.trackr.core.designsystem.coui.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +22,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.trackr.core.designsystem.resources.Res
+import com.trackr.core.designsystem.resources.ic_my_location
 import com.trackr.core.designsystem.theme.TrackrTheme
 import com.trackr.core.model.AmapBusStopItem
 import com.trackr.core.model.GeoPoint
@@ -32,6 +32,7 @@ import com.trackr.feature.route.resources.Res as RouteRes
 import com.trackr.feature.route.resources.route_map_recenter
 import com.trackr.ui.screens.routeplan.LocalAmapMapSession
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.vectorResource
 
 actual val isRouteMapSupported: Boolean = true
 
@@ -128,7 +129,7 @@ actual fun RouteMap(
                 contentColor = MaterialTheme.colorScheme.primary
             ) {
                 Icon(
-                    imageVector = Icons.Default.MyLocation,
+                    imageVector = vectorResource(Res.drawable.ic_my_location),
                     contentDescription = stringResource(RouteRes.string.route_map_recenter),
                     modifier = Modifier.size(20.dp)
                 )

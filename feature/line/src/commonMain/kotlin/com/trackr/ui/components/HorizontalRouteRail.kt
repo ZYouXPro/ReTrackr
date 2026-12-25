@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Accessible
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import com.trackr.core.designsystem.coui.Surface
@@ -62,6 +60,7 @@ import com.trackr.core.designsystem.rail.drawHorizontalRailTrack
 import com.trackr.core.designsystem.rail.drawRailBusMarker
 import com.trackr.core.designsystem.rail.mergeTrackRuns
 import com.trackr.core.designsystem.resources.Res
+import com.trackr.core.designsystem.resources.ic_accessible
 import com.trackr.core.designsystem.resources.ic_bus
 import com.trackr.core.designsystem.theme.busChipSpringSpec
 import com.trackr.core.designsystem.theme.busColors
@@ -689,7 +688,7 @@ private fun RailBusChip(
             ) {
                 // 无障碍车用无障碍图标顶替普通公交图标，窄车标里也能一眼认出来
                 Icon(
-                    imageVector = if (bus.isAccessible) Icons.AutoMirrored.Filled.Accessible else vectorResource(Res.drawable.ic_bus),
+                    imageVector = vectorResource(if (bus.isAccessible) Res.drawable.ic_accessible else Res.drawable.ic_bus),
                     contentDescription = if (bus.isAccessible) "无障碍车辆" else null,
                     modifier = Modifier.size(11.dp)
                 )

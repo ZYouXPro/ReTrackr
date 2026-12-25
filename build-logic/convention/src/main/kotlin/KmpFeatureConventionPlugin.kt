@@ -51,8 +51,6 @@ class KmpFeatureConventionPlugin : Plugin<Project> {
                     implementation(project.dependencies.platform(libs.lib("androidx-compose-bom")))
                     implementation(libs.lib("androidx-compose-ui"))
                     implementation(libs.lib("androidx-compose-material3"))
-                    implementation(libs.lib("androidx-compose-material-icons-core"))
-                    implementation(libs.lib("androidx-compose-material-icons-extended"))
                     implementation(libs.lib("androidx-compose-ui-tooling-preview"))
                     implementation(libs.lib("androidx-activity-compose"))
                     implementation(libs.lib("androidx-lifecycle-runtime-compose"))

@@ -30,8 +30,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Accessible
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import com.trackr.core.designsystem.coui.Surface
@@ -59,6 +57,7 @@ import com.trackr.core.designsystem.rail.RailDirection
 import com.trackr.core.designsystem.rail.drawRailBusMarker
 import com.trackr.core.designsystem.rail.drawVerticalRailTrack
 import com.trackr.core.designsystem.resources.Res
+import com.trackr.core.designsystem.resources.ic_accessible
 import com.trackr.core.designsystem.resources.ic_bus
 import com.trackr.core.designsystem.theme.BusSemanticColors
 import com.trackr.core.designsystem.theme.TrackrTheme
@@ -803,7 +802,7 @@ private fun VerticalTimelineRow(
                     if (bus.isAccessible) {
                         Spacer(modifier = Modifier.width(3.dp))
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Accessible,
+                            imageVector = vectorResource(Res.drawable.ic_accessible),
                             contentDescription = "无障碍车辆",
                             tint = chipContent,
                             modifier = Modifier.size(12.dp)
@@ -979,7 +978,7 @@ private fun RailTransitBusChip(
             if (bus.isAccessible) {
                 Spacer(modifier = Modifier.width(2.dp))
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Accessible,
+                    imageVector = vectorResource(Res.drawable.ic_accessible),
                     contentDescription = "无障碍车辆",
                     modifier = Modifier.size(10.dp)
                 )

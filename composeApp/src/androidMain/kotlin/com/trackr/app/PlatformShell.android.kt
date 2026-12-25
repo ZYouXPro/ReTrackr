@@ -10,16 +10,17 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.AltRoute
-import androidx.compose.material.icons.filled.Alarm
-import androidx.compose.material.icons.filled.DirectionsBus
-import androidx.compose.material.icons.filled.Settings
+import com.itos.coui.icons.CouiIcons
 import com.trackr.core.designsystem.coui.AlertDialog
+import com.trackr.core.designsystem.resources.Res
+import com.trackr.core.designsystem.resources.ic_alarm
+import com.trackr.core.designsystem.resources.ic_bus
+import com.trackr.core.designsystem.resources.ic_route
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import com.trackr.core.designsystem.coui.TextButton
+import org.jetbrains.compose.resources.vectorResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,11 +68,17 @@ internal actual fun PlatformHost(enabled: Boolean, content: @Composable () -> Un
 
 @Composable
 internal actual fun bottomTabIcon(key: ScreenKey): ImageVector = when (key) {
-    ScreenKey.Home -> Icons.Default.DirectionsBus
-    ScreenKey.RoutePlan -> Icons.AutoMirrored.Filled.AltRoute
-    ScreenKey.Reminders -> Icons.Default.Alarm
-    ScreenKey.More -> Icons.Default.Settings
+    ScreenKey.Home -> vectorResource(Res.drawable.ic_bus)
+    ScreenKey.RoutePlan -> vectorResource(Res.drawable.ic_route)
+    ScreenKey.Reminders -> vectorResource(Res.drawable.ic_alarm)
+    ScreenKey.More -> CouiIcons.Outlined.Setting
     else -> error("$key 不是顶层页签")
+}
+
+@Composable
+internal actual fun bottomTabSelectedIcon(key: ScreenKey): ImageVector = when (key) {
+    ScreenKey.More -> CouiIcons.Filled.Setting
+    else -> bottomTabIcon(key)
 }
 
 /**
@@ -145,7 +152,7 @@ internal fun LocationPermissionOnboarding(
             },
             icon = {
                 Icon(
-                    imageVector = Icons.Default.DirectionsBus,
+                    imageVector = vectorResource(Res.drawable.ic_bus),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary
                 )

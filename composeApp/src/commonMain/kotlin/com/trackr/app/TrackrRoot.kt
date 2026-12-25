@@ -403,6 +403,7 @@ private fun TrackrNavApp(
                     { remindersAddRequest.value = true }
                 }
                 val searchIcon = CouiIcons.Outlined.Search
+                val addIcon = CouiIcons.Filled.Add
                 val leftVisible = showBottomSearchButton && navigationState.topLevel == ScreenKey.Home && !isHomeSearching
                 // 底栏左侧无色透明玻璃搜索融球：由设置开关控制，仅在首页且未展开搜索时融出，切页签、展开搜索或关闭开关时柔和融入底栏
                 val leftAction = remember(searchIcon, leftVisible, openHomeSearch) {
@@ -418,6 +419,7 @@ private fun TrackrNavApp(
                     showTransitCodeButton,
                     openTransitCode,
                     openAddReminder,
+                    addIcon,
                 ) {
                     when (navigationState.topLevel) {
                         ScreenKey.Home -> AppTabBarAction(
@@ -427,7 +429,7 @@ private fun TrackrNavApp(
                             visible = showTransitCodeButton,
                         )
                         ScreenKey.Reminders -> AppTabBarAction(
-                            icon = TrackrIcons.Plus,
+                            icon = addIcon,
                             contentDescription = "新建定时",
                             onClick = openAddReminder,
                             visible = true,

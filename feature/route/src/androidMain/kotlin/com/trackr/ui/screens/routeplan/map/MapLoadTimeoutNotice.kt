@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Warning
 import com.trackr.core.designsystem.coui.Button
 import com.trackr.core.designsystem.coui.Card
 import com.trackr.core.designsystem.coui.CardDefaults
@@ -26,11 +24,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.trackr.core.designsystem.resources.Res
 import com.trackr.core.designsystem.resources.action_retry
+import com.trackr.core.designsystem.resources.ic_warning
 import com.trackr.feature.route.resources.Res as RouteRes
 import com.trackr.feature.route.resources.route_map_diag
 import com.trackr.feature.route.resources.route_map_not_loaded
 import com.trackr.feature.route.resources.route_map_skip
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.vectorResource
 
 /**
  * 底图加载失败 / 超时提示：不销毁地图，只做浮层说明 + 重试 / 诊断入口。
@@ -53,7 +53,7 @@ internal fun MapLoadTimeoutNotice(
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = Icons.Default.Warning,
+                    imageVector = vectorResource(Res.drawable.ic_warning),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.size(18.dp)

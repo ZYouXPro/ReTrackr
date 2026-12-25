@@ -2,51 +2,114 @@ package com.trackr.ui.icons
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
 /**
- * commonMain 能用的图标（commonMain 没有 material-icons 依赖）。路径取自 v3 设计稿 `redesign_v3.html` 的 `<symbol>`，
- * 都是 Material 图标的 24×24 路径。第 21 步加；别的页面要新图标就往这里加。
+ * commonMain 通用图标（遵循 COUI-Kit 图标建议，统一采用 Lucide Icons v1.96.0 24×24 2dp 圆头描边体系）。
  */
 object TrackrIcons {
-    val Back: ImageVector by lazy { icon("Back", "M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z") }
+    /** 返回箭头（Lucide arrow-left） */
+    val Back: ImageVector by lazy {
+        lucideIcon(
+            name = "Back",
+            paths = listOf(
+                "m12 19-7-7 7-7",
+                "M19 12H5",
+            ),
+        )
+    }
+    /** 关闭（Lucide x） */
     val Close: ImageVector by lazy {
-        icon("Close", "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z")
-    }
-    val Check: ImageVector by lazy { icon("Check", "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z") }
-    val Star: ImageVector by lazy {
-        icon(
-            "Star",
-            "M22 9.24l-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 9.24zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.4z"
+        lucideIcon(
+            name = "Close",
+            paths = listOf(
+                "M18 6 6 18",
+                "m6 6 12 12",
+            ),
         )
     }
-    val StarFilled: ImageVector by lazy {
-        icon("StarFilled", "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z")
-    }
-    val Play: ImageVector by lazy { icon("Play", "M8 5v14l11-7z") }
+    /** 勾选（Lucide check） */
+    val Check: ImageVector by lazy { lucideIcon("Check", listOf("M20 6 9 17l-5-5")) }
+    /** 未收藏星标（Lucide star） */
+    val Star: ImageVector by lazy { lucideIcon("Star", listOf("M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z")) }
+    /** 已收藏实心星标（Lucide star） */
+    val StarFilled: ImageVector by lazy { lucideIcon("StarFilled", listOf("M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"), filled = true) }
+    /** 开始追踪（Lucide play） */
+    val Play: ImageVector by lazy { lucideIcon("Play", listOf("M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"), filled = true) }
+    /** 乘车码（Lucide qr-code） */
     val Qr: ImageVector by lazy {
-        icon(
-            "Qr",
-            "M3 11h8V3H3v8zm2-6h4v4H5V5zM3 21h8v-8H3v8zm2-6h4v4H5v-4zM13 3v8h8V3h-8zm6 6h-4V5h4v4zM13 13h2v2h-2zM15 15h2v2h-2zM13 17h2v2h-2zM17 17h2v2h-2zM19 19h2v2h-2zM15 19h2v2h-2zM17 13h2v2h-2zM19 15h2v2h-2z"
+        lucideIcon(
+            name = "Qr",
+            paths = listOf(
+                "M 4 3 h 3 a 1 1 0 0 1 1 1 v 3 a 1 1 0 0 1 -1 1 h -3 a 1 1 0 0 1 -1 -1 v -3 a 1 1 0 0 1 1 -1 z",
+                "M 17 3 h 3 a 1 1 0 0 1 1 1 v 3 a 1 1 0 0 1 -1 1 h -3 a 1 1 0 0 1 -1 -1 v -3 a 1 1 0 0 1 1 -1 z",
+                "M 4 16 h 3 a 1 1 0 0 1 1 1 v 3 a 1 1 0 0 1 -1 1 h -3 a 1 1 0 0 1 -1 -1 v -3 a 1 1 0 0 1 1 -1 z",
+                "M21 16h-3a2 2 0 0 0-2 2v3",
+                "M21 21v.01",
+                "M12 7v3a2 2 0 0 1-2 2H7",
+                "M3 12h.01",
+                "M12 3h.01",
+                "M12 16v.01",
+                "M16 12h1",
+                "M21 12v.01",
+                "M12 21v-1",
+            ),
         )
     }
-    val Plus: ImageVector by lazy { icon("Plus", "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z") }
-    val Navigation: ImageVector by lazy { icon("Navigation", "M21 3L3 10.53v.98l6.84 2.65L12.48 21h.98L21 3z") }
-    val ChevronRight: ImageVector by lazy { icon("ChevronRight", "M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z") }
-
-    /** 换向：两个反向箭头（Material `swap_horiz`），站点页在同名站台之间来回切 */
+    /** 加号（Lucide plus） */
+    val Plus: ImageVector by lazy {
+        lucideIcon(
+            name = "Plus",
+            paths = listOf(
+                "M5 12h14",
+                "M12 5v14",
+            ),
+        )
+    }
+    /** 地图导航（Lucide navigation） */
+    val Navigation: ImageVector by lazy { lucideIcon("Navigation", listOf("M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z")) }
+    /** 向右箭头（Lucide chevron-right） */
+    val ChevronRight: ImageVector by lazy { lucideIcon("ChevronRight", listOf("m9 18 6-6-6-6")) }
+    /** 换向（Lucide arrow-left-right） */
     val Swap: ImageVector by lazy {
-        icon("Swap", "M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z")
+        lucideIcon(
+            name = "Swap",
+            paths = listOf(
+                "M8 3 4 7l4 4",
+                "M4 7h16",
+                "m16 21 4-4-4-4",
+                "M20 17H4",
+            ),
+        )
     }
 
-    private fun icon(name: String, pathData: String): ImageVector =
-        ImageVector.Builder(
+    private fun lucideIcon(
+        name: String,
+        paths: List<String>,
+        filled: Boolean = false,
+    ): ImageVector {
+        val builder = ImageVector.Builder(
             name = "TrackrIcons.$name",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
             viewportWidth = 24f,
-            viewportHeight = 24f
-        ).addPath(pathData = addPathNodes(pathData), fill = SolidColor(Color.Black)).build()
+            viewportHeight = 24f,
+        )
+        val brush = SolidColor(Color.Black)
+        paths.forEach { d ->
+            builder.addPath(
+                pathData = addPathNodes(d),
+                fill = if (filled) brush else null,
+                stroke = brush,
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
+        }
+        return builder.build()
+    }
 }

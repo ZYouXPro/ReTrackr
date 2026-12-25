@@ -19,7 +19,11 @@ internal expect fun PlatformHost(enabled: Boolean, content: @Composable () -> Un
 @Composable
 internal expect fun PermissionOnboarding(afterOnboarding: @Composable () -> Unit)
 
-/** 底栏图标（Material 图标） */
+/** 底栏未选中图标（Lucide Icons / COUI Icons） */
 @Composable
 internal expect fun bottomTabIcon(key: ScreenKey): ImageVector
+
+/** 底栏选中图标（COUI 配对页签提供 Filled 样式，其余与未选中一致） */
+@Composable
+internal expect fun bottomTabSelectedIcon(key: ScreenKey): ImageVector
 
