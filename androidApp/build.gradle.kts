@@ -34,8 +34,8 @@ val amapAndroidKeyRelease = localOrEnv("AMAP_ANDROID_KEY_RELEASE").ifBlank { ama
 val amapWebServiceKey = localOrEnv("AMAP_WEB_KEY")
 
 // 版本号唯一来源：defaultConfig 与 APK 产物命名都读这里，改一处即可
-val appVersionCode = 200
-val appVersionName = "2.0.0"
+val appVersionCode = 210
+val appVersionName = "2.1.0"
 
 android {
     namespace = "com.trackr"
