@@ -139,7 +139,12 @@ fun AboutScreen(
                 UpdateRow(state = state, onClick = { onEvent(AboutEvent.CheckForUpdates) })
                 Divider()
             }
-            CouiPreference(title = "ReTrackr", value = "zyoux")
+            LinkRow(
+                title = "ReTrackr",
+                value = "zyoux",
+                badge = "为我发电",
+                onClick = { uriHandler.openUri(AFDIAN_URL) }
+            )
             Divider()
             LinkRow(
                 title = "UI",
