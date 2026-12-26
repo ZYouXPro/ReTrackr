@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="乐追（ReTrackr）—— 开源、零广告的 Android 实时公交到站追踪应用。基于 COUI-Kit 17 与 Kotlin Multiplatform 构建，在浏览器内即可 1:1 体验真实界面与 COUI 物理交互。">
+  <meta name="description" content="乐追（ReTrackr）—— 开源、零广告的 Android 实时公交到站追踪应用。基于 COUI-Kit 17 与 Kotlin Multiplatform 构建，页面内嵌网页演示仅供参考基本功能及布局，具体体验请实机安装。">
   <title>乐追 · ReTrackr — Android 实时公交到站追踪</title>
-  <link rel="icon" href="./retrackr-logo.svg?v=5" type="image/svg+xml">
-  <script src="./theme.js?v=5"></script>
-  <link rel="stylesheet" href="./style.css?v=5">
-  <script src="./coui-kit-web.js?v=5" defer></script>
-  <script src="./app.js?v=5" defer></script>
+  <link rel="icon" href="./retrackr-logo.svg?v=6" type="image/svg+xml">
+  <script src="./theme.js?v=6"></script>
+  <link rel="stylesheet" href="./style.css?v=6">
+  <script src="./coui-kit-web.js?v=6" defer></script>
+  <script src="./app.js?v=6" defer></script>
 </head>
 <body>
 <!-- COUI 6 层渐进顶栏模糊 -->
@@ -21,7 +21,7 @@
     <!-- COUI 悬浮胶囊顶部导航 -->
     <header class="top-nav" aria-label="顶部导航">
       <a class="brand" href="#top" aria-label="乐追 ReTrackr 首页">
-        <img class="brand-icon" src="./retrackr-logo.svg?v=5" alt="" width="34" height="34">
+        <img class="brand-icon" src="./retrackr-logo.svg?v=6" alt="" width="34" height="34">
         <span class="brand-text">
           <span class="brand-name">乐追</span>
           <span class="brand-sub">ReTrackr</span>
@@ -66,12 +66,12 @@
     </nav>
 
     <main id="top">
-      <!-- ==================== Hero：左侧介绍 + 右侧 1:1 真实可交互 App 手机模拟器 ==================== -->
+      <!-- ==================== Hero：左侧介绍 + 右侧 OPPO Find X9 外观框交互演示 ==================== -->
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
           <a class="hero-eyebrow" href="#coui-lab">
             <span class="hero-eyebrow-ver">COUI-Kit 17</span>
-            <span>真机 1:1 界面与阻尼弹簧交互</span>
+            <span>基本功能与布局演示（非 1:1 效果）</span>
             <span aria-hidden="true">›</span>
           </a>
 
@@ -114,39 +114,65 @@
           </ul>
 
           <div class="hero-quick-guide">
-            <strong>右侧就是可操作的 1:1 乐追演示机（非静态图）：</strong>
-            <span>1. 底栏由 <strong>WebGL SDF 融球着色器</strong>实时渲染（零重影），按住胶囊横拖跨项，或<strong>按住左右圆球向胶囊拖</strong>拉出液态粘连；<br>2. 首页点搜索栏分裂「取消」并自动收起左侧搜索融球，点「文灶站」进入<strong>站点详情多选一起等</strong>，点线路卡看横/竖走向条；<br>3. 任意 <strong>COUI 28dp 磨砂菜单</strong>弹出后均可按住菜单本体<strong>拖拽拉伸变形</strong>，松手带初速度回弹。</span>
+            <div class="hero-guide-head">
+              <strong>交互演示说明</strong>
+              <span class="coui-pill coui-pill-orange">非 1:1 效果</span>
+            </div>
+            <p class="hero-guide-disclaimer">本网页展示并非 1:1 实机效果，仅供参考基本功能及布局，具体体验请实机安装。</p>
+            <span>1. 追踪时黑色<strong>流体云胶囊</strong>从居中前置摄像头两侧展开，点击可展开/收起进度卡片；<br>2. 底栏采用 <strong>WebGL SDF 融球着色器</strong>模拟粘连动画，按住胶囊横拖切页或拖拉圆球体验交互；<br>3. 首页点搜索栏分裂「取消」并收起左侧搜索融球，点「文灶站」查看多选一起等，任意下拉菜单可拖动回弹。</span>
           </div>
         </div>
 
-        <!-- 右侧：1:1 ReTrackr 真实界面交互演示手机 -->
+        <!-- 右侧：OPPO Find X9 外观框交互演示（非 1:1 效果，仅供参考基本功能及布局） -->
         <div class="phone-stage">
-          <div class="phone-bezel">
+          <div class="phone-bezel fx9-chassis" aria-label="OPPO Find X9 外观框（交互演示，非 1:1 效果）">
+            <!-- OPPO Find X9 侧边物理按键（左 Snap Key / 右 音量键 + 电源键） -->
+            <span class="fx9-btn fx9-btn-snap" aria-hidden="true"></span>
+            <span class="fx9-btn fx9-btn-vol" aria-hidden="true"></span>
+            <span class="fx9-btn fx9-btn-pwr" aria-hidden="true"></span>
+            <!-- 中框天线断点 -->
+            <span class="fx9-antenna fx9-ant-tl" aria-hidden="true"></span>
+            <span class="fx9-antenna fx9-ant-tr" aria-hidden="true"></span>
+            <span class="fx9-antenna fx9-ant-bl" aria-hidden="true"></span>
+            <span class="fx9-antenna fx9-ant-br" aria-hidden="true"></span>
+            <span class="fx9-antenna fx9-ant-lu" aria-hidden="true"></span>
+            <span class="fx9-antenna fx9-ant-rl" aria-hidden="true"></span>
+            <!-- 顶部黑边超窄听筒微缝 -->
+            <span class="fx9-speaker" aria-hidden="true"></span>
+
             <div id="phone-screen" class="phone-screen">
-              <!-- ColorOS 状态栏 + 真实流体云胶囊 -->
+              <!-- ColorOS 状态栏（时间 / 信号 / 电池） -->
               <div class="os-statusbar">
-                <div class="os-status-left">
-                  <span>08:30</span>
-                  <button type="button" id="phone-fc-capsule" class="fc-capsule" title="点击展开流体云进度卡">
-                    <span class="fc-capsule-dot"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6 2 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 6h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="m22 7-2-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 6 3 h 12 a 2 2 0 0 1 2 2 v 12 a 2 2 0 0 1 -2 2 h -12 a 2 2 0 0 1 -2 -2 v -12 a 2 2 0 0 1 2 -2 z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 11h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 15h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 15h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 19v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 21v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                    <span id="phone-fc-short">1路 2站</span>
-                  </button>
-                </div>
-                <span class="os-camera-dot" aria-hidden="true"></span>
+                <span class="os-status-time">08:30</span>
                 <div class="os-status-right" aria-hidden="true">
-                  <span style="font-size:0.64rem">5G</span>
-                  <span style="display:inline-block;width:18px;height:10px;border:1.5px solid currentColor;border-radius:3px;padding:1px"><span style="display:block;width:78%;height:100%;background:currentColor;border-radius:1px"></span></span>
+                  <span class="os-status-5g">5G</span>
+                  <span class="os-signal-bars"><i></i><i></i><i></i><i></i></span>
+                  <span class="os-battery"><span></span></span>
                 </div>
               </div>
 
-              <!-- ColorOS 流体云展开悬浮卡片（NotificationCompat.ProgressStyle 还原） -->
+              <!-- 流体云胶囊：严格居中包裹在前置摄像头挖孔上 -->
+              <button type="button" id="phone-fc-capsule" class="fc-capsule" aria-expanded="false" aria-controls="phone-fc-card" title="点击展开流体云进度卡">
+                <span class="fc-wing-left">
+                  <span class="fc-capsule-dot"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6 2 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 6h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="m22 7-2-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 6 3 h 12 a 2 2 0 0 1 2 2 v 12 a 2 2 0 0 1 -2 2 h -12 a 2 2 0 0 1 -2 -2 v -12 a 2 2 0 0 1 2 -2 z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 11h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 15h.01" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 15h.01" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 19v2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 21v-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                </span>
+                <span class="fc-camera-spacer" aria-hidden="true"></span>
+                <span class="fc-wing-right">
+                  <span id="phone-fc-short" class="fc-short">1路 2站</span>
+                </span>
+              </button>
+
+              <!-- 物理前置摄像头挖孔：始终位于屏幕顶部正中，流体云从此处对称展开 -->
+              <span class="os-camera-dot" aria-hidden="true"></span>
+
+              <!-- ColorOS 流体云展开悬浮卡片（从居中摄像头向下展开） -->
               <div id="phone-fc-card" class="fc-overlay-card" hidden>
                 <div class="fc-top">
                   <span class="fc-top-left">
-                    <span class="fc-capsule-dot"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6 2 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 6h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="m22 7-2-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 6 3 h 12 a 2 2 0 0 1 2 2 v 12 a 2 2 0 0 1 -2 2 h -12 a 2 2 0 0 1 -2 -2 v -12 a 2 2 0 0 1 2 -2 z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 11h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 15h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 15h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 19v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 21v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="fc-capsule-dot"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6 2 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 6h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="m22 7-2-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 6 3 h 12 a 2 2 0 0 1 2 2 v 12 a 2 2 0 0 1 -2 2 h -12 a 2 2 0 0 1 -2 -2 v -12 a 2 2 0 0 1 2 -2 z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 11h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 15h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 15h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 19v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 21v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     <span id="phone-fc-sub">乐追 · 候车追踪 · 第4站</span>
                   </span>
-                  <span>展示</span>
+                  <button type="button" id="phone-fc-collapse" class="fc-collapse-btn" title="收起流体云卡片">收起</button>
                 </div>
                 <div>
                   <p id="phone-fc-title" class="fc-title">1路 开往 厦大（南普陀）站</p>
@@ -167,7 +193,7 @@
 
               <!-- 主内容滚动视口（4 个一级页签） -->
               <div class="app-viewport">
-                <!-- Page 0: BusHomeScreen（1:1 真实结构） -->
+                <!-- Page 0: BusHomeScreen（演示结构） -->
                 <div class="app-page" data-tab-page="0">
                   <div class="app-city-bar">
                     <button type="button" id="phone-city-btn" class="app-city-btn" title="切换城市">
@@ -276,7 +302,7 @@
                   </div>
                 </div>
 
-                <!-- Page 1: 1:1 真实 RoutePlanScreen（全屏地图 + 顶部 SearchConsole 岛 + 底部 SchemePanel） -->
+                <!-- Page 1: RoutePlanScreen（演示结构：全屏地图 + 顶部 SearchConsole 岛 + 底部 SchemePanel） -->
                 <div class="app-page app-page-route" data-tab-page="1" hidden>
                   <div class="rp-map-bg" aria-hidden="true">
                     <svg class="rp-map-svg" viewBox="0 0 360 660" preserveAspectRatio="xMidYMid slice">
@@ -333,7 +359,7 @@
                   </div>
                 </div>
 
-                <!-- Page 2: 1:1 真实 RemindersScreen（NextTriggerHeroCard + ReminderCard + 右下角黄色 + 融球） -->
+                <!-- Page 2: RemindersScreen（演示结构：NextTriggerHeroCard + ReminderCard + 右下角黄色 + 融球） -->
                 <div class="app-page" data-tab-page="2" hidden>
                   <div class="app-city-bar">
                     <div style="display:flex;align-items:center;gap:8px">
@@ -387,7 +413,7 @@
                   </div>
                 </div>
 
-                <!-- Page 3: MeScreen（1:1 设置页，含真实 OverlayDropdownPreference 与可拖拽 Switch） -->
+                <!-- Page 3: MeScreen（演示设置页，含 OverlayDropdownPreference 与可拖拽 Switch） -->
                 <div class="app-page" data-tab-page="3" hidden>
                   <div class="app-city-bar">
                     <span class="app-city-name">设置</span>
@@ -452,7 +478,7 @@
                 </div>
               </div>
 
-              <!-- 手机内部二级页：LineDetailScreen（1:1 真实图标 + 横/竖双走向条 + 定位/追踪/换向/乘车码） -->
+              <!-- 手机内部二级页：LineDetailScreen（演示图标 + 横/竖双走向条 + 定位/追踪/换向/乘车码） -->
               <div id="phone-line-detail" class="app-subpage-overlay" hidden>
                 <div class="app-sub-topbar">
                   <button type="button" id="ld-back-btn" class="app-sub-icon-btn" aria-label="返回"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 12H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -599,18 +625,21 @@
               <div id="phone-toast" class="phone-toast" role="status" aria-live="polite"></div>
             </div>
           </div>
-          <p class="phone-caption-hint">界面数据仅供展示 · 点击内部组件即可体验真实交互</p>
+          <p class="phone-caption-hint">
+            <span class="phone-model-tag">OPPO Find X9 外观框</span>
+            <span>本演示非 1:1 效果，仅供参考基本功能及布局，具体体验请实机安装</span>
+          </p>
         </div>
       </section>
 
-      <!-- ==================== COUI-Kit 17 交互组件实验室（对齐 COUI17 Web 组件交互手感） ==================== -->
+      <!-- ==================== COUI-Kit 17 交互组件实验室（Web 模拟演示） ==================== -->
       <section id="coui-lab" class="section reveal" aria-labelledby="lab-title">
         <div class="section-header">
           <div>
-            <h2 id="lab-title" class="section-title">COUI-Kit 17 物理组件实验室</h2>
-            <p class="section-subtitle">基于真实 COUI-Kit 源码参数移植的 Web 阻尼弹簧引擎：每一项都可以直接拖拽、滑动、拉伸体验原厂手感。</p>
+            <h2 id="lab-title" class="section-title">COUI-Kit 17 交互组件演示</h2>
+            <p class="section-subtitle">参考 COUI-Kit 交互逻辑构建的 Web 模拟演示（非 1:1 效果，仅供参考基本功能及布局，具体体验请实机安装）。</p>
           </div>
-          <span class="coui-pill">CouiSpring · TouchMotion</span>
+          <span class="coui-pill">Web 交互示意</span>
         </div>
 
         <div class="lab-grid">

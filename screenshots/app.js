@@ -37,7 +37,7 @@
     '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/>' +
     '<circle cx="12" cy="10" r="3"/></svg>';
 
-  /* ==================== 1. ReTrackr 1:1 真实轻量 App 演示机 ==================== */
+  /* ==================== 1. ReTrackr 功能与布局演示机（非 1:1 效果） ==================== */
   function initPhoneSimulator() {
     const phoneScreen = document.getElementById("phone-screen");
     const phoneNavRoot = document.getElementById("phone-cnb");
@@ -156,6 +156,7 @@
     const fcCapsule = document.getElementById("phone-fc-capsule");
     const fcShort = document.getElementById("phone-fc-short");
     const fcCard = document.getElementById("phone-fc-card");
+    const fcCollapseBtn = document.getElementById("phone-fc-collapse");
     const fcSub = document.getElementById("phone-fc-sub");
     const fcTitle = document.getElementById("phone-fc-title");
     const fcContent = document.getElementById("phone-fc-content");
@@ -200,8 +201,10 @@
       const dir = lineDirs[appState.dirIdx];
       const stop = dir.stops[appState.stopIdx];
 
-      fcCapsule.hidden = !appState.tracking;
-      fcCard.hidden = !(appState.tracking && appState.fcExpanded);
+      const expanded = appState.tracking && appState.fcExpanded;
+      fcCapsule.hidden = !appState.tracking || expanded;
+      fcCapsule.setAttribute("aria-expanded", String(expanded));
+      fcCard.hidden = !expanded;
       if (appState.watchLinesText) {
         fcShort.textContent = "一起等 2分";
         fcSub.textContent = "乐追 · 一起等 · 文灶站";
@@ -297,6 +300,9 @@
     }
 
     fcCapsule.addEventListener("click", () => { appState.fcExpanded = !appState.fcExpanded; renderTrackingAndLine(); });
+    if (fcCollapseBtn) {
+      fcCollapseBtn.addEventListener("click", () => { appState.fcExpanded = false; renderTrackingAndLine(); });
+    }
     fcAlertBtn.addEventListener("click", () => { appState.alertStops = (appState.alertStops % 3) + 1; renderTrackingAndLine(); });
     fcStopBtn.addEventListener("click", () => {
       appState.tracking = false;
@@ -791,7 +797,7 @@
         openPhoneSheet("关于乐追", (body) => {
           body.innerHTML =
             '<div style="text-align:center;padding:6px 0 8px">' +
-            '<img src="./retrackr-logo.svg?v=5" width="60" height="60" alt="" style="filter:drop-shadow(0 4px 10px rgba(15,23,42,.15))">' +
+            '<img src="./retrackr-logo.svg?v=6" width="60" height="60" alt="" style="filter:drop-shadow(0 4px 10px rgba(15,23,42,.15))">' +
             '<div style="font-size:1.05rem;font-weight:700;margin-top:6px">乐追 · ReTrackr</div>' +
             "</div>" +
             '<div class="app-card-group" style="margin:0">' +
