@@ -1,806 +1,843 @@
 (function () {
   "use strict";
 
+  const C = window.CouiWeb;
   const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* ==================== 1. COUI SegmentedControl 滑动指示器 ==================== */
-  function initSegmentedControls() {
-    const groups = document.querySelectorAll("[data-coui-segmented]");
-    const updaters = [];
+  const SVG_QR =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/>' +
+    '<path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M12 21v-1"/></svg>';
+  const SVG_PLUS =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M5 12h14"/><path d="M12 5v14"/></svg>';
+  const SVG_BUS =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M8 15h.01"/><path d="M16 15h.01"/></svg>';
+  const SVG_ACC =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M13.76 17.5a5 5 0 0 0-6.88-6"/><path d="M18 19v-5.78a1 1 0 0 0-1.196-.98L13 13"/>' +
+    '<path d="M4.24 14.5a5 5 0 0 0 6.88 6"/><path d="m5 8 2.527-2.527a1 1 0 0 1 1.091-.215l4.802 2a.5.5 0 0 1 .215.753L11.14 11.5"/>' +
+    '<circle cx="16" cy="4" r="1" fill="currentColor"/></svg>';
 
-    groups.forEach((group) => {
-      const thumb = group.querySelector(".coui-segmented-thumb");
-      const buttons = Array.from(group.querySelectorAll(".coui-segmented-btn"));
-      if (!thumb || buttons.length === 0) return;
+  /* ==================== 1. ReTrackr v2.1.1 1:1 交互手机模拟器 ==================== */
+  function initPhoneSimulator() {
+    const phoneScreen = document.getElementById("phone-screen");
+    const phoneNavRoot = document.getElementById("phone-cnb");
+    if (!phoneScreen || !phoneNavRoot) return;
 
-      const updateThumb = () => {
-        const active = buttons.find((b) => b.classList.contains("is-active")) || buttons[0];
-        if (!active) return;
-        thumb.style.width = `${active.offsetWidth}px`;
-        thumb.style.transform = `translateX(${active.offsetLeft}px)`;
-      };
+    const pages = Array.from(phoneScreen.querySelectorAll(".app-page"));
+    const phoneToast = document.getElementById("phone-toast");
+    let toastTimer = 0;
 
-      buttons.forEach((btn) => {
-        btn.addEventListener("click", () => {
-          buttons.forEach((b) => {
-            const isTarget = b === btn;
-            b.classList.toggle("is-active", isTarget);
-            b.setAttribute("aria-selected", String(isTarget));
-          });
-          updateThumb();
-          group.dispatchEvent(new CustomEvent("coui-segment-change", { detail: btn.dataset.value }));
-        });
-      });
-
-      updaters.push(updateThumb);
-      requestAnimationFrame(updateThumb);
-    });
-
-    let rafId = 0;
-    window.addEventListener("resize", () => {
-      cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => updaters.forEach((fn) => fn()));
-    });
-
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => updaters.forEach((fn) => fn()));
+    function showToast(msg) {
+      if (!phoneToast) return;
+      phoneToast.textContent = msg;
+      phoneToast.classList.add("is-show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => phoneToast.classList.remove("is-show"), 1900);
     }
-  }
 
-  /* ==================== 2. Hero 真实 ColorOS 流体云 + 线路走向条互动 ==================== */
-  function initHeroDemo() {
-    const fcShell = document.getElementById("fluid-cloud-shell");
-    const fcCapsule = document.getElementById("fluid-cloud-capsule");
-    const fcCard = document.getElementById("fluid-cloud-card");
-    const fcShort = document.getElementById("fc-short");
-    const fcSub = document.getElementById("fc-sub");
-    const fcTitle = document.getElementById("fc-title");
-    const fcContent = document.getElementById("fc-content");
-    const fcFill = document.getElementById("fc-progress-fill");
-    const fcBus = document.getElementById("fc-tracker-bus");
-    const fcDots = Array.from(document.querySelectorAll("#fc-progress-dots span"));
-    const fcAlertBtn = document.getElementById("fc-alert-btn");
-    const fcStopBtn = document.getElementById("fc-stop-btn");
+    // ---- 手机全局业务状态 ----
+    const appState = {
+      tab: 0, // 0 公交, 1 路线, 2 定时, 3 设置
+      city: "厦门",
+      tracking: true,
+      alertStops: 2,
+      favLimit: 4,
+      railMode: "横向走向条",
+      accuracy: "模糊（约 100 米）",
+      showSearchFab: true,
+      showTransitFab: true,
+      elderMode: false,
+      dirIdx: 0,
+      stopIdx: 3,
+      lineFav: true,
+      fcExpanded: false,
+    };
 
-    const dirBtn = document.getElementById("demo-swap-btn");
-    const trackBtn = document.getElementById("demo-track-btn");
-    const routeDir = document.getElementById("demo-route-dir");
-    const stopPill = document.getElementById("demo-stop-pill");
-    const stopOrder = document.getElementById("demo-stop-order");
-    const etaMain = document.getElementById("demo-eta-main");
-    const etaSub = document.getElementById("demo-eta-sub");
-    const badgesWrap = document.getElementById("demo-badges-inline");
-    const busChipsWrap = document.getElementById("demo-bus-chips");
-    const stopsWrap = document.getElementById("demo-stops");
-
-    if (!dirBtn || !trackBtn || !stopsWrap) return;
-
-    const svgBus =
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      '<rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M8 15h.01"/><path d="M16 15h.01"/></svg>';
-    const svgAcc =
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      '<path d="M13.76 17.5a5 5 0 0 0-6.88-6"/><path d="M18 19v-5.78a1 1 0 0 0-1.196-.98L13 13"/>' +
-      '<path d="M4.24 14.5a5 5 0 0 0 6.88 6"/><path d="m5 8 2.527-2.527a1 1 0 0 1 1.091-.215l4.802 2a.5.5 0 0 1 .215.753L11.14 11.5"/>' +
-      '<circle cx="16" cy="4" r="1" fill="currentColor"/></svg>';
-
-    const directions = [
+    const lineDirs = [
       {
         dir: "火车站南广场站 → 厦大（南普陀）站",
-        endStop: "厦大（南普陀）站",
+        end: "厦大（南普陀）站",
         buses: [
-          { plate: "9168D", left: "16%", accessible: true, arrived: false, crowd: true },
-          { plate: "到站", left: "63%", accessible: true, arrived: true, crowd: false },
+          { plate: "9168D", left: "14%", acc: true, arrived: false },
+          { plate: "到站", left: "50%", acc: true, arrived: true },
         ],
         stops: [
-          { name: "火车站南", order: 1, metro: "", eta: "下一班", unit: "11:54", sub: "从 火车站南广场站 发车", short: "1路 等车", fcText: "火车站南：下一班 11:54 发车", pct: 18, tags: ["无障碍"] },
-          { name: "梧村站", order: 2, metro: "3号线", cls: "metro-cyan", eta: "1", unit: "分钟", sub: "即将进站 · 约 180 米", short: "即将到站", fcText: "梧村站：即将进站，准备上车", pct: 86, tags: ["舒适", "无障碍"] },
-          { name: "金榜公园", order: 3, metro: "", eta: "到站了", unit: "", sub: "9168D 已停靠本站", short: "到站了", fcText: "金榜公园：到站了，快去上车", pct: 100, tags: ["无障碍"] },
-          { name: "文灶站", order: 4, metro: "1号线", cls: "metro-orange", eta: "3", unit: "分钟", sub: "还有 2 站 · 约 640 米", short: "1路 2站", fcText: "文灶站：3 分钟 · 还有 2 站", pct: 62, tags: ["舒适", "无障碍"] },
+          { name: "火车站南广场", order: 1, metro: "", eta: "下一班", unit: "11:54", detail: "从始发站发车", facts: ["28km/h"], next: "全线 4 辆 · 查看", short: "1路 等车", fc: "火车站南广场：下一班 11:54", pct: 16 },
+          { name: "梧村站", order: 2, metro: "3号线", cls: "metro-cyan", eta: "1", unit: "分钟", detail: "即将进站", facts: ["180米", "9168D", "舒适"], next: "下一辆 6 分钟 · 4 站", short: "即将到站", fc: "梧村站：即将进站，准备上车", pct: 86 },
+          { name: "金榜公园", order: 3, metro: "", eta: "到站了", unit: "", detail: "已停靠本站", facts: ["9168D", "无障碍"], next: "下一辆 7 分钟 · 5 站", short: "到站了", fc: "金榜公园：到站了，快去上车", pct: 100 },
+          { name: "文灶站", order: 4, metro: "1号线", cls: "metro-orange", eta: "3", unit: "分钟", detail: "还有 2 站", facts: ["640米", "9168D", "28km/h", "无障碍"], next: "下一辆 8 分钟 · 5 站", short: "1路 2站", fc: "文灶站：3 分钟 · 还有 2 站", pct: 62 },
+          { name: "将军祠站", order: 5, metro: "", eta: "5", unit: "分钟", detail: "还有 3 站", facts: ["1.2公里", "9168D"], next: "下一辆 11 分钟 · 6 站", short: "1路 3站", fc: "将军祠站：5 分钟 · 还有 3 站", pct: 46 },
         ],
-        defaultStop: 3,
       },
       {
         dir: "厦大（南普陀）站 → 火车站南广场站",
-        endStop: "火车站南广场站",
+        end: "火车站南广场站",
         buses: [
-          { plate: "8205F", left: "34%", accessible: false, arrived: false, crowd: true },
-          { plate: "到站", left: "86%", accessible: true, arrived: true, crowd: false },
+          { plate: "8205F", left: "30%", acc: false, arrived: false },
+          { plate: "到站", left: "70%", acc: true, arrived: true },
         ],
         stops: [
-          { name: "厦大西村", order: 2, metro: "", eta: "4", unit: "分钟", sub: "还有 3 站 · 约 920 米", short: "1路 3站", fcText: "厦大西村：4 分钟 · 还有 3 站", pct: 34, tags: ["舒适"] },
-          { name: "镇海路", order: 5, metro: "1号线", cls: "metro-orange", eta: "2", unit: "分钟", sub: "还有 1 站 · 约 380 米", short: "1路 1站", fcText: "镇海路：2 分钟 · 还有 1 站", pct: 74, tags: ["舒适"] },
-          { name: "中山公园", order: 7, metro: "", eta: "1", unit: "分钟", sub: "即将进站 · 约 160 米", short: "即将到站", fcText: "中山公园：即将进站，准备上车", pct: 90, tags: ["舒适"] },
-          { name: "文灶站", order: 9, metro: "1号线", cls: "metro-orange", eta: "到站了", unit: "", sub: "已停靠本站", short: "到站了", fcText: "文灶站：到站了，快去上车", pct: 100, tags: ["无障碍"] },
+          { name: "厦大西村", order: 2, metro: "", eta: "4", unit: "分钟", detail: "还有 3 站", facts: ["920米", "8205F"], next: "下一辆 9 分钟", short: "1路 3站", fc: "厦大西村：4 分钟 · 还有 3 站", pct: 34 },
+          { name: "镇海路站", order: 5, metro: "1号线", cls: "metro-orange", eta: "2", unit: "分钟", detail: "还有 1 站", facts: ["380米", "8205F", "舒适"], next: "下一辆 7 分钟", short: "1路 1站", fc: "镇海路站：2 分钟 · 还有 1 站", pct: 74 },
+          { name: "中山公园", order: 7, metro: "", eta: "1", unit: "分钟", detail: "即将进站", facts: ["160米", "8205F"], next: "下一辆 6 分钟", short: "即将到站", fc: "中山公园：即将进站，准备上车", pct: 90 },
+          { name: "文灶站", order: 9, metro: "1号线", cls: "metro-orange", eta: "到站了", unit: "", detail: "已停靠本站", facts: ["8205F", "无障碍"], next: "下一辆 5 分钟", short: "到站了", fc: "文灶站：到站了，快去上车", pct: 100 },
+          { name: "火车站南", order: 12, metro: "3号线", cls: "metro-cyan", eta: "6", unit: "分钟", detail: "还有 4 站", facts: ["1.5公里", "8205F"], next: "下一辆 12 分钟", short: "1路 4站", fc: "火车站南：6 分钟 · 还有 4 站", pct: 40 },
         ],
-        defaultStop: 2,
       },
     ];
 
-    let dirIndex = 0;
-    let stopIndex = directions[0].defaultStop;
-    let isTracking = true;
-    let fcExpanded = false;
-    let alertStops = 2;
+    // ---- 流体云 DOM ----
+    const fcCapsule = document.getElementById("phone-fc-capsule");
+    const fcShort = document.getElementById("phone-fc-short");
+    const fcCard = document.getElementById("phone-fc-card");
+    const fcSub = document.getElementById("phone-fc-sub");
+    const fcTitle = document.getElementById("phone-fc-title");
+    const fcContent = document.getElementById("phone-fc-content");
+    const fcFill = document.getElementById("phone-fc-fill");
+    const fcBus = document.getElementById("phone-fc-bus");
+    const fcDots = Array.from(document.querySelectorAll("#phone-fc-dots span"));
+    const fcAlertBtn = document.getElementById("phone-fc-alert");
+    const fcStopBtn = document.getElementById("phone-fc-stop");
 
-    function renderHero() {
-      const dir = directions[dirIndex];
-      const stop = dir.stops[stopIndex];
+    // ---- 首页 TrackingCard DOM ----
+    const homeTrackCard = document.getElementById("home-tracking-card");
+    const homeTrackTitle = document.getElementById("home-tc-title");
+    const homeTrackNum = document.getElementById("home-tc-numeral");
+    const homeTrackDetail = document.getElementById("home-tc-detail");
+    const homeTrackStop = document.getElementById("home-tc-stop");
 
-      routeDir.textContent = dir.dir;
-      stopPill.textContent = stop.name;
-      stopOrder.textContent = `第 ${stop.order} 站`;
-      etaMain.innerHTML = stop.unit ? `${stop.eta}<small>${stop.unit}</small>` : stop.eta;
-      etaSub.textContent = stop.sub;
+    // ---- 线路详情二级页 DOM ----
+    const ldOverlay = document.getElementById("phone-line-detail");
+    const ldBack = document.getElementById("ld-back-btn");
+    const ldFav = document.getElementById("ld-fav-btn");
+    const ldDirTitle = document.getElementById("ld-dir-title");
+    const ldStopChip = document.getElementById("ld-stop-chip");
+    const ldStopStatus = document.getElementById("ld-stop-status");
+    const ldHeadline = document.getElementById("ld-headline");
+    const ldFacts = document.getElementById("ld-facts");
+    const ldNextText = document.getElementById("ld-next-text");
+    const ldBusLayer = document.getElementById("ld-bus-layer");
+    const ldStopsGrid = document.getElementById("ld-stops-grid");
+    const ldTrackBtn = document.getElementById("ld-track-btn");
+    const ldSwapBtn = document.getElementById("ld-swap-btn");
+    const ldCodeBtn = document.getElementById("ld-code-btn");
 
-      badgesWrap.innerHTML = stop.tags
-        .map((tag) => {
-          const cls = tag === "舒适" ? "coui-pill coui-pill-green" : "coui-pill";
-          return `<span class="${cls}">${tag}</span>`;
-        })
+    function renderTrackingAndLine() {
+      const dir = lineDirs[appState.dirIdx];
+      const stop = dir.stops[appState.stopIdx];
+
+      // 流体云
+      fcCapsule.hidden = !appState.tracking;
+      fcCard.hidden = !(appState.tracking && appState.fcExpanded);
+      fcShort.textContent = stop.short;
+      fcSub.textContent = `乐追 · 候车追踪 · 第${stop.order}站`;
+      fcTitle.textContent = `1路 开往 ${dir.end}`;
+      fcContent.textContent = stop.fc;
+      fcFill.style.width = `${stop.pct}%`;
+      fcBus.style.left = `${stop.pct}%`;
+      fcAlertBtn.textContent = `提前${appState.alertStops}站提醒`;
+      fcDots.forEach((d, idx) => d.classList.toggle("is-passed", stop.pct >= (idx + 1) * 20));
+
+      // 首页 TrackingCard
+      homeTrackCard.hidden = !appState.tracking;
+      homeTrackTitle.textContent = `1路 · ${stop.name}`;
+      homeTrackNum.innerHTML = stop.unit ? `${stop.eta}<small>${stop.unit}</small>` : stop.eta;
+      homeTrackDetail.textContent = `${stop.detail} · 开往 ${dir.end}`;
+
+      // LineDetailScreen
+      ldDirTitle.textContent = dir.dir;
+      ldStopChip.textContent = stop.name;
+      if (appState.tracking) {
+        ldStopStatus.className = "coui-pill coui-pill-green";
+        ldStopStatus.textContent = "追踪中";
+      } else {
+        ldStopStatus.className = "coui-pill coui-pill-neutral";
+        ldStopStatus.textContent = `第 ${stop.order} 站`;
+      }
+      ldHeadline.innerHTML = stop.unit ? `${stop.eta}<small>${stop.unit}</small>` : stop.eta;
+      ldFacts.innerHTML =
+        `<span>${stop.detail}</span>` +
+        stop.facts.map((f) => `<span class="ld-fact-chip">${f}</span>`).join("");
+      ldNextText.textContent = stop.next;
+
+      ldBusLayer.innerHTML = dir.buses
+        .map((b) => `<span class="rail-bus-chip${b.arrived ? " is-arrived" : ""}" style="left:${b.left}">${b.acc ? SVG_ACC : SVG_BUS}${b.plate}</span>`)
         .join("");
 
-      busChipsWrap.innerHTML = dir.buses
-        .map((b) => {
-          const icon = b.accessible ? svgAcc : svgBus;
-          const dot = b.crowd ? '<span class="rail-crowd-dot" aria-hidden="true"></span>' : "";
-          return `<span class="rail-bus-chip${b.arrived ? " is-arrived" : ""}" style="left:${b.left}">${dot}${icon}${b.plate}</span>`;
-        })
-        .join("");
-
-      stopsWrap.innerHTML = dir.stops
-        .map((s, idx) => {
-          const badge = s.metro ? `<span class="metro-badge ${s.cls}">${s.metro}</span>` : "";
+      ldStopsGrid.innerHTML = dir.stops
+        .map((s, i) => {
+          const m = s.metro ? `<span class="metro-badge ${s.cls}">${s.metro}</span>` : "";
           return (
-            `<button type="button" class="demo-stop-btn${idx === stopIndex ? " is-current" : ""}" data-stop-idx="${idx}">` +
-            `<span class="demo-stop-dot"></span>` +
-            `<span class="demo-stop-name">${s.name}</span>` +
-            badge +
-            `</button>`
+            `<button type="button" class="ld-stop-btn${i === appState.stopIdx ? " is-current" : ""}" data-sidx="${i}">` +
+            `<span class="ld-stop-dot"></span>` +
+            `<span class="ld-stop-name">${s.name}</span>${m}</button>`
           );
         })
         .join("");
 
-      stopsWrap.querySelectorAll(".demo-stop-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          stopIndex = Number(btn.dataset.stopIdx);
-          renderHero();
+      ldStopsGrid.querySelectorAll(".ld-stop-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          appState.stopIdx = Number(b.dataset.sidx);
+          renderTrackingAndLine();
         });
       });
 
-      trackBtn.classList.toggle("is-tracking", isTracking);
-      trackBtn.setAttribute("aria-pressed", String(isTracking));
-      trackBtn.innerHTML = isTracking
-        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>结束追踪'
-        : '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>追踪这班车';
-
-      // 更新真实 ColorOS 流体云状态
-      fcCapsule.classList.toggle("is-tracking", isTracking);
-      fcShell.classList.toggle("is-expanded", fcExpanded && isTracking);
-      fcCapsule.setAttribute("aria-expanded", String(fcExpanded && isTracking));
-      fcCard.hidden = !(fcExpanded && isTracking);
-
-      fcShort.textContent = isTracking ? stop.short : "点击追踪";
-      fcSub.textContent = `乐追 · 候车追踪 · 第${stop.order}站`;
-      fcTitle.textContent = `1路 开往 ${dir.endStop}`;
-      fcContent.textContent = stop.fcText;
-      fcFill.style.width = `${stop.pct}%`;
-      fcBus.style.left = `${stop.pct}%`;
-      fcAlertBtn.textContent = `提前${alertStops}站提醒`;
-      fcDots.forEach((dot, idx) => {
-        const threshold = (idx + 1) * 20;
-        dot.classList.toggle("is-passed", stop.pct >= threshold);
-      });
+      ldTrackBtn.classList.toggle("is-tracking", appState.tracking);
+      ldTrackBtn.textContent = appState.tracking ? "结束追踪" : "追踪这班车";
+      ldFav.classList.toggle("is-fav", appState.lineFav);
     }
 
     fcCapsule.addEventListener("click", () => {
-      if (!isTracking) {
-        isTracking = true;
-        fcExpanded = true;
-      } else {
-        fcExpanded = !fcExpanded;
-      }
-      renderHero();
+      appState.fcExpanded = !appState.fcExpanded;
+      renderTrackingAndLine();
     });
-
     fcAlertBtn.addEventListener("click", () => {
-      alertStops = (alertStops % 3) + 1;
-      renderHero();
+      appState.alertStops = (appState.alertStops % 3) + 1;
+      renderTrackingAndLine();
     });
-
     fcStopBtn.addEventListener("click", () => {
-      isTracking = false;
-      fcExpanded = false;
-      renderHero();
+      appState.tracking = false;
+      appState.fcExpanded = false;
+      renderTrackingAndLine();
+      showToast("已结束 1路 追踪");
     });
 
-    dirBtn.addEventListener("click", () => {
-      dirIndex = (dirIndex + 1) % directions.length;
-      stopIndex = directions[dirIndex].defaultStop;
-      renderHero();
+    homeTrackCard.addEventListener("click", (e) => {
+      if (e.target.closest("#home-tc-stop")) return;
+      ldOverlay.hidden = false;
+    });
+    homeTrackStop.addEventListener("click", (e) => {
+      e.stopPropagation();
+      appState.tracking = false;
+      appState.fcExpanded = false;
+      renderTrackingAndLine();
+      showToast("已结束 1路 追踪");
     });
 
-    trackBtn.addEventListener("click", () => {
-      isTracking = !isTracking;
-      if (!isTracking) fcExpanded = false;
-      renderHero();
+    phoneScreen.querySelectorAll("[data-open-line-detail]").forEach((row) => {
+      row.addEventListener("click", () => {
+        ldOverlay.hidden = false;
+      });
     });
 
-    renderHero();
-  }
+    ldBack.addEventListener("click", () => { ldOverlay.hidden = true; });
+    ldFav.addEventListener("click", () => {
+      appState.lineFav = !appState.lineFav;
+      renderTrackingAndLine();
+      showToast(appState.lineFav ? "已收藏 1路" : "已取消收藏");
+    });
+    ldTrackBtn.addEventListener("click", () => {
+      appState.tracking = !appState.tracking;
+      if (!appState.tracking) appState.fcExpanded = false;
+      renderTrackingAndLine();
+      showToast(appState.tracking ? "已开始追踪 · 流体云已升起" : "已结束追踪");
+    });
+    ldSwapBtn.addEventListener("click", () => {
+      appState.dirIdx = (appState.dirIdx + 1) % lineDirs.length;
+      appState.stopIdx = 2;
+      renderTrackingAndLine();
+      showToast("已切换反方向");
+    });
 
-  /* ==================== 3. 特色交互体验馆（#playground） ==================== */
-  function initPlayground() {
-    // 顶层 4 体验 Tab
-    const pgSeg = document.getElementById("pg-segmented");
-    const pgPanels = Array.from(document.querySelectorAll("[data-pg-panel]"));
-    if (pgSeg) {
-      pgSeg.addEventListener("coui-segment-change", (e) => {
-        const target = e.detail;
-        pgPanels.forEach((p) => {
-          p.hidden = p.dataset.pgPanel !== target;
+    // ---- 手机内部 BottomSheet（选城市 / 乘车码 / 定时滚轮） ----
+    const phoneSheetBackdrop = document.getElementById("phone-sheet-backdrop");
+    const phoneSheet = document.getElementById("phone-sheet");
+    const phoneSheetTitle = document.getElementById("phone-sheet-title");
+    const phoneSheetBody = document.getElementById("phone-sheet-body");
+    const phoneSheetClose = document.getElementById("phone-sheet-close");
+    const cityBtn = document.getElementById("phone-city-btn");
+    const cityNameEl = document.getElementById("phone-city-name");
+    const searchInput = document.getElementById("phone-search-input");
+
+    function closePhoneSheet() {
+      phoneSheetBackdrop.hidden = true;
+      cityBtn.classList.remove("is-open");
+    }
+
+    C.enhanceDraggableSheet(phoneSheetBackdrop, phoneSheet, closePhoneSheet);
+    phoneSheetClose.addEventListener("click", closePhoneSheet);
+    phoneSheetBackdrop.addEventListener("click", (e) => {
+      if (e.target === phoneSheetBackdrop) closePhoneSheet();
+    });
+
+    function openPhoneSheet(title, renderFn) {
+      phoneSheetTitle.textContent = title;
+      phoneSheetBody.innerHTML = "";
+      renderFn(phoneSheetBody);
+      phoneSheetBackdrop.hidden = false;
+    }
+
+    function openTransitCodeSheet() {
+      openPhoneSheet("乘车码", (body) => {
+        body.innerHTML =
+          '<div class="app-card-group" style="margin:0">' +
+          '<button type="button" class="app-pref-row" data-tc="支付宝乘车码"><span><span class="app-pref-title">支付宝乘车码</span><span class="app-pref-sub">一键唤起支付宝公交码</span></span><span class="app-pref-val is-accent">打开 ›</span></button>' +
+          '<button type="button" class="app-pref-row" data-tc="云闪付乘车码"><span><span class="app-pref-title">云闪付乘车码</span><span class="app-pref-sub">一键唤起云闪付乘车码</span></span><span class="app-pref-val is-accent">打开 ›</span></button>' +
+          '</div>';
+        body.querySelectorAll("[data-tc]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            closePhoneSheet();
+            showToast(`模拟唤起：${btn.dataset.tc}`);
+          });
         });
       });
     }
 
-    // ---- (A) COUI-Kit 融球底栏体验 ----
-    const mbWrap = document.getElementById("mb-bar-wrap");
-    const mbIndicator = document.getElementById("mb-tab-indicator");
-    const mbTabs = Array.from(document.querySelectorAll(".mb-tab-btn"));
-    const mbRightFab = document.getElementById("mb-fab-right-ui");
-    const mbLeftFab = document.getElementById("mb-fab-left-ui");
-    const mbSwitchLeft = document.getElementById("mb-switch-left");
-    const mbSwitchRight = document.getElementById("mb-switch-right");
-    const mbStatusPill = document.getElementById("mb-status-pill");
-    const mbPreviewTitle = document.getElementById("mb-preview-title");
-    const mbPreviewBadge = document.getElementById("mb-preview-badge");
-    const mbPreviewDesc = document.getElementById("mb-preview-desc");
-    const mbPreviewChips = document.getElementById("mb-preview-chips");
-    const mbToast = document.getElementById("mb-toast");
-
-    if (mbWrap && mbTabs.length === 4) {
-      let currentTab = 0;
-      let allowLeft = true;
-      let allowRight = true;
-      let widenTimer = 0;
-      let toastTimer = 0;
-
-      const svgQr =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-        '<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/>' +
-        '<path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M12 21v-1"/></svg>';
-      const svgPlus =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-        '<path d="M5 12h14"/><path d="M12 5v14"/></svg>';
-
-      const tabPages = [
-        {
-          title: "公交首页",
-          badge: "双侧融球",
-          desc: "左右两侧分别融出「搜索」无色玻璃球与「乘车码」彩色球，兼顾高频检索与刷码乘车。",
-          chips: ["左侧：透明搜索融球", "右侧：彩色乘车码融球"],
-        },
-        {
-          title: "路线规划",
-          badge: "无 FAB 宽底栏",
-          desc: "切至路线页后，两侧 FAB 先平滑融入中间胶囊，随后底栏自动拉宽至完整比例，视野更舒展。",
-          chips: ["无 FAB 自动拉宽", "3D 地图常驻不重建"],
-        },
-        {
-          title: "定时提醒",
-          badge: "右侧新建融球",
-          desc: "左侧搜索球融入底栏，右侧切换为 COUI 原厂加号融球，一键新建通勤定时与自动追踪。",
-          chips: ["右侧：COUI 加号融球", "内联时分滚轮"],
-        },
-        {
-          title: "设置",
-          badge: "无 FAB 宽底栏",
-          desc: "设置页同样自动收起左右融球并展开宽底栏；设置图标采用 COUI 原厂 Filled / Outlined 选中配对。",
-          chips: ["无 FAB 自动拉宽", "COUI Setting 选中配对"],
-        },
-      ];
-
-      function showMbToast(text) {
-        if (!mbToast) return;
-        mbToast.textContent = text;
-        mbToast.classList.add("is-show");
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => mbToast.classList.remove("is-show"), 1800);
-      }
-
-      function syncMetaball() {
-        clearTimeout(widenTimer);
-        const showLeft = currentTab === 0 && allowLeft;
-        const showRight = (currentTab === 0 && allowRight) || currentTab === 2;
-        const wantWide = !showLeft && !showRight;
-
-        // 先更新选中页签与指示器
-        mbTabs.forEach((btn, idx) => {
-          const active = idx === currentTab;
-          btn.classList.toggle("is-active", active);
-          btn.setAttribute("aria-selected", String(active));
+    function openCitySheet() {
+      cityBtn.classList.add("is-open");
+      openPhoneSheet("切换城市", (body) => {
+        const cities = ["厦门", "上海", "深圳", "杭州", "北京", "广州"];
+        const group = document.createElement("div");
+        group.className = "app-card-group";
+        group.style.margin = "0";
+        cities.forEach((c) => {
+          const row = document.createElement("button");
+          row.type = "button";
+          row.className = "app-pref-row";
+          row.innerHTML = `<span class="app-pref-title">${c}</span><span class="app-pref-val${c === appState.city ? " is-accent" : ""}">${c === appState.city ? "当前城市 ✓" : ""}</span>`;
+          row.addEventListener("click", () => {
+            closePhoneSheet();
+            if (c !== appState.city) {
+              appState.city = c;
+              cityNameEl.classList.add("is-rolling");
+              setTimeout(() => {
+                cityNameEl.textContent = c;
+                if (searchInput) searchInput.placeholder = `搜索${c}线路、站点`;
+                cityNameEl.classList.remove("is-rolling");
+              }, 140);
+              showToast(`已切换至 ${c}`);
+            }
+          });
+          group.appendChild(row);
         });
-        mbIndicator.style.transform = `translateX(${currentTab * 100}%)`;
-
-        // 更新右侧 FAB 图标（首页乘车码，定时页 COUI 加号）
-        if (currentTab === 2) {
-          mbRightFab.innerHTML = svgPlus;
-          mbRightFab.setAttribute("aria-label", "新建定时");
-        } else {
-          mbRightFab.innerHTML = svgQr;
-          mbRightFab.setAttribute("aria-label", "乘车码");
-        }
-
-        // 严格复现 App 时序：无 FAB 时先让融球吸入胶囊再拉宽；有 FAB 时先收窄再吐出融球
-        if (wantWide) {
-          mbWrap.classList.add("no-left", "no-right");
-          widenTimer = setTimeout(() => {
-            mbWrap.classList.add("is-wide");
-          }, 220);
-        } else {
-          const wasWide = mbWrap.classList.contains("is-wide");
-          mbWrap.classList.remove("is-wide");
-          const applyFabs = () => {
-            mbWrap.classList.toggle("no-left", !showLeft);
-            mbWrap.classList.toggle("no-right", !showRight);
-          };
-          if (wasWide) {
-            widenTimer = setTimeout(applyFabs, 160);
-          } else {
-            applyFabs();
-          }
-        }
-
-        const page = tabPages[currentTab];
-        mbPreviewTitle.textContent = page.title;
-        mbPreviewBadge.textContent = wantWide ? "无 FAB · 已拉宽" : showLeft && showRight ? "双侧融球展开" : "单侧融球展开";
-        mbPreviewDesc.textContent = page.desc;
-        mbPreviewChips.innerHTML = page.chips.map((c) => `<span class="coui-pill coui-pill-neutral">${c}</span>`).join("");
-        mbStatusPill.textContent = wantWide
-          ? "当前：无 FAB · 胶囊底栏已自动拉宽"
-          : showLeft && showRight
-          ? "当前：左右双融球已从底栏融出"
-          : showLeft
-          ? "当前：仅左侧搜索融球展开"
-          : "当前：仅右侧彩色融球展开";
-      }
-
-      mbTabs.forEach((btn, idx) => {
-        btn.addEventListener("click", () => {
-          currentTab = idx;
-          syncMetaball();
-        });
+        body.appendChild(group);
       });
-
-      mbLeftFab.addEventListener("click", () => showMbToast("已触发「搜索」悬浮融球"));
-      mbRightFab.addEventListener("click", () =>
-        showMbToast(currentTab === 2 ? "已触发「新建定时」COUI 加号融球" : "已触发「快捷乘车码」彩色融球")
-      );
-
-      if (mbSwitchLeft) {
-        mbSwitchLeft.addEventListener("click", () => {
-          allowLeft = !allowLeft;
-          mbSwitchLeft.setAttribute("aria-checked", String(allowLeft));
-          if (currentTab !== 0) currentTab = 0;
-          syncMetaball();
-        });
-      }
-      if (mbSwitchRight) {
-        mbSwitchRight.addEventListener("click", () => {
-          allowRight = !allowRight;
-          mbSwitchRight.setAttribute("aria-checked", String(allowRight));
-          if (currentTab !== 0) currentTab = 0;
-          syncMetaball();
-        });
-      }
-
-      syncMetaball();
     }
 
-    // ---- (B) 切换城市双箭头呼吸（无旋转）----
-    const cityTrigger = document.getElementById("city-trigger");
-    const cityTitleRoll = document.getElementById("city-title-roll");
-    const cityChips = Array.from(document.querySelectorAll(".city-chip-btn"));
-    if (cityTrigger && cityTitleRoll && cityChips.length > 0) {
-      let cityOpen = false;
-      cityTrigger.addEventListener("click", () => {
-        cityOpen = !cityOpen;
-        cityTrigger.classList.toggle("is-open", cityOpen);
-        cityTrigger.setAttribute("aria-expanded", String(cityOpen));
-      });
-
-      cityChips.forEach((chip) => {
-        chip.addEventListener("click", () => {
-          const nextCity = chip.dataset.city;
-          cityChips.forEach((c) => c.classList.toggle("is-active", c === chip));
-          cityOpen = false;
-          cityTrigger.classList.remove("is-open");
-          cityTrigger.setAttribute("aria-expanded", "false");
-
-          cityTitleRoll.classList.add("is-rolling");
-          cityTrigger.classList.add("is-ripple");
-          setTimeout(() => {
-            cityTitleRoll.textContent = nextCity;
-            cityTitleRoll.classList.remove("is-rolling");
-          }, 150);
-          setTimeout(() => {
-            cityTrigger.classList.remove("is-ripple");
-          }, 420);
+    function openReminderWheelSheet() {
+      openPhoneSheet("新建定时提醒", (body) => {
+        body.innerHTML =
+          '<div class="coui-wheel-wrap">' +
+          '  <div class="coui-wheel-band"></div>' +
+          '  <div class="coui-wheel-col" id="phone-wheel-h"></div>' +
+          '  <span class="coui-wheel-colon">:</span>' +
+          '  <div class="coui-wheel-col" id="phone-wheel-m"></div>' +
+          '</div>' +
+          '<button type="button" class="coui-btn coui-btn-primary" style="width:100%" id="phone-wheel-save">保存 07:30 提醒</button>';
+        const saveBtn = body.querySelector("#phone-wheel-save");
+        let h = 7;
+        let m = 30;
+        const syncText = () => {
+          saveBtn.textContent = `保存 ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")} 提醒`;
+        };
+        C.enhanceCouiWheel(body.querySelector("#phone-wheel-h"), {
+          min: 0, max: 23, value: h, onChange: (v) => { h = v; syncText(); },
+        });
+        C.enhanceCouiWheel(body.querySelector("#phone-wheel-m"), {
+          min: 0, max: 55, step: 5, value: m, onChange: (v) => { m = v; syncText(); },
+        });
+        saveBtn.addEventListener("click", () => {
+          closePhoneSheet();
+          showToast(`已设定 ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")} 自动追踪提醒`);
         });
       });
     }
 
-    // ---- (C) 同站多线「一起等」+ 定时内联滚轮 ----
-    const watchRows = Array.from(document.querySelectorAll(".watch-row"));
-    const watchSummary = document.getElementById("watch-summary-text");
-    if (watchRows.length > 0 && watchSummary) {
-      function updateWatchSummary() {
-        const picked = watchRows.filter((r) => r.classList.contains("is-checked"));
-        if (picked.length === 0) {
-          watchSummary.textContent = "请勾选至少 1 条经停本站的线路";
-          return;
-        }
-        const fastest = picked.reduce((best, r) =>
-          Number(r.dataset.eta) < Number(best.dataset.eta) ? r : best
+    cityBtn.addEventListener("click", openCitySheet);
+    ldCodeBtn.addEventListener("click", openTransitCodeSheet);
+
+    // ---- 手机底部 COUI NavigationBar（支持横拖跨项预选 + Notes 琥珀黄右融球 + 无 FAB 自动拉宽） ----
+    const phoneRightFab = phoneNavRoot.querySelector(".cnb-fab-right-ui");
+    const phoneNav = C.createCouiNavBar(phoneNavRoot, {
+      onSelect: (idx) => {
+        appState.tab = idx;
+        syncPhoneTabs();
+      },
+      onLeftClick: () => {
+        if (searchInput) searchInput.focus();
+        showToast("已聚焦顶栏内联搜索");
+      },
+      onRightClick: () => {
+        if (appState.tab === 2) openReminderWheelSheet();
+        else openTransitCodeSheet();
+      },
+    });
+
+    function syncPhoneTabs() {
+      pages.forEach((p, idx) => { p.hidden = idx !== appState.tab; });
+      const showLeft = appState.tab === 0 && appState.showSearchFab;
+      const showRight = (appState.tab === 0 && appState.showTransitFab) || appState.tab === 2;
+      if (phoneRightFab) {
+        phoneRightFab.innerHTML = appState.tab === 2 ? SVG_PLUS : SVG_QR;
+        phoneRightFab.setAttribute("aria-label", appState.tab === 2 ? "新建定时" : "乘车码");
+      }
+      phoneNav.setFabVisibility(showLeft, showRight);
+    }
+
+    // ---- 手机内 OverlayDropdownPreference（首页展开条数 + 设置页多项下拉） ----
+    const favLimitBtn = document.getElementById("phone-fav-limit-btn");
+    if (favLimitBtn) {
+      favLimitBtn.addEventListener("click", () => {
+        const opts = [2, 4, 6, 8, 12, 18].map((n) => ({
+          value: n,
+          label: `默认展开 ${n} 条`,
+          selected: appState.favLimit === n,
+        }));
+        C.openCouiMenu(favLimitBtn, opts, (val) => {
+          appState.favLimit = val;
+          favLimitBtn.querySelector("span").textContent = `${val}条`;
+          showToast(`收藏默认展开已设为 ${val} 条`);
+        }, { align: "right", title: "收藏默认展开条数", container: phoneScreen });
+      });
+    }
+
+    const prefRail = document.getElementById("phone-pref-rail");
+    if (prefRail) {
+      prefRail.addEventListener("click", () => {
+        const vals = ["横向走向条", "竖向走向条"];
+        C.openCouiMenu(
+          prefRail,
+          vals.map((v) => ({ value: v, label: v, selected: appState.railMode === v })),
+          (val) => {
+            appState.railMode = val;
+            document.getElementById("phone-pref-rail-val").textContent = val;
+            showToast(`走向条样式：${val}`);
+          },
+          { align: "right", container: phoneScreen }
         );
-        watchSummary.textContent = `一起等 ${picked.length} 条 · 最快 ${fastest.dataset.line}（${fastest.dataset.eta} 分钟到站）`;
-      }
-      watchRows.forEach((row) => {
-        row.addEventListener("click", () => {
-          row.classList.toggle("is-checked");
-          row.setAttribute("aria-pressed", String(row.classList.contains("is-checked")));
-          updateWatchSummary();
-        });
-      });
-      updateWatchSummary();
-    }
-
-    const hourVal = document.getElementById("wheel-hour-val");
-    const minVal = document.getElementById("wheel-min-val");
-    const wheelButtons = Array.from(document.querySelectorAll("[data-wheel-delta]"));
-    if (hourVal && minVal) {
-      let h = 7;
-      let m = 30;
-      const pad = (n) => String(n).padStart(2, "0");
-      wheelButtons.forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const target = btn.dataset.wheelTarget;
-          const delta = Number(btn.dataset.wheelDelta);
-          if (target === "hour") {
-            h = (h + delta + 24) % 24;
-            hourVal.textContent = pad(h);
-          } else {
-            m = (m + delta + 60) % 60;
-            minVal.textContent = pad(m);
-          }
-        });
       });
     }
 
-    document.querySelectorAll(".day-chip").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        chip.classList.toggle("is-on");
-        chip.setAttribute("aria-pressed", String(chip.classList.contains("is-on")));
+    const prefAcc = document.getElementById("phone-pref-acc");
+    if (prefAcc) {
+      prefAcc.addEventListener("click", () => {
+        const vals = [
+          { value: "模糊（约 100 米）", label: "模糊（约 100 米）", summary: "保护隐私，推荐默认" },
+          { value: "精确位置", label: "精确位置", summary: "更精细计算步行距离" },
+        ];
+        C.openCouiMenu(
+          prefAcc,
+          vals.map((o) => ({ ...o, selected: appState.accuracy === o.value })),
+          (val) => {
+            appState.accuracy = val;
+            document.getElementById("phone-pref-acc-val").textContent = val.split("（")[0];
+          },
+          { align: "right", container: phoneScreen }
+        );
+      });
+    }
+
+    const prefTheme = document.getElementById("phone-pref-theme");
+    if (prefTheme) {
+      prefTheme.addEventListener("click", () => {
+        const cur = document.documentElement.dataset.theme === "night" ? "深色" : "浅色";
+        C.openCouiMenu(
+          prefTheme,
+          [
+            { value: "day", label: "浅色模式", selected: cur === "浅色" },
+            { value: "night", label: "深色模式（OLED）", selected: cur === "深色" },
+          ],
+          (val) => {
+            document.documentElement.dataset.theme = val;
+            try { localStorage.setItem("retrackr-coui-theme", val); } catch (_) {}
+            document.dispatchEvent(new CustomEvent("coui-theme-change", { detail: val }));
+            document.getElementById("phone-pref-theme-val").textContent = val === "night" ? "深色" : "浅色";
+          },
+          { align: "right", container: phoneScreen }
+        );
+      });
+    }
+
+    // ---- 手机内真实可拖拽 COUI Switch ----
+    C.enhanceCouiSwitch(document.getElementById("phone-sw-elder"), (on) => {
+      appState.elderMode = on;
+      phoneScreen.classList.toggle("is-elder", on);
+      showToast(on ? "已切换至长辈大字模式" : "已切回标准模式");
+    });
+    C.enhanceCouiSwitch(document.getElementById("phone-sw-search-fab"), (on) => {
+      appState.showSearchFab = on;
+      syncPhoneTabs();
+    });
+    C.enhanceCouiSwitch(document.getElementById("phone-sw-transit-fab"), (on) => {
+      appState.showTransitFab = on;
+      syncPhoneTabs();
+    });
+    phoneScreen.querySelectorAll(".phone-reminder-sw").forEach((sw) => {
+      C.enhanceCouiSwitch(sw);
+    });
+
+    // 关于乐追弹层
+    const prefAbout = document.getElementById("phone-pref-about");
+    if (prefAbout) {
+      prefAbout.addEventListener("click", () => {
+        openPhoneSheet("关于乐追", (body) => {
+          body.innerHTML =
+            '<div style="text-align:center;padding:6px 0 8px">' +
+            '<img src="./retrackr-logo.svg?v=2" width="60" height="60" alt="" style="filter:drop-shadow(0 4px 10px rgba(15,23,42,.15))">' +
+            '<div style="font-size:1.05rem;font-weight:700;margin-top:6px">乐追 · ReTrackr</div>' +
+            '</div>' +
+            '<div class="app-card-group" style="margin:0">' +
+            '<a class="app-pref-row" href="https://afdian.com/a/zyoux" target="_blank" rel="noopener noreferrer" style="text-decoration:none">' +
+            '<span class="app-pref-title">ReTrackr</span>' +
+            '<span class="app-pref-val is-accent">zyoux <span class="coui-pill" style="margin-left:4px">为我发电</span></span></a>' +
+            '<div class="app-pref-row"><span class="app-pref-title">UI 框架</span><span class="app-pref-val is-accent">ItosEO/COUI-Kit</span></div>' +
+            '<div class="app-pref-row"><span class="app-pref-title">友情提醒</span><span class="app-pref-val">完全免费</span></div>' +
+            '</div>';
+        });
+      });
+    }
+
+    // 同步夜间模式显示
+    const syncThemeText = () => {
+      const el = document.getElementById("phone-pref-theme-val");
+      if (el) el.textContent = document.documentElement.dataset.theme === "night" ? "深色" : "浅色";
+    };
+    document.addEventListener("coui-theme-change", syncThemeText);
+    syncThemeText();
+
+    renderTrackingAndLine();
+    syncPhoneTabs();
+  }
+
+  /* ==================== 2. COUI-Kit 17 独立组件交互实验室（#coui-lab） ==================== */
+  function initCouiLab() {
+    // (1) OverlayDropdownPreference
+    const dropRail = document.getElementById("lab-drop-rail");
+    const dropAlert = document.getElementById("lab-drop-alert");
+    let labRail = "横向走向条";
+    let labAlert = "提前 2 站";
+
+    if (dropRail) {
+      dropRail.addEventListener("click", () => {
+        const opts = [
+          { value: "横向走向条", label: "横向走向条", summary: "一屏查看前后多站与拥挤色轨" },
+          { value: "竖向走向条", label: "竖向走向条", summary: "大字体纵向排布，长站名不折行" },
+        ].map((o) => ({ ...o, selected: o.value === labRail }));
+        C.openCouiMenu(dropRail, opts, (val) => {
+          labRail = val;
+          document.getElementById("lab-drop-rail-val").textContent = val;
+        }, { align: "right", title: "走向条样式" });
+      });
+    }
+
+    if (dropAlert) {
+      dropAlert.addEventListener("click", () => {
+        const opts = ["提前 1 站", "提前 2 站", "提前 3 站"].map((v) => ({
+          value: v,
+          label: v,
+          selected: v === labAlert,
+        }));
+        C.openCouiMenu(dropAlert, opts, (val) => {
+          labAlert = val;
+          document.getElementById("lab-drop-alert-val").textContent = val;
+        }, { align: "right", title: "到站前提醒阈值" });
+      });
+    }
+
+    // (2) 独立 COUI Switch（拖拽 + 拉伸 + 惯性弹跳）
+    document.querySelectorAll("[data-lab-switch]").forEach((sw) => {
+      C.enhanceCouiSwitch(sw, (on) => {
+        const out = document.getElementById(sw.dataset.labSwitch);
+        if (out) out.textContent = on ? "已开启" : "已关闭";
       });
     });
 
-    const reminderAutoSwitch = document.getElementById("reminder-auto-switch");
-    if (reminderAutoSwitch) {
-      reminderAutoSwitch.addEventListener("click", () => {
-        const next = reminderAutoSwitch.getAttribute("aria-checked") !== "true";
-        reminderAutoSwitch.setAttribute("aria-checked", String(next));
+    // (3) 独立 COUI WheelPicker（拖拽 + 滚轮）
+    const wh = document.getElementById("lab-wheel-h");
+    const wm = document.getElementById("lab-wheel-m");
+    const wheelOut = document.getElementById("lab-wheel-out");
+    if (wh && wm && wheelOut) {
+      let h = 8;
+      let m = 15;
+      const sync = () => {
+        wheelOut.textContent = `已选时间：${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+      };
+      C.enhanceCouiWheel(wh, { min: 0, max: 23, value: h, onChange: (v) => { h = v; sync(); } });
+      C.enhanceCouiWheel(wm, { min: 0, max: 55, step: 5, value: m, onChange: (v) => { m = v; sync(); } });
+      sync();
+    }
+
+    // (4) 独立 COUI NavigationBar 融球实验台
+    const labNavEl = document.getElementById("lab-cnb");
+    const labNavStatus = document.getElementById("lab-cnb-status");
+    const labRightFab = labNavEl && labNavEl.querySelector(".cnb-fab-right-ui");
+    if (labNavEl) {
+      let allowL = true;
+      let allowR = true;
+      let curTab = 0;
+
+      const labNav = C.createCouiNavBar(labNavEl, {
+        onSelect: (idx) => {
+          curTab = idx;
+          syncLabNav();
+        },
+        onLeftClick: () => {
+          if (labNavStatus) labNavStatus.textContent = "已触发左侧透明玻璃「搜索」融球";
+        },
+        onRightClick: () => {
+          if (labNavStatus) labNavStatus.textContent = curTab === 2 ? "已触发右侧 Notes 琥珀黄「新建定时」融球" : "已触发右侧 Notes 琥珀黄「乘车码」融球";
+        },
       });
-    }
 
-    // ---- (D) 长辈关怀模式对比 ----
-    const elderSwitch = document.getElementById("elder-mode-switch");
-    const elderPreview = document.getElementById("elder-preview");
-    const elderHeadline = document.getElementById("elder-headline");
-    const elderSub = document.getElementById("elder-sub");
-    if (elderSwitch && elderPreview) {
-      elderSwitch.addEventListener("click", () => {
-        const isElder = elderSwitch.getAttribute("aria-checked") !== "true";
-        elderSwitch.setAttribute("aria-checked", String(isElder));
-        elderPreview.classList.toggle("is-elder", isElder);
-        elderHeadline.textContent = isElder ? "1路 车到站了！快去文灶站上车" : "1路 · 文灶站 · 3 分钟";
-        elderSub.textContent = isElder
-          ? "整屏绿幕强提醒 · 2 倍大字不裁切 · 64dp 超大触控按钮"
-          : "标准 COUI 模式：卡片紧凑展示剩余站数、拥挤度与走向条";
-      });
-    }
-  }
-
-  /* ==================== 4. 深度特性 Tab 切换 ==================== */
-  function initDeepTabs() {
-    const seg = document.getElementById("deep-segmented");
-    if (!seg) return;
-    const panels = Array.from(document.querySelectorAll("[data-deep-panel]"));
-
-    seg.addEventListener("coui-segment-change", (e) => {
-      const target = e.detail;
-      panels.forEach((panel) => {
-        panel.hidden = panel.dataset.deepPanel !== target;
-      });
-    });
-  }
-
-  /* ==================== 5. COUI 下载地址弹层（蓝奏云 + Release） ==================== */
-  function initDownloadSheet() {
-    const backdrop = document.getElementById("download-sheet-backdrop");
-    const closeBtn = document.getElementById("dl-sheet-close-btn");
-    const copyPwdBtn = document.getElementById("dl-copy-pwd-btn");
-    const copyAndOpenBtn = document.getElementById("dl-copy-open-btn");
-    const triggers = Array.from(document.querySelectorAll("[data-open-download]"));
-    if (!backdrop || !closeBtn) return;
-
-    let lastFocused = null;
-    let copyTimer = 0;
-
-    function openDownloadSheet() {
-      lastFocused = document.activeElement;
-      backdrop.hidden = false;
-      document.body.style.overflow = "hidden";
-      closeBtn.focus();
-    }
-
-    function closeDownloadSheet() {
-      if (backdrop.hidden) return;
-      backdrop.hidden = true;
-      document.body.style.overflow = "";
-      if (lastFocused && typeof lastFocused.focus === "function") {
-        lastFocused.focus();
-      }
-    }
-
-    async function copyPassword(showFeedback) {
-      const pwd = "zyoux";
-      let ok = false;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        try {
-          await navigator.clipboard.writeText(pwd);
-          ok = true;
-        } catch (_) {
-          ok = false;
+      function syncLabNav() {
+        const showL = curTab === 0 && allowL;
+        const showR = (curTab === 0 && allowR) || curTab === 2;
+        if (labRightFab) labRightFab.innerHTML = curTab === 2 ? SVG_PLUS : SVG_QR;
+        labNav.setFabVisibility(showL, showR);
+        const names = ["公交", "路线", "定时", "设置"];
+        if (labNavStatus) {
+          labNavStatus.textContent =
+            !showL && !showR
+              ? `当前页签「${names[curTab]}」· 双侧融球融合收起，底栏自动拉宽`
+              : `当前页签「${names[curTab]}」· 按住胶囊左右拖拽可跨项预选`;
         }
       }
-      if (!ok) {
-        const ta = document.createElement("textarea");
-        ta.value = pwd;
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        try { ok = document.execCommand("copy"); } catch (_) { ok = false; }
-        document.body.removeChild(ta);
-      }
-      if (showFeedback && copyPwdBtn) {
-        copyPwdBtn.textContent = ok ? "已复制 zyoux ✓" : "密码：zyoux";
-        copyPwdBtn.classList.add("is-copied");
-        clearTimeout(copyTimer);
-        copyTimer = setTimeout(() => {
-          copyPwdBtn.textContent = "复制密码";
-          copyPwdBtn.classList.remove("is-copied");
-        }, 2200);
-      }
-    }
 
-    triggers.forEach((el) => {
-      el.addEventListener("click", (e) => {
-        e.preventDefault();
-        openDownloadSheet();
+      C.enhanceCouiSwitch(document.getElementById("lab-cnb-sw-l"), (on) => {
+        allowL = on;
+        if (curTab !== 0) { curTab = 0; labNav.setSelected(0); }
+        syncLabNav();
       });
-    });
+      C.enhanceCouiSwitch(document.getElementById("lab-cnb-sw-r"), (on) => {
+        allowR = on;
+        if (curTab !== 0) { curTab = 0; labNav.setSelected(0); }
+        syncLabNav();
+      });
 
-    closeBtn.addEventListener("click", closeDownloadSheet);
-    backdrop.addEventListener("click", (e) => {
-      if (e.target === backdrop) closeDownloadSheet();
-    });
-    if (copyPwdBtn) {
-      copyPwdBtn.addEventListener("click", () => copyPassword(true));
+      syncLabNav();
     }
-    if (copyAndOpenBtn) {
-      copyAndOpenBtn.addEventListener("click", () => {
-        copyPassword(true);
+
+    // (5) 独立 SegmentedControl（可拖拽指示器）
+    const labSeg = document.getElementById("lab-segmented");
+    const labSegOut = document.getElementById("lab-seg-out");
+    if (labSeg && labSegOut) {
+      labSeg.addEventListener("coui-segment-change", (e) => {
+        labSegOut.textContent = `当前选中：${e.detail}`;
       });
     }
-
-    document.addEventListener("keydown", (e) => {
-      if (!backdrop.hidden && e.key === "Escape") closeDownloadSheet();
-    });
   }
 
-  /* ==================== 6. 界面预览画廊筛选 + COUI Sheet Lightbox ==================== */
-  function initGalleryAndSheet() {
-    const seg = document.getElementById("gallery-segmented");
+  /* ==================== 3. 页面通用 Segmented、架构 Tab、下载弹层、画廊、FAQ ==================== */
+  function initGlobalPage() {
+    document.querySelectorAll("[data-coui-segmented]").forEach((seg) => C.enhanceCouiSegmented(seg));
+
+    // 为所有主按钮注入真实 CouiPressMotion + 轻度橡皮筋
+    document.querySelectorAll(".coui-btn").forEach((btn) => {
+      C.attachCouiTouch(btn, { deform: false, stretchDistance: 10 });
+    });
+
+    // 深度架构 Tab
+    const deepSeg = document.getElementById("deep-segmented");
+    if (deepSeg) {
+      const panels = Array.from(document.querySelectorAll("[data-deep-panel]"));
+      deepSeg.addEventListener("coui-segment-change", (e) => {
+        panels.forEach((p) => { p.hidden = p.dataset.deepPanel !== e.detail; });
+      });
+    }
+
+    // 下载地址弹层（可手势下拉关闭 + 蓝奏云自动复制密码）
+    const dlBackdrop = document.getElementById("download-sheet-backdrop");
+    const dlSheet = dlBackdrop && dlBackdrop.querySelector(".coui-sheet");
+    const dlClose = document.getElementById("dl-sheet-close-btn");
+    const dlCopyBtn = document.getElementById("dl-copy-pwd-btn");
+    const dlCopyOpen = document.getElementById("dl-copy-open-btn");
+    if (dlBackdrop && dlSheet && dlClose) {
+      let lastFocus = null;
+      let copyTimer = 0;
+      const openDl = () => {
+        lastFocus = document.activeElement;
+        dlBackdrop.hidden = false;
+        document.body.style.overflow = "hidden";
+        dlClose.focus();
+      };
+      const closeDl = () => {
+        if (dlBackdrop.hidden) return;
+        dlBackdrop.hidden = true;
+        document.body.style.overflow = "";
+        if (lastFocus && lastFocus.focus) lastFocus.focus();
+      };
+      C.enhanceDraggableSheet(dlBackdrop, dlSheet, closeDl);
+      document.querySelectorAll("[data-open-download]").forEach((el) => {
+        el.addEventListener("click", (e) => { e.preventDefault(); openDl(); });
+      });
+      dlClose.addEventListener("click", closeDl);
+      dlBackdrop.addEventListener("click", (e) => { if (e.target === dlBackdrop) closeDl(); });
+      document.addEventListener("keydown", (e) => { if (!dlBackdrop.hidden && e.key === "Escape") closeDl(); });
+
+      async function copyPwd() {
+        const pwd = "zyoux";
+        let ok = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try { await navigator.clipboard.writeText(pwd); ok = true; } catch (_) {}
+        }
+        if (!ok) {
+          const ta = document.createElement("textarea");
+          ta.value = pwd;
+          ta.style.cssText = "position:fixed;opacity:0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { ok = document.execCommand("copy"); } catch (_) {}
+          ta.remove();
+        }
+        if (dlCopyBtn) {
+          dlCopyBtn.textContent = ok ? "已复制 zyoux ✓" : "密码：zyoux";
+          dlCopyBtn.classList.add("is-copied");
+          clearTimeout(copyTimer);
+          copyTimer = setTimeout(() => {
+            dlCopyBtn.textContent = "复制密码";
+            dlCopyBtn.classList.remove("is-copied");
+          }, 2200);
+        }
+      }
+      if (dlCopyBtn) dlCopyBtn.addEventListener("click", copyPwd);
+      if (dlCopyOpen) dlCopyOpen.addEventListener("click", copyPwd);
+    }
+
+    // 界面预览画廊 + 可下拉关闭 COUI Sheet Lightbox
+    const gSeg = document.getElementById("gallery-segmented");
     const cards = Array.from(document.querySelectorAll(".shot-card"));
-    const backdrop = document.getElementById("shot-sheet-backdrop");
-    const closeBtn = document.getElementById("sheet-close-btn");
-    const downloadLink = document.getElementById("sheet-download-link");
-    const titleEl = document.getElementById("sheet-title");
-    const imgEl = document.getElementById("sheet-img");
-    const captionEl = document.getElementById("sheet-caption");
-    const prevBtn = document.getElementById("sheet-prev-btn");
-    const nextBtn = document.getElementById("sheet-next-btn");
+    const sBackdrop = document.getElementById("shot-sheet-backdrop");
+    const sSheet = sBackdrop && sBackdrop.querySelector(".coui-sheet");
+    const sClose = document.getElementById("sheet-close-btn");
+    const sDl = document.getElementById("sheet-download-link");
+    const sTitle = document.getElementById("sheet-title");
+    const sImg = document.getElementById("sheet-img");
+    const sCap = document.getElementById("sheet-caption");
+    const sPrev = document.getElementById("sheet-prev-btn");
+    const sNext = document.getElementById("sheet-next-btn");
 
-    if (!backdrop || cards.length === 0) return;
-
-    let visibleCards = cards.slice();
-    let activeIdx = 0;
-    let lastFocused = null;
-
-    if (seg) {
-      seg.addEventListener("coui-segment-change", (e) => {
-        const filter = e.detail;
-        visibleCards = [];
-        cards.forEach((card) => {
-          const match = filter === "all" || card.dataset.mode === filter;
-          card.hidden = !match;
-          if (match) visibleCards.push(card);
+    if (sBackdrop && sSheet && cards.length > 0) {
+      let visible = cards.slice();
+      let idx = 0;
+      let lastFocus = null;
+      if (gSeg) {
+        gSeg.addEventListener("coui-segment-change", (e) => {
+          visible = [];
+          cards.forEach((c) => {
+            const ok = e.detail === "all" || c.dataset.mode === e.detail;
+            c.hidden = !ok;
+            if (ok) visible.push(c);
+          });
         });
+      }
+      const show = (i) => {
+        if (!visible.length) return;
+        idx = (i + visible.length) % visible.length;
+        const c = visible[idx];
+        sTitle.textContent = `${c.dataset.title} (${idx + 1}/${visible.length})`;
+        sImg.src = c.dataset.src;
+        sImg.alt = c.dataset.title;
+        sCap.textContent = c.dataset.desc;
+        sDl.href = c.dataset.src;
+      };
+      const openShot = (c) => {
+        lastFocus = document.activeElement;
+        show(Math.max(0, visible.indexOf(c)));
+        sBackdrop.hidden = false;
+        document.body.style.overflow = "hidden";
+        sClose.focus();
+      };
+      const closeShot = () => {
+        if (sBackdrop.hidden) return;
+        sBackdrop.hidden = true;
+        document.body.style.overflow = "";
+        if (lastFocus && lastFocus.focus) lastFocus.focus();
+      };
+      C.enhanceDraggableSheet(sBackdrop, sSheet, closeShot);
+      cards.forEach((c) => c.addEventListener("click", () => openShot(c)));
+      sClose.addEventListener("click", closeShot);
+      sPrev.addEventListener("click", () => show(idx - 1));
+      sNext.addEventListener("click", () => show(idx + 1));
+      sBackdrop.addEventListener("click", (e) => { if (e.target === sBackdrop) closeShot(); });
+      document.addEventListener("keydown", (e) => {
+        if (sBackdrop.hidden) return;
+        if (e.key === "Escape") closeShot();
+        if (e.key === "ArrowLeft") show(idx - 1);
+        if (e.key === "ArrowRight") show(idx + 1);
       });
     }
 
-    function showCard(index) {
-      if (visibleCards.length === 0) return;
-      activeIdx = (index + visibleCards.length) % visibleCards.length;
-      const card = visibleCards[activeIdx];
-      titleEl.textContent = `${card.dataset.title} (${activeIdx + 1}/${visibleCards.length})`;
-      imgEl.src = card.dataset.src;
-      imgEl.alt = card.dataset.title;
-      captionEl.textContent = card.dataset.desc;
-      downloadLink.href = card.dataset.src;
-    }
-
-    function openSheet(card) {
-      lastFocused = document.activeElement;
-      const idx = visibleCards.indexOf(card);
-      showCard(idx >= 0 ? idx : 0);
-      backdrop.hidden = false;
-      document.body.style.overflow = "hidden";
-      closeBtn.focus();
-    }
-
-    function closeSheet() {
-      if (backdrop.hidden) return;
-      backdrop.hidden = true;
-      document.body.style.overflow = "";
-      if (lastFocused && typeof lastFocused.focus === "function") {
-        lastFocused.focus();
-      }
-    }
-
-    cards.forEach((card) => card.addEventListener("click", () => openSheet(card)));
-    closeBtn.addEventListener("click", closeSheet);
-    prevBtn.addEventListener("click", () => showCard(activeIdx - 1));
-    nextBtn.addEventListener("click", () => showCard(activeIdx + 1));
-
-    backdrop.addEventListener("click", (e) => {
-      if (e.target === backdrop) closeSheet();
-    });
-
-    document.addEventListener("keydown", (e) => {
-      if (backdrop.hidden) return;
-      if (e.key === "Escape") closeSheet();
-      if (e.key === "ArrowLeft") showCard(activeIdx - 1);
-      if (e.key === "ArrowRight") showCard(activeIdx + 1);
-    });
-  }
-
-  /* ==================== 7. FAQ 手风琴 ==================== */
-  function initFaq() {
+    // FAQ
     document.querySelectorAll(".faq-row").forEach((row) => {
       const btn = row.querySelector(".faq-item");
       if (!btn) return;
       btn.addEventListener("click", () => {
-        const nextOpen = !row.classList.contains("is-open");
-        row.classList.toggle("is-open", nextOpen);
-        btn.setAttribute("aria-expanded", String(nextOpen));
+        const next = !row.classList.contains("is-open");
+        row.classList.toggle("is-open", next);
+        btn.setAttribute("aria-expanded", String(next));
       });
     });
-  }
 
-  /* ==================== 8. 顶栏导航高亮与移动端菜单 ==================== */
-  function initNavigation() {
+    // 顶栏导航 & 移动端菜单
     const menuBtn = document.getElementById("mobile-menu-btn");
-    const mobileSheet = document.getElementById("mobile-nav-sheet");
+    const mSheet = document.getElementById("mobile-nav-sheet");
     const navLinks = Array.from(document.querySelectorAll(".nav-links .nav-link"));
-
-    if (menuBtn && mobileSheet) {
-      const closeMenu = () => {
-        mobileSheet.hidden = true;
-        menuBtn.setAttribute("aria-expanded", "false");
-      };
-
+    if (menuBtn && mSheet) {
+      const closeM = () => { mSheet.hidden = true; menuBtn.setAttribute("aria-expanded", "false"); };
       menuBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        const willOpen = mobileSheet.hidden;
-        mobileSheet.hidden = !willOpen;
-        menuBtn.setAttribute("aria-expanded", String(willOpen));
+        const open = mSheet.hidden;
+        mSheet.hidden = !open;
+        menuBtn.setAttribute("aria-expanded", String(open));
       });
-
-      mobileSheet.querySelectorAll("a, button").forEach((el) => {
-        el.addEventListener("click", closeMenu);
-      });
-
+      mSheet.querySelectorAll("a, button").forEach((el) => el.addEventListener("click", closeM));
       document.addEventListener("click", (e) => {
-        if (!mobileSheet.hidden && !mobileSheet.contains(e.target) && e.target !== menuBtn) {
-          closeMenu();
-        }
+        if (!mSheet.hidden && !mSheet.contains(e.target) && e.target !== menuBtn) closeM();
       });
     }
-
-    if ("IntersectionObserver" in window && navLinks.length > 0) {
-      const sections = navLinks.map((a) => document.querySelector(a.getAttribute("href"))).filter(Boolean);
-      const observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (!entry.isIntersecting) return;
-            const id = `#${entry.target.id}`;
-            navLinks.forEach((link) => {
-              link.classList.toggle("is-active", link.getAttribute("href") === id);
-            });
-          });
-        },
-        { rootMargin: "-25% 0px -60% 0px", threshold: 0 }
-      );
-      sections.forEach((sec) => observer.observe(sec));
+    if ("IntersectionObserver" in window && navLinks.length) {
+      const secs = navLinks.map((a) => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+      const ob = new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          if (!en.isIntersecting) return;
+          const id = `#${en.target.id}`;
+          navLinks.forEach((l) => l.classList.toggle("is-active", l.getAttribute("href") === id));
+        });
+      }, { rootMargin: "-25% 0px -60% 0px", threshold: 0 });
+      secs.forEach((s) => ob.observe(s));
     }
-  }
 
-  /* ==================== 9. 滚动渐显 + 作者头像长按加速彩蛋 ==================== */
-  function initRevealAndAvatar() {
+    // 滚动渐显 + 作者头像长按加速旋转
     const reveals = document.querySelectorAll(".reveal");
     if (!reducedMotion && "IntersectionObserver" in window) {
-      const observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add("is-visible");
-              observer.unobserve(entry.target);
-            }
-          });
-        },
-        { threshold: 0.08 }
-      );
-      reveals.forEach((el) => observer.observe(el));
+      const ob = new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) { en.target.classList.add("is-visible"); ob.unobserve(en.target); }
+        });
+      }, { threshold: 0.08 });
+      reveals.forEach((el) => ob.observe(el));
     } else {
       reveals.forEach((el) => el.classList.add("is-visible"));
     }
 
     const avatarWrap = document.getElementById("author-avatar");
     const avatarImg = avatarWrap && avatarWrap.querySelector("img");
-    if (!avatarWrap || !avatarImg || reducedMotion) return;
-
-    let angle = 0;
-    let speed = 30;
-    let pressing = false;
-    let lastTime = performance.now();
-
-    function tick(now) {
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
-      lastTime = now;
-      const targetSpeed = pressing ? 960 : 30;
-      speed += (targetSpeed - speed) * Math.min(1, dt * (pressing ? 3.5 : 4.2));
-      angle = (angle + speed * dt) % 360;
-      avatarImg.style.transform = `rotate(${angle.toFixed(2)}deg)`;
+    if (avatarWrap && avatarImg && !reducedMotion) {
+      let angle = 0;
+      let speed = 30;
+      let pressing = false;
+      let lastT = performance.now();
+      const tick = (now) => {
+        const dt = Math.min((now - lastT) / 1000, 0.05);
+        lastT = now;
+        speed += ((pressing ? 960 : 30) - speed) * Math.min(1, dt * (pressing ? 3.5 : 4.2));
+        angle = (angle + speed * dt) % 360;
+        avatarImg.style.transform = `rotate(${angle.toFixed(2)}deg)`;
+        requestAnimationFrame(tick);
+      };
+      avatarWrap.addEventListener("pointerdown", () => { pressing = true; });
+      window.addEventListener("pointerup", () => { pressing = false; });
+      window.addEventListener("pointercancel", () => { pressing = false; });
       requestAnimationFrame(tick);
     }
-
-    avatarWrap.addEventListener("pointerdown", () => { pressing = true; });
-    window.addEventListener("pointerup", () => { pressing = false; });
-    window.addEventListener("pointercancel", () => { pressing = false; });
-    requestAnimationFrame(tick);
   }
 
   document.addEventListener("DOMContentLoaded", () => {
-    initSegmentedControls();
-    initHeroDemo();
-    initPlayground();
-    initDeepTabs();
-    initDownloadSheet();
-    initGalleryAndSheet();
-    initFaq();
-    initNavigation();
-    initRevealAndAvatar();
+    initPhoneSimulator();
+    initCouiLab();
+    initGlobalPage();
   });
 })();

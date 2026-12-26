@@ -3,19 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="乐追（ReTrackr）—— 开源、零广告的 Android 实时公交到站追踪应用。基于 COUI-Kit 与 Kotlin Multiplatform 构建，支持多线一起等、自建多段换乘、定时自动追踪与流体云实时活动。">
+  <meta name="description" content="乐追（ReTrackr）—— 开源、零广告的 Android 实时公交到站追踪应用。基于 COUI-Kit 17 与 Kotlin Multiplatform 构建，在浏览器内即可 1:1 体验真实界面与 COUI 物理交互。">
   <title>乐追 · ReTrackr — Android 实时公交到站追踪</title>
-  <link rel="icon" href="./retrackr-logo.svg?v=2" type="image/svg+xml">
-  <script src="./theme.js?v=2"></script>
-  <link rel="stylesheet" href="./style.css?v=2">
-  <script src="./app.js?v=2" defer></script>
+  <link rel="icon" href="./retrackr-logo.svg?v=3" type="image/svg+xml">
+  <script src="./theme.js?v=3"></script>
+  <link rel="stylesheet" href="./style.css?v=3">
+  <script src="./coui-kit-web.js?v=3" defer></script>
+  <script src="./app.js?v=3" defer></script>
 </head>
 <body>
-  <!-- COUI 融球液态 SVG 滤镜（供底栏体验区使用） -->
+  <!-- COUI 融球液态 SVG 滤镜 -->
   <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
     <defs>
       <filter id="coui-metaball">
-        <feGaussianBlur in="SourceGraphic" stdDeviation="9" result="blur"/>
+        <feGaussianBlur in="SourceGraphic" stdDeviation="8" result="blur"/>
         <feColorMatrix in="blur" mode="matrix"
           values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10" result="goo"/>
         <feComposite in="SourceGraphic" in2="goo" operator="atop"/>
@@ -32,7 +33,7 @@
     <!-- COUI 悬浮胶囊顶部导航 -->
     <header class="top-nav" aria-label="顶部导航">
       <a class="brand" href="#top" aria-label="乐追 ReTrackr 首页">
-        <img class="brand-icon" src="./retrackr-logo.svg?v=2" alt="" width="34" height="34">
+        <img class="brand-icon" src="./retrackr-logo.svg?v=3" alt="" width="34" height="34">
         <span class="brand-text">
           <span class="brand-name">乐追</span>
           <span class="brand-sub">ReTrackr</span>
@@ -40,7 +41,7 @@
       </a>
 
       <nav class="nav-links" aria-label="主导航">
-        <a class="nav-link" href="#playground">交互体验</a>
+        <a class="nav-link" href="#coui-lab">COUI 17 组件体验</a>
         <a class="nav-link" href="#features">核心特性</a>
         <a class="nav-link" href="#experience">设计架构</a>
         <a class="nav-link" href="#download">版本与下载</a>
@@ -66,7 +67,7 @@
 
     <!-- 移动端折叠导航弹层 -->
     <nav id="mobile-nav-sheet" class="mobile-nav-sheet" aria-label="移动端导航" hidden>
-      <a href="#playground">交互体验 <span aria-hidden="true">›</span></a>
+      <a href="#coui-lab">COUI 17 组件体验 <span aria-hidden="true">›</span></a>
       <a href="#features">核心特性 <span aria-hidden="true">›</span></a>
       <a href="#experience">设计架构 <span aria-hidden="true">›</span></a>
       <a href="#download">版本与下载 <span aria-hidden="true">›</span></a>
@@ -77,12 +78,12 @@
     </nav>
 
     <main id="top">
-      <!-- ==================== Hero 区块 ==================== -->
+      <!-- ==================== Hero：左侧介绍 + 右侧 1:1 真实可交互 App 手机模拟器 ==================== -->
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <a class="hero-eyebrow" href="#playground">
+          <a class="hero-eyebrow" href="#coui-lab">
             <span class="hero-eyebrow-ver">COUI-Kit 17</span>
-            <span>悬浮玻璃 · 液态融球 · Lucide Icons</span>
+            <span>真机 1:1 界面与阻尼弹簧交互</span>
             <span aria-hidden="true">›</span>
           </a>
 
@@ -92,7 +93,7 @@
           </h1>
 
           <p class="hero-desc">
-            开源、零开屏广告、无信息流的 Android 实时公交到站追踪应用。基于 <strong>COUI-Kit</strong>（ColorOS 17 设计语言）与 <strong>Kotlin Multiplatform</strong> 构建，支持同站多线一起等、自建多段换乘、定时自动追踪、快捷乘车码与系统流体云 / 实时活动通知。
+            开源、零开屏广告、无信息流的 Android 公交到站追踪应用。深度基于 <strong>COUI-Kit</strong>（ColorOS 17 设计语言）与 <strong>Kotlin Multiplatform</strong> 构建，支持同站多线一起等、自建多段换乘、定时自动追踪、快捷乘车码与系统流体云。
           </p>
 
           <div class="hero-actions">
@@ -123,427 +124,508 @@
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> 全国 480+ 城市支持</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Android 12+（Classic 版支持 8.0+）</li>
           </ul>
+
+          <div class="hero-quick-guide">
+            <strong>右侧就是可操作的 1:1 乐追演示机（非静态图）：</strong>
+            <span>1. 按住底栏胶囊<strong>左右滑动</strong>可跨页签预选，切换至「路线/设置」观察两侧融球融合收起与底栏自动拉宽；<br>2. 点击状态栏黑色<strong>流体云胶囊</strong>可展开 ProgressStyle 进度卡；点击首页卡片进入真实<strong>线路详情页</strong>；<br>3. 在「设置」页可真实<strong>拖拽 COUI Switch</strong>、弹出 <strong>OverlayDropdown 磨砂下拉菜单</strong>，并在「定时」页点黄色 + 号拖动惯性滚轮。</span>
+          </div>
         </div>
 
-        <!-- 右侧：真实 ColorOS 流体云胶囊/展开卡 + 线路详情互动展示 -->
-        <div class="hero-stage">
-          <!-- 真实 ColorOS 流体云（可点胶囊展开 ProgressStyle 实时进度卡片） -->
-          <div id="fluid-cloud-shell" class="fluid-cloud-shell">
-            <button type="button" id="fluid-cloud-capsule" class="fluid-cloud-capsule is-tracking" aria-expanded="false" aria-controls="fluid-cloud-card" title="点击展开 / 收起流体云实时卡片">
-              <span class="fluid-cloud-icon-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6 2 7"/><path d="M10 6h4"/><path d="m22 7-2-1"/><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M8 15h.01"/><path d="M16 15h.01"/><path d="M6 19v2"/><path d="M18 21v-2"/></svg></span>
-              <span id="fc-short" class="fluid-cloud-short">1路 2站</span>
-              <svg class="fluid-cloud-expand-hint" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-            </button>
+        <!-- 右侧：1:1 ReTrackr 真实界面交互演示手机 -->
+        <div class="phone-stage">
+          <div class="phone-bezel">
+            <div id="phone-screen" class="phone-screen">
+              <!-- ColorOS 状态栏 + 真实流体云胶囊 -->
+              <div class="os-statusbar">
+                <div class="os-status-left">
+                  <span>08:30</span>
+                  <button type="button" id="phone-fc-capsule" class="fc-capsule" title="点击展开流体云进度卡">
+                    <span class="fc-capsule-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6 2 7"/><path d="M10 6h4"/><path d="m22 7-2-1"/><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M8 15h.01"/><path d="M16 15h.01"/><path d="M6 19v2"/><path d="M18 21v-2"/></svg></span>
+                    <span id="phone-fc-short">1路 2站</span>
+                  </button>
+                </div>
+                <span class="os-camera-dot" aria-hidden="true"></span>
+                <div class="os-status-right" aria-hidden="true">
+                  <span style="font-size:0.64rem">5G</span>
+                  <span style="display:inline-block;width:18px;height:10px;border:1.5px solid currentColor;border-radius:3px;padding:1px"><span style="display:block;width:78%;height:100%;background:currentColor;border-radius:1px"></span></span>
+                </div>
+              </div>
 
-            <div id="fluid-cloud-card" class="fluid-cloud-card" hidden>
-              <div class="fc-top">
-                <span class="fc-top-left">
-                  <span class="fc-small-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6 2 7"/><path d="M10 6h4"/><path d="m22 7-2-1"/><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M8 15h.01"/><path d="M16 15h.01"/><path d="M6 19v2"/><path d="M18 21v-2"/></svg></span>
-                  <span id="fc-sub">乐追 · 候车追踪 · 第4站</span>
-                </span>
-                <span>流体云</span>
-              </div>
-              <div>
-                <p id="fc-title" class="fc-title">1路 开往 厦大（南普陀）站</p>
-                <p id="fc-content" class="fc-content">文灶站：3 分钟 · 还有 2 站</p>
-              </div>
-              <!-- Android 16 / ColorOS ProgressStyle 真实分段进度条 -->
-              <div class="fc-progress-track" aria-hidden="true">
-                <div class="fc-progress-bg">
-                  <div id="fc-progress-fill" class="fc-progress-fill"></div>
-                  <div id="fc-progress-dots" class="fc-progress-dots">
-                    <span></span><span></span><span></span><span></span>
+              <!-- ColorOS 流体云展开悬浮卡片（NotificationCompat.ProgressStyle 还原） -->
+              <div id="phone-fc-card" class="fc-overlay-card" hidden>
+                <div class="fc-top">
+                  <span class="fc-top-left">
+                    <span class="fc-capsule-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6 2 7"/><path d="M10 6h4"/><path d="m22 7-2-1"/><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M8 15h.01"/><path d="M16 15h.01"/><path d="M6 19v2"/><path d="M18 21v-2"/></svg></span>
+                    <span id="phone-fc-sub">乐追 · 候车追踪 · 第4站</span>
+                  </span>
+                  <span>展示</span>
+                </div>
+                <div>
+                  <p id="phone-fc-title" class="fc-title">1路 开往 厦大（南普陀）站</p>
+                  <p id="phone-fc-content" class="fc-content">文灶站：3 分钟 · 还有 2 站</p>
+                </div>
+                <div class="fc-progress-track" aria-hidden="true">
+                  <div class="fc-progress-bg">
+                    <div id="phone-fc-fill" class="fc-progress-fill"></div>
+                    <div id="phone-fc-dots" class="fc-progress-dots"><span></span><span></span><span></span><span></span></div>
+                    <span id="phone-fc-bus" class="fc-tracker-bus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6 2 7"/><path d="M10 6h4"/><path d="m22 7-2-1"/><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M8 15h.01"/><path d="M16 15h.01"/><path d="M6 19v2"/><path d="M18 21v-2"/></svg></span>
                   </div>
-                  <span id="fc-tracker-bus" class="fc-tracker-bus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6 2 7"/><path d="M10 6h4"/><path d="m22 7-2-1"/><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M8 15h.01"/><path d="M16 15h.01"/><path d="M6 19v2"/><path d="M18 21v-2"/></svg></span>
+                </div>
+                <div class="fc-actions">
+                  <button type="button" id="phone-fc-alert" class="fc-action-btn">提前2站提醒</button>
+                  <button type="button" id="phone-fc-stop" class="fc-action-btn is-danger">结束追踪</button>
                 </div>
               </div>
-              <div class="fc-actions">
-                <button type="button" id="fc-alert-btn" class="fc-action-btn">提前2站提醒</button>
-                <button type="button" id="fc-stop-btn" class="fc-action-btn is-danger">结束追踪</button>
-              </div>
-            </div>
-          </div>
 
-          <!-- 线路详情展示卡片（右上角标为「展示」，还原真实车标与走向条） -->
-          <div class="demo-card" aria-label="乐追线路详情互动展示">
-            <div class="demo-card-top">
-              <img class="demo-app-icon" src="./retrackr-logo.svg?v=2" alt="乐追图标" width="44" height="44">
-              <div class="demo-route-meta">
-                <div class="demo-route-title">
-                  <span>1路</span>
-                  <span class="coui-pill coui-pill-neutral">运营 05:50–23:40 · 共 17 站</span>
+              <!-- 主内容滚动视口（4 个一级页签） -->
+              <div class="app-viewport">
+                <!-- Page 0: BusHomeScreen（1:1 真实结构） -->
+                <div class="app-page" data-tab-page="0">
+                  <div class="app-city-bar">
+                    <button type="button" id="phone-city-btn" class="app-city-btn" title="切换城市">
+                      <span id="phone-city-name" class="app-city-name">厦门</span>
+                      <svg class="app-city-chevrons" viewBox="0 0 14 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path class="chev-top" d="M4.199,10L8.328,5.413C8.526,5.192 8.872,5.192 9.071,5.413L13.199,10"/>
+                        <path class="chev-bot" d="M13.199,14L9.071,18.587C8.872,18.808 8.526,18.808 8.328,18.587L4.199,14"/>
+                      </svg>
+                    </button>
+                    <span class="coui-pill">展示</span>
+                  </div>
+
+                  <div class="app-search-bar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input id="phone-search-input" type="text" placeholder="搜索厦门线路、站点" aria-label="搜索线路或站点">
+                  </div>
+
+                  <!-- 真实 TrackingCard -->
+                  <div id="home-tracking-card" class="app-tracking-card" title="点击进入线路详情">
+                    <div class="app-tc-top">
+                      <span id="home-tc-title" class="app-tc-title">1路 · 文灶站</span>
+                      <button type="button" id="home-tc-stop" class="app-tc-stop-btn">结束</button>
+                    </div>
+                    <div id="home-tc-numeral" class="app-tc-numeral">3<small>分钟</small></div>
+                    <p id="home-tc-detail" class="app-tc-detail">还有 2 站 · 开往 厦大（南普陀）站</p>
+                  </div>
+
+                  <!-- 真实 FavoritesSection -->
+                  <div class="app-sec-header">
+                    <span class="app-sec-title">收藏</span>
+                    <div class="app-sec-actions">
+                      <button type="button" class="app-mini-pill" data-open-line-detail>新建路线</button>
+                      <button type="button" id="phone-fav-limit-btn" class="app-mini-pill is-accent">
+                        <span>4条</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="app-card-group">
+                    <button type="button" class="app-fav-row" data-open-line-detail>
+                      <span class="app-line-badge">1路</span>
+                      <span class="app-row-mid">
+                        <span class="app-row-title">文灶站 · 往厦大（南普陀）</span>
+                        <span class="app-row-sub">9168D · 无障碍 · 舒适</span>
+                      </span>
+                      <span class="app-row-eta">
+                        <span class="app-row-eta-main">3 分钟</span>
+                        <span class="app-row-eta-sub">2 站</span>
+                      </span>
+                    </button>
+                    <button type="button" class="app-fav-row" data-open-line-detail>
+                      <span class="app-line-badge">21路</span>
+                      <span class="app-row-mid">
+                        <span class="app-row-title">文灶站 · 往厦大西村</span>
+                        <span class="app-row-sub">下一辆 11 分钟</span>
+                      </span>
+                      <span class="app-row-eta">
+                        <span class="app-row-eta-main is-normal">6 分钟</span>
+                        <span class="app-row-eta-sub">4 站</span>
+                      </span>
+                    </button>
+                    <button type="button" class="app-fav-row" data-open-line-detail>
+                      <span class="app-line-badge is-station">站</span>
+                      <span class="app-row-mid">
+                        <span class="app-row-title">文灶站 · 同站一起等</span>
+                        <span class="app-row-sub">1路 3分 · 45路 2分 · 21路 6分</span>
+                      </span>
+                      <span class="app-row-eta">
+                        <span class="app-row-eta-main">2 分钟</span>
+                        <span class="app-row-eta-sub">最快</span>
+                      </span>
+                    </button>
+                  </div>
+
+                  <!-- 真实 NearbySection -->
+                  <div class="app-sec-header">
+                    <span class="app-sec-title">附近</span>
+                    <span class="app-sec-title">文灶站 · 140m</span>
+                  </div>
+                  <div class="app-card-group">
+                    <button type="button" class="app-fav-row" data-open-line-detail>
+                      <span class="app-line-badge">45路</span>
+                      <span class="app-row-mid">
+                        <span class="app-row-title">开往 演武大桥</span>
+                        <span class="app-row-sub">距本站 1 站 · 即将进站</span>
+                      </span>
+                      <span class="app-row-eta">
+                        <span class="app-row-eta-main">即将进站</span>
+                      </span>
+                    </button>
+                  </div>
                 </div>
-                <p id="demo-route-dir" class="demo-route-dir">火车站南广场站 → 厦大（南普陀）站</p>
-              </div>
-              <span class="coui-pill">展示</span>
-            </div>
 
-            <div class="demo-station-card">
-              <div class="demo-arrival-head">
-                <span id="demo-stop-pill" class="demo-stop-pill">文灶站</span>
-                <span id="demo-stop-order" class="demo-stop-order">第 4 站</span>
-              </div>
-              <div class="demo-eta-row">
-                <div id="demo-eta-main" class="demo-eta-main">3<small>分钟</small></div>
-                <div id="demo-eta-sub" class="demo-eta-sub">还有 2 站 · 约 640 米</div>
-              </div>
-              <div class="demo-station-foot">
-                <span id="demo-badges-inline" class="demo-badges-inline"></span>
-                <span>全线 4 辆车在途</span>
-              </div>
-            </div>
+                <!-- Page 1: RouteScreen（无 FAB -> 自动拉宽胶囊底栏） -->
+                <div class="app-page" data-tab-page="1" hidden>
+                  <div class="app-city-bar">
+                    <span class="app-city-name">路线</span>
+                    <span class="coui-pill coui-pill-neutral">无 FAB 自动拉宽</span>
+                  </div>
+                  <div class="app-card-group">
+                    <div class="app-pref-row">
+                      <div>
+                        <div class="app-pref-title">家 → 公司（自建 2 程换乘）</div>
+                        <div class="app-pref-sub">1路 / 21路 → 文灶站换乘 → 45路</div>
+                      </div>
+                      <span class="coui-pill coui-pill-green">约 24 分</span>
+                    </div>
+                    <div class="app-pref-row" data-open-line-detail>
+                      <div>
+                        <div class="app-pref-title">第 1 程 · 火车站南 → 文灶站</div>
+                        <div class="app-pref-sub">共同下游换乘站已自动交集匹配</div>
+                      </div>
+                      <span class="app-pref-val is-accent">查看 ›</span>
+                    </div>
+                    <div class="app-pref-row">
+                      <div>
+                        <div class="app-pref-title">第 2 程 · 文灶站 → 演武大桥</div>
+                        <div class="app-pref-sub">到换乘站节拍震动后无缝衔接</div>
+                      </div>
+                      <span class="app-pref-val">待衔接</span>
+                    </div>
+                  </div>
+                </div>
 
-            <!-- 真实 HorizontalRouteRail 还原：多色路况轨 + ♿/🚌 胶囊车标 + 可点击站点 -->
-            <div class="demo-rail">
-              <div id="demo-bus-chips" class="demo-bus-chips" aria-hidden="true"></div>
-              <div class="demo-rail-line"></div>
-              <div id="demo-stops" class="demo-stops"></div>
-            </div>
+                <!-- Page 2: RemindersScreen（右侧 Notes 黄色 + 号融球） -->
+                <div class="app-page" data-tab-page="2" hidden>
+                  <div class="app-city-bar">
+                    <span class="app-city-name">定时</span>
+                    <span class="coui-pill">点右下角 + 新建</span>
+                  </div>
+                  <div class="app-group-label">通勤自动追踪</div>
+                  <div class="app-card-group">
+                    <div class="app-pref-row">
+                      <div>
+                        <div class="app-pref-title" style="font-size:1.15rem;font-weight:800">07:30</div>
+                        <div class="app-pref-sub">1路 · 文灶站 · 工作日 · 自动追踪</div>
+                      </div>
+                      <button type="button" class="coui-switch phone-reminder-sw" role="switch" aria-checked="true" aria-label="07:30 提醒"><span class="coui-switch-thumb"></span></button>
+                    </div>
+                    <div class="app-pref-row">
+                      <div>
+                        <div class="app-pref-title" style="font-size:1.15rem;font-weight:800">18:15</div>
+                        <div class="app-pref-sub">下班回家 · 2 程换乘 · 工作日</div>
+                      </div>
+                      <button type="button" class="coui-switch phone-reminder-sw" role="switch" aria-checked="false" aria-label="18:15 提醒"><span class="coui-switch-thumb"></span></button>
+                    </div>
+                  </div>
+                </div>
 
-            <div class="demo-actions">
-              <button type="button" id="demo-track-btn" class="demo-track-btn" aria-pressed="true">
-                结束追踪
-              </button>
-              <button type="button" id="demo-swap-btn" class="demo-circle-action" aria-label="切换公交方向" title="切换公交方向">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M8 3 4 7l4 4"/><path d="M4 7h16"/>
-                  <path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>
-                </svg>
-              </button>
-              <a class="demo-circle-action" href="#playground" aria-label="前往更多交互体验" title="前往更多交互体验">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect width="5" height="5" x="3" y="3" rx="1"/>
-                  <rect width="5" height="5" x="16" y="3" rx="1"/>
-                  <rect width="5" height="5" x="3" y="16" rx="1"/>
-                  <path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/>
-                  <path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M12 21v-1"/>
-                </svg>
-              </a>
+                <!-- Page 3: MeScreen（1:1 设置页，含真实 OverlayDropdownPreference 与可拖拽 Switch） -->
+                <div class="app-page" data-tab-page="3" hidden>
+                  <div class="app-city-bar">
+                    <span class="app-city-name">设置</span>
+                    <span class="coui-pill coui-pill-neutral">COUI-Kit</span>
+                  </div>
+
+                  <div class="app-group-label">显示</div>
+                  <div class="app-card-group">
+                    <div class="app-pref-row">
+                      <div>
+                        <div class="app-pref-title">长辈版</div>
+                        <div class="app-pref-sub">字更大，按钮更大</div>
+                      </div>
+                      <button type="button" id="phone-sw-elder" class="coui-switch" role="switch" aria-checked="false" aria-label="长辈版"><span class="coui-switch-thumb"></span></button>
+                    </div>
+                    <button type="button" id="phone-pref-rail" class="app-pref-row">
+                      <span>
+                        <span class="app-pref-title">走向条样式</span>
+                        <span class="app-pref-sub">线路详情页的站点排布</span>
+                      </span>
+                      <span class="app-pref-val is-accent"><span id="phone-pref-rail-val">横向走向条</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+                    </button>
+                    <button type="button" id="phone-pref-theme" class="app-pref-row">
+                      <span>
+                        <span class="app-pref-title">深浅主题</span>
+                        <span class="app-pref-sub">同步控制整站日夜模式</span>
+                      </span>
+                      <span class="app-pref-val is-accent"><span id="phone-pref-theme-val">浅色</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+                    </button>
+                  </div>
+
+                  <div class="app-group-label">出行（联动底栏融球）</div>
+                  <div class="app-card-group">
+                    <div class="app-pref-row">
+                      <div>
+                        <div class="app-pref-title">显示底栏搜索按钮</div>
+                        <div class="app-pref-sub">首页左侧透明玻璃融球</div>
+                      </div>
+                      <button type="button" id="phone-sw-search-fab" class="coui-switch" role="switch" aria-checked="true" aria-label="显示底栏搜索按钮"><span class="coui-switch-thumb"></span></button>
+                    </div>
+                    <div class="app-pref-row">
+                      <div>
+                        <div class="app-pref-title">显示乘车码按钮</div>
+                        <div class="app-pref-sub">首页右侧 Notes 彩色融球</div>
+                      </div>
+                      <button type="button" id="phone-sw-transit-fab" class="coui-switch" role="switch" aria-checked="true" aria-label="显示乘车码按钮"><span class="coui-switch-thumb"></span></button>
+                    </div>
+                    <button type="button" id="phone-pref-acc" class="app-pref-row">
+                      <span>
+                        <span class="app-pref-title">位置精度</span>
+                        <span class="app-pref-sub">查询附近站点时的坐标粒度</span>
+                      </span>
+                      <span class="app-pref-val is-accent"><span id="phone-pref-acc-val">模糊</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+                    </button>
+                  </div>
+
+                  <div class="app-card-group">
+                    <button type="button" id="phone-pref-about" class="app-pref-row">
+                      <span class="app-pref-title">关于乐追</span>
+                      <span class="app-pref-val">zyoux · 为我发电 ›</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 手机内部二级页：LineDetailScreen（1:1 真实排版 + StationArrivalContent + HorizontalRouteRail） -->
+              <div id="phone-line-detail" class="app-subpage-overlay" hidden>
+                <div class="app-sub-topbar">
+                  <button type="button" id="ld-back-btn" class="app-sub-icon-btn" aria-label="返回">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                  </button>
+                  <span class="app-sub-title">1路</span>
+                  <button type="button" id="ld-fav-btn" class="app-sub-icon-btn is-fav" aria-label="收藏">
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                  </button>
+                </div>
+
+                <div class="app-sub-body">
+                  <div class="ld-dir-header">
+                    <div id="ld-dir-title" class="ld-dir-title">火车站南广场站 → 厦大（南普陀）站</div>
+                    <div class="ld-dir-meta">
+                      <span>运营 05:50–23:40 · 票价 1元 · 共 17 站</span>
+                      <span class="ld-timetable">时刻表 ›</span>
+                    </div>
+                  </div>
+
+                  <div class="ld-hero-card">
+                    <div class="ld-hero-row1">
+                      <span id="ld-stop-chip" class="ld-stop-chip">文灶站</span>
+                      <span id="ld-stop-status" class="coui-pill coui-pill-green">追踪中</span>
+                    </div>
+                    <div id="ld-headline" class="ld-headline">3<small>分钟</small></div>
+                    <div id="ld-facts" class="ld-facts-row"></div>
+                    <div class="ld-divider"></div>
+                    <div class="ld-foot-row">
+                      <span id="ld-next-text">下一辆 8 分钟 · 5 站</span>
+                      <span class="ld-foot-action">全线 4 辆 · 查看</span>
+                    </div>
+                  </div>
+
+                  <div class="ld-rail-card">
+                    <div class="ld-rail-inner">
+                      <div id="ld-bus-layer" class="ld-bus-layer"></div>
+                      <div class="ld-rail-track"></div>
+                      <div id="ld-stops-grid" class="ld-stops-grid"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="ld-bottom-bar">
+                  <button type="button" id="ld-track-btn" class="ld-track-btn is-tracking">结束追踪</button>
+                  <button type="button" id="ld-swap-btn" class="ld-circle-btn" aria-label="换向" title="换向">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>
+                  </button>
+                  <button type="button" id="ld-code-btn" class="ld-circle-btn" aria-label="乘车码" title="乘车码"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M12 21v-1"/></svg></button>
+                </div>
+              </div>
+
+              <!-- 手机底部 COUI NavigationBar（含 Notes 琥珀黄右融球 + 横拖跨项） -->
+              <div class="phone-bottom-dock">
+                
+    <div id="phone-cnb" class="cnb-wrap">
+      <div class="cnb-goo-layer" aria-hidden="true">
+        <div class="cnb-goo-fab cnb-goo-left"></div>
+        <div class="cnb-goo-capsule"></div>
+        <div class="cnb-goo-fab cnb-goo-right"></div>
+      </div>
+      <div class="cnb-ui-layer">
+        <button type="button" class="cnb-fab-ui cnb-fab-left-ui" aria-label="搜索" title="搜索融球"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
+        <div class="cnb-capsule-ui" role="tablist" aria-label="COUI 底栏导航（按住可横拖跨项）">
+          <button type="button" class="cnb-tab is-active" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6 2 7"/><path d="M10 6h4"/><path d="m22 7-2-1"/><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M8 15h.01"/><path d="M16 15h.01"/><path d="M6 19v2"/><path d="M18 21v-2"/></svg><span>公交</span></button>
+          <button type="button" class="cnb-tab" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg><span>路线</span></button>
+          <button type="button" class="cnb-tab" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/></svg><span>定时</span></button>
+          <button type="button" class="cnb-tab" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.4 1.1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg><span>设置</span></button>
+        </div>
+        <button type="button" class="cnb-fab-ui cnb-fab-right-ui" aria-label="乘车码" title="快捷融球"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M12 21v-1"/></svg></button>
+      </div>
+    </div>
+    
+              </div>
+
+              <!-- 手机内部可下拉关闭 BottomSheet -->
+              <div id="phone-sheet-backdrop" class="phone-sheet-backdrop" hidden>
+                <div id="phone-sheet" class="phone-sheet">
+                  <div class="coui-sheet-drag-zone">
+                    <div class="coui-sheet-handle"></div>
+                    <div class="coui-sheet-toolbar" style="padding:6px 14px 10px">
+                      <button type="button" id="phone-sheet-close" class="coui-sheet-action">关闭</button>
+                      <h4 id="phone-sheet-title" class="coui-sheet-title">切换城市</h4>
+                      <span style="width:46px"></span>
+                    </div>
+                  </div>
+                  <div id="phone-sheet-body" class="phone-sheet-body"></div>
+                </div>
+              </div>
+
+              <div id="phone-toast" class="phone-toast" role="status" aria-live="polite"></div>
             </div>
           </div>
-
-          <p class="demo-hint">点击顶部黑色「流体云」胶囊可展开进度卡；也可点选走向条任意站点或切换方向</p>
         </div>
       </section>
 
-      <!-- ==================== 全新：COUI-Kit & 特色交互体验馆 ==================== -->
-      <section id="playground" class="section reveal" aria-labelledby="pg-title">
+      <!-- ==================== COUI-Kit 17 交互组件实验室（对齐 COUI17 Web 组件交互手感） ==================== -->
+      <section id="coui-lab" class="section reveal" aria-labelledby="lab-title">
         <div class="section-header">
           <div>
-            <h2 id="pg-title" class="section-title">交互体验馆 · 零安装上手体验</h2>
-            <p class="section-subtitle">直接用鼠标或手指操作，提前感受 COUI-Kit 液态融球底栏、无旋转双箭头呼吸、同站一起等与长辈模式。</p>
+            <h2 id="lab-title" class="section-title">COUI-Kit 17 物理组件实验室</h2>
+            <p class="section-subtitle">基于真实 COUI-Kit 源码参数移植的 Web 阻尼弹簧引擎：每一项都可以直接拖拽、滑动、拉伸体验原厂手感。</p>
           </div>
-
-          <div id="pg-segmented" class="coui-segmented" data-coui-segmented role="tablist" aria-label="互动界面切换">
-            <span class="coui-segmented-thumb" aria-hidden="true"></span>
-            <button type="button" class="coui-segmented-btn is-active" role="tab" aria-selected="true" data-value="metaball">COUI 融球底栏</button>
-            <button type="button" class="coui-segmented-btn" role="tab" aria-selected="false" data-value="city">城市呼吸 &amp; 换乘</button>
-            <button type="button" class="coui-segmented-btn" role="tab" aria-selected="false" data-value="watch">一起等 &amp; 定时</button>
-            <button type="button" class="coui-segmented-btn" role="tab" aria-selected="false" data-value="elder">长辈版 &amp; 乘车码</button>
-          </div>
+          <span class="coui-pill">CouiSpring · TouchMotion</span>
         </div>
 
-        <!-- 体验 1：COUI-Kit 融球底栏 -->
-        <div class="pg-panel" data-pg-panel="metaball" role="tabpanel">
-          <div class="pg-stage">
-            <div class="pg-stage-head">
-              <h3 class="pg-stage-title">COUI-Kit 悬浮玻璃底栏 · 液态融球实验室</h3>
-              <span id="mb-status-pill" class="coui-pill">当前：左右双融球已从底栏融出</span>
+        <div class="lab-grid">
+          <!-- Lab 1: OverlayDropdownPreference / CouiMenu -->
+          <article class="lab-card">
+            <div class="lab-head">
+              <h3>OverlayDropdownPreference · 磨砂下拉菜单</h3>
+              <span class="coui-pill">锚点三通道弹簧</span>
             </div>
-
-            <div class="metaball-canvas">
-              <div id="mb-toast" class="mb-toast" role="status" aria-live="polite"></div>
-
-              <div class="metaball-screen-preview">
-                <div class="mb-preview-title">
-                  <span id="mb-preview-title">公交首页</span>
-                  <span id="mb-preview-badge" class="coui-pill">双侧融球展开</span>
-                </div>
-                <p id="mb-preview-desc" class="mb-preview-desc">左右两侧分别融出「搜索」无色玻璃球与「乘车码」彩色球，兼顾高频检索与刷码乘车。</p>
-                <div id="mb-preview-chips" class="mb-preview-chips"></div>
-              </div>
-
-              <!-- 真实双层结构：底层 SVG Gooey 融球形变 + 顶层清晰交互图标 -->
-              <div id="mb-bar-wrap" class="mb-bar-wrap">
-                <div class="mb-goo-layer" aria-hidden="true">
-                  <div class="mb-goo-fab mb-goo-fab-left"></div>
-                  <div class="mb-goo-capsule"></div>
-                  <div class="mb-goo-fab mb-goo-fab-right"></div>
-                </div>
-
-                <div class="mb-ui-layer">
-                  <button type="button" id="mb-fab-left-ui" class="mb-fab-ui mb-fab-left-ui" aria-label="搜索" title="搜索融球">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-                    </svg>
-                  </button>
-
-                  <div class="mb-capsule-ui" role="tablist" aria-label="COUI 底栏页签体验">
-                    <span id="mb-tab-indicator" class="mb-tab-indicator" aria-hidden="true"></span>
-                    <button type="button" class="mb-tab-btn is-active" role="tab" aria-selected="true">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6 2 7"/><path d="M10 6h4"/><path d="m22 7-2-1"/><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M8 15h.01"/><path d="M16 15h.01"/><path d="M6 19v2"/><path d="M18 21v-2"/></svg>
-                      <span>公交</span>
-                    </button>
-                    <button type="button" class="mb-tab-btn" role="tab" aria-selected="false">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>
-                      </svg>
-                      <span>路线</span>
-                    </button>
-                    <button type="button" class="mb-tab-btn" role="tab" aria-selected="false">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/>
-                      </svg>
-                      <span>定时</span>
-                    </button>
-                    <button type="button" class="mb-tab-btn" role="tab" aria-selected="false">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.4 1.1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
-                      </svg>
-                      <span>设置</span>
-                    </button>
-                  </div>
-
-                  <button type="button" id="mb-fab-right-ui" class="mb-fab-ui mb-fab-right-ui" aria-label="乘车码" title="右侧彩色融球"></button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="pg-controls">
-            <div class="pg-info-card">
-              <span class="coui-pill">Android 14+ 原厂级融球</span>
-              <h3>试试切页签或开关两侧融球</h3>
-              <p>切换底部「公交 / 路线 / 定时 / 设置」观察左右圆形按钮如何以液态融球吸入或吐出底栏；当左右两侧均无 FAB 时，底栏等待融合收尾后自动平滑拉宽，充分利用底部空间。</p>
-            </div>
-
-            <div class="coui-group-wrap">
-              <h4 class="coui-group-title">实时控制（对应设置页开关）</h4>
-              <div class="coui-group">
-                <div class="coui-item">
-                  <div class="coui-item-main">
-                    <div class="coui-item-title">显示悬浮底栏搜索按钮</div>
-                    <div class="coui-item-summary">首页左侧透明玻璃搜索融球</div>
-                  </div>
-                  <button type="button" id="mb-switch-left" class="coui-switch" role="switch" aria-checked="true" aria-label="显示悬浮底栏搜索按钮">
-                    <span class="coui-switch-thumb"></span>
-                  </button>
-                </div>
-                <div class="coui-item">
-                  <div class="coui-item-main">
-                    <div class="coui-item-title">显示乘车码按钮</div>
-                    <div class="coui-item-summary">首页右侧彩色乘车码融球（关闭双侧即触发自动拉宽）</div>
-                  </div>
-                  <button type="button" id="mb-switch-right" class="coui-switch" role="switch" aria-checked="true" aria-label="显示乘车码按钮">
-                    <span class="coui-switch-thumb"></span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 体验 2：切换城市双箭头呼吸 & 多段换乘 -->
-        <div class="pg-panel" data-pg-panel="city" role="tabpanel" hidden>
-          <div class="pg-stage">
-            <div class="pg-stage-head">
-              <h3 class="pg-stage-title">切换城市双箭头呼吸 &amp; 自建多段换乘</h3>
-              <span class="coui-pill">无旋转 · 错拍弹簧</span>
-            </div>
-
-            <div class="city-demo-box">
-              <button type="button" id="city-trigger" class="city-trigger" aria-expanded="false">
-                <span id="city-title-roll" class="city-title-roll">厦门</span>
-                <svg class="city-chevrons" viewBox="0 0 14 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path class="chev-top" d="M4.199,10L8.328,5.413C8.526,5.192 8.872,5.192 9.071,5.413L13.199,10"/>
-                  <path class="chev-bot" d="M13.199,14L9.071,18.587C8.872,18.808 8.526,18.808 8.328,18.587L4.199,14"/>
-                </svg>
+            <p class="lab-desc">点击下方设置项，磨砂玻璃菜单从锚点弹性展开；支持按住菜单纵向滑动切换高亮项与勾选态。</p>
+            <div class="coui-group" style="box-shadow:none;background:var(--bg-page)">
+              <button type="button" id="lab-drop-rail" class="coui-item">
+                <span class="coui-item-main">
+                  <span class="coui-item-title">走向条样式</span>
+                  <span class="coui-item-summary">点击弹出 COUI 锚点菜单</span>
+                </span>
+                <span class="coui-item-value is-accent"><span id="lab-drop-rail-val">横向走向条</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
               </button>
-              <div class="city-chips-row" role="group" aria-label="快速切换演示城市">
-                <button type="button" class="city-chip-btn is-active" data-city="厦门">厦门</button>
-                <button type="button" class="city-chip-btn" data-city="上海">上海</button>
-                <button type="button" class="city-chip-btn" data-city="深圳">深圳</button>
-                <button type="button" class="city-chip-btn" data-city="杭州">杭州</button>
-                <button type="button" class="city-chip-btn" data-city="北京">北京</button>
-              </div>
+              <button type="button" id="lab-drop-alert" class="coui-item">
+                <span class="coui-item-main">
+                  <span class="coui-item-title">到站前提醒阈值</span>
+                  <span class="coui-item-summary">车离候车站还剩几站时震动</span>
+                </span>
+                <span class="coui-item-value is-accent"><span id="lab-drop-alert-val">提前 2 站</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+              </button>
             </div>
+          </article>
 
-            <div class="multileg-cards">
-              <div class="leg-mini-card">
-                <div class="leg-mini-head">
-                  <span class="leg-num">1</span>
-                  <span>第 1 程 · 2 条候选线</span>
-                </div>
-                <div class="leg-mini-path">火车站南广场 → <strong>文灶站</strong>（共同换乘站）</div>
-                <div class="mb-preview-chips">
-                  <span class="coui-pill">1路</span>
-                  <span class="coui-pill">21路</span>
-                </div>
-              </div>
-              <div class="leg-mini-card">
-                <div class="leg-mini-head">
-                  <span class="leg-num">2</span>
-                  <span>第 2 程 · 自动承接换乘站</span>
-                </div>
-                <div class="leg-mini-path"><strong>文灶站</strong> → 厦大（南普陀）站</div>
-                <div class="mb-preview-chips">
-                  <span class="coui-pill coui-pill-green">45路</span>
-                  <span class="coui-pill coui-pill-neutral">自动节拍提醒</span>
-                </div>
-              </div>
+          <!-- Lab 2: COUI Switch（真实 44x24 拖拽拉伸） -->
+          <article class="lab-card">
+            <div class="lab-head">
+              <h3>COUI Switch · 拖拽拉伸开关</h3>
+              <span class="coui-pill coui-pill-green">44×24 · 速度吸附</span>
             </div>
-          </div>
-
-          <div class="pg-controls">
-            <div class="pg-info-card">
-              <span class="coui-pill coui-pill-orange">细节打磨</span>
-              <h3>上下双箭头错拍弹跳，换乘交集自动算</h3>
-              <p>按住或点击上方城市名，双箭头先向中心微聚蓄力，展开时以 26ms 错拍弹开高亮；点选新城市时标题垂直弹性翻牌，双箭头 42ms 双拍波浪确认。下方支持自由编排多程公交组合，自动计算共同下游换乘站并支持一键换向。</p>
-            </div>
-            <div class="coui-group">
+            <p class="lab-desc">不仅可点击，试着<strong>按住白色圆点左右拖动或快速甩动</strong>——滑块随速度横向拉伸，过半自动回弹吸附。</p>
+            <div class="coui-group" style="box-shadow:none;background:var(--bg-page)">
               <div class="coui-item">
-                <div class="coui-item-main">
-                  <div class="coui-item-title">全国 480+ 省市县分级</div>
-                  <div class="coui-item-summary">支持拼音检索、地级市展开下辖县级市与自动定位</div>
-                </div>
-                <div class="coui-item-value is-accent">首帧预热</div>
-              </div>
-              <div class="coui-item">
-                <div class="coui-item-main">
-                  <div class="coui-item-title">多段换乘无缝衔接</div>
-                  <div class="coui-item-summary">第一程临近换乘站节拍震动，下车自动切换下一程追踪</div>
-                </div>
-                <div class="coui-item-value">全自动</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 体验 3：同站多线一起等 & 定时内联滚轮 -->
-        <div class="pg-panel" data-pg-panel="watch" role="tabpanel" hidden>
-          <div class="pg-stage">
-            <div class="pg-stage-head">
-              <h3 class="pg-stage-title">同站多线「一起等」实时候车</h3>
-              <span class="coui-pill coui-pill-green">点击勾选多条线路</span>
-            </div>
-
-            <div class="watch-list">
-              <button type="button" class="watch-row is-checked" data-line="1路" data-eta="3" aria-pressed="true">
-                <span style="display:flex;align-items:center;gap:10px">
-                  <span class="watch-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
-                  <span><strong>1路</strong> · 往 厦大（南普陀）</span>
-                </span>
-                <span class="coui-pill coui-pill-green">3 分钟 · 2 站</span>
-              </button>
-              <button type="button" class="watch-row is-checked" data-line="21路" data-eta="6" aria-pressed="true">
-                <span style="display:flex;align-items:center;gap:10px">
-                  <span class="watch-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
-                  <span><strong>21路</strong> · 往 厦大西村</span>
-                </span>
-                <span class="coui-pill">6 分钟 · 4 站</span>
-              </button>
-              <button type="button" class="watch-row" data-line="45路" data-eta="2" aria-pressed="false">
-                <span style="display:flex;align-items:center;gap:10px">
-                  <span class="watch-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
-                  <span><strong>45路</strong> · 往 演武大桥</span>
-                </span>
-                <span class="coui-pill coui-pill-orange">2 分钟 · 1 站</span>
-              </button>
-            </div>
-
-            <div class="watch-summary-bar">
-              <strong id="watch-summary-text">一起等 2 条 · 最快 1路（3 分钟到站）</strong>
-              <span class="coui-pill coui-pill-neutral">同站合并轮询</span>
-            </div>
-          </div>
-
-          <div class="pg-controls">
-            <div class="pg-info-card">
-              <span class="coui-pill coui-pill-cyan">COUI 内联滚轮</span>
-              <h3>定时提醒与到点自动追踪</h3>
-              <p>独立「定时」页签，创建提醒无需二次跳转时间弹窗，直接通过 COUI 内联滚轮微调时分与工作日周期。</p>
-            </div>
-
-            <div class="wheel-box">
-              <div class="wheel-pickers">
-                <div class="wheel-col">
-                  <button type="button" class="wheel-step-btn" data-wheel-target="hour" data-wheel-delta="1">▲</button>
-                  <div id="wheel-hour-val" class="wheel-val">07</div>
-                  <button type="button" class="wheel-step-btn" data-wheel-target="hour" data-wheel-delta="-1">▼</button>
-                </div>
-                <span class="wheel-colon">:</span>
-                <div class="wheel-col">
-                  <button type="button" class="wheel-step-btn" data-wheel-target="min" data-wheel-delta="5">▲</button>
-                  <div id="wheel-min-val" class="wheel-val">30</div>
-                  <button type="button" class="wheel-step-btn" data-wheel-target="min" data-wheel-delta="-5">▼</button>
-                </div>
-              </div>
-              <div class="day-chips" aria-label="重复周期选择">
-                <button type="button" class="day-chip is-on" aria-pressed="true">一</button>
-                <button type="button" class="day-chip is-on" aria-pressed="true">二</button>
-                <button type="button" class="day-chip is-on" aria-pressed="true">三</button>
-                <button type="button" class="day-chip is-on" aria-pressed="true">四</button>
-                <button type="button" class="day-chip is-on" aria-pressed="true">五</button>
-                <button type="button" class="day-chip" aria-pressed="false">六</button>
-                <button type="button" class="day-chip" aria-pressed="false">日</button>
-              </div>
-              <div class="coui-item" style="padding:8px 4px 0;min-height:auto">
                 <div class="coui-item-main">
                   <div class="coui-item-title">到点自动开始追踪</div>
+                  <div class="coui-item-summary" id="lab-sw-out-1">已开启</div>
                 </div>
-                <button type="button" id="reminder-auto-switch" class="coui-switch" role="switch" aria-checked="true" aria-label="到点自动开始追踪">
-                  <span class="coui-switch-thumb"></span>
-                </button>
+                <button type="button" class="coui-switch" data-lab-switch="lab-sw-out-1" role="switch" aria-checked="true" aria-label="到点自动开始追踪"><span class="coui-switch-thumb"></span></button>
+              </div>
+              <div class="coui-item">
+                <div class="coui-item-main">
+                  <div class="coui-item-title">预测性返回动画</div>
+                  <div class="coui-item-summary" id="lab-sw-out-2">已关闭</div>
+                </div>
+                <button type="button" class="coui-switch" data-lab-switch="lab-sw-out-2" role="switch" aria-checked="false" aria-label="预测性返回动画"><span class="coui-switch-thumb"></span></button>
               </div>
             </div>
-          </div>
+          </article>
+
+          <!-- Lab 3: SegmentedControl + WheelPicker -->
+          <article class="lab-card">
+            <div class="lab-head">
+              <h3>SegmentedControl · 可拖拽滑块分段</h3>
+              <span class="coui-pill coui-pill-orange">按住白胶囊拖动</span>
+            </div>
+            <p class="lab-desc">按住当前白色选中胶囊左右拖动，可跨项实时切换并在越界时触发橡皮筋阻尼。</p>
+            <div class="lab-stage" style="align-items:center">
+              <div id="lab-segmented" class="coui-segmented" data-coui-segmented role="tablist" aria-label="演示分段选择器">
+                <span class="coui-segmented-thumb" aria-hidden="true"></span>
+                <button type="button" class="coui-segmented-btn is-active" role="tab" aria-selected="true" data-value="最快路线">最快路线</button>
+                <button type="button" class="coui-segmented-btn" role="tab" aria-selected="false" data-value="少换乘">少换乘</button>
+                <button type="button" class="coui-segmented-btn" role="tab" aria-selected="false" data-value="少步行">少步行</button>
+              </div>
+              <span id="lab-seg-out" class="coui-pill coui-pill-neutral">当前选中：最快路线</span>
+            </div>
+          </article>
+
+          <!-- Lab 4: WheelPicker -->
+          <article class="lab-card">
+            <div class="lab-head">
+              <h3>WheelPicker · 惯性磁吸时间滚轮</h3>
+              <span class="coui-pill coui-pill-cyan">上下拖拽 / 滚轮</span>
+            </div>
+            <p class="lab-desc">乐追定时提醒页内联同款时间滚轮：支持触摸/鼠标惯性甩动、3D 景深透明梯度与磁吸回正。</p>
+            <div class="coui-wheel-wrap">
+              <div class="coui-wheel-band"></div>
+              <div id="lab-wheel-h" class="coui-wheel-col" aria-label="小时滚轮"></div>
+              <span class="coui-wheel-colon">:</span>
+              <div id="lab-wheel-m" class="coui-wheel-col" aria-label="分钟滚轮"></div>
+            </div>
+            <div style="text-align:center"><span id="lab-wheel-out" class="coui-pill">已选时间：08:15</span></div>
+          </article>
+
+          <!-- Lab 5 (Wide): NavigationBar 融球底栏独立实验台 -->
+          <article class="lab-card is-wide">
+            <div class="lab-head">
+              <h3>NavigationBar · 液态融球底栏 &amp; 跟手橡皮筋</h3>
+              <span id="lab-cnb-status" class="coui-pill">当前页签「公交」· 按住胶囊左右拖拽可跨项预选</span>
+            </div>
+            <p class="lab-desc">1:1 复现乐追底栏：右侧采用 COUI-Kit 原厂 <code>Notes</code> 琥珀黄彩色融球（首页为乘车码、定时页为 + 号），左侧为透明玻璃搜索融球。<strong>按住中间胶囊或左右圆球拖动</strong>可体验体积守恒橡皮筋形变，切至「路线/设置」或关闭双开关观察融球融合与底栏自动拉宽。</p>
+            <div class="lab-metaball-stage">
+              
+    <div id="lab-cnb" class="cnb-wrap">
+      <div class="cnb-goo-layer" aria-hidden="true">
+        <div class="cnb-goo-fab cnb-goo-left"></div>
+        <div class="cnb-goo-capsule"></div>
+        <div class="cnb-goo-fab cnb-goo-right"></div>
+      </div>
+      <div class="cnb-ui-layer">
+        <button type="button" class="cnb-fab-ui cnb-fab-left-ui" aria-label="搜索" title="搜索融球"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
+        <div class="cnb-capsule-ui" role="tablist" aria-label="COUI 底栏导航（按住可横拖跨项）">
+          <button type="button" class="cnb-tab is-active" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6 2 7"/><path d="M10 6h4"/><path d="m22 7-2-1"/><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M8 15h.01"/><path d="M16 15h.01"/><path d="M6 19v2"/><path d="M18 21v-2"/></svg><span>公交</span></button>
+          <button type="button" class="cnb-tab" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg><span>路线</span></button>
+          <button type="button" class="cnb-tab" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/></svg><span>定时</span></button>
+          <button type="button" class="cnb-tab" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.4 1.1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg><span>设置</span></button>
         </div>
-
-        <!-- 体验 4：长辈关怀模式 & 快捷乘车码 -->
-        <div class="pg-panel" data-pg-panel="elder" role="tabpanel" hidden>
-          <div class="pg-stage">
-            <div class="pg-stage-head">
-              <h3 class="pg-stage-title">长辈大字关怀模式一键对比</h3>
-              <div style="display:flex;align-items:center;gap:10px">
-                <span style="font-size:0.84rem;font-weight:600;color:var(--text-secondary)">长辈版</span>
-                <button type="button" id="elder-mode-switch" class="coui-switch" role="switch" aria-checked="false" aria-label="切换长辈关怀模式预览">
-                  <span class="coui-switch-thumb"></span>
-                </button>
+        <button type="button" class="cnb-fab-ui cnb-fab-right-ui" aria-label="乘车码" title="快捷融球"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M12 21v-1"/></svg></button>
+      </div>
+    </div>
+    
+              <div class="lab-metaball-controls">
+                <label class="lab-inline-toggle">
+                  <span>左侧搜索融球</span>
+                  <button type="button" id="lab-cnb-sw-l" class="coui-switch" role="switch" aria-checked="true" aria-label="左侧搜索融球"><span class="coui-switch-thumb"></span></button>
+                </label>
+                <label class="lab-inline-toggle">
+                  <span>右侧 Notes 彩色融球</span>
+                  <button type="button" id="lab-cnb-sw-r" class="coui-switch" role="switch" aria-checked="true" aria-label="右侧彩色融球"><span class="coui-switch-thumb"></span></button>
+                </label>
               </div>
             </div>
-
-            <div id="elder-preview" class="elder-preview">
-              <p id="elder-headline" class="elder-headline">1路 · 文灶站 · 3 分钟</p>
-              <p id="elder-sub" class="elder-sub">标准 COUI 模式：卡片紧凑展示剩余站数、拥挤度与走向条</p>
-              <div class="elder-btn-row">
-                <button type="button" class="elder-demo-btn">出示乘车码</button>
-                <button type="button" class="elder-demo-btn">我上车了</button>
-              </div>
-            </div>
-
-            <div class="transit-code-cards">
-              <div class="tc-card tc-alipay">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/>
-                </svg>
-                <span>支付宝乘车码 · 一键直达</span>
-              </div>
-              <div class="tc-card tc-unionpay">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/>
-                </svg>
-                <span>云闪付乘车码 · 支持设为默认</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="pg-controls">
-            <div class="pg-info-card">
-              <span class="coui-pill coui-pill-green">无障碍与日常快捷</span>
-              <h3>让父母也能轻松看清车到哪了</h3>
-              <p>开启长辈版后切换为单列大字号界面，即使系统字体放大到 2 倍也不裁切，主按钮高度不小于 64dp，车辆进站时弹出醒目的全屏绿幕强提醒并配合语音播报；日常模式则可通过底栏右侧融球秒开支付宝或云闪付乘车码。</p>
-            </div>
-          </div>
+          </article>
         </div>
       </section>
 
@@ -565,12 +647,7 @@
           </article>
 
           <article class="feature-card">
-            <div class="feature-icon tone-green">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/>
-                <circle cx="18" cy="5" r="3"/>
-              </svg>
-            </div>
+            <div class="feature-icon tone-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg></div>
             <h3>同站多线「一起等」</h3>
             <p>同一站台多条公交都能去目的地？在站点详情一键勾选多条线路同屏候车，等车期合并单次查询省电省流，车来后直接确认「上了哪辆」转入下车提醒。</p>
           </article>
@@ -579,8 +656,7 @@
             <div class="feature-icon tone-orange">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M16 3h5v5"/><path d="M8 3H3v5"/>
-                <path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/>
-                <path d="m15 9 6-6"/>
+                <path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/>
               </svg>
             </div>
             <h3>自建多段换乘路线</h3>
@@ -588,13 +664,7 @@
           </article>
 
           <article class="feature-card">
-            <div class="feature-icon tone-cyan">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/>
-                <path d="M5 3 2 6"/><path d="m22 6-3-3"/>
-                <path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/>
-              </svg>
-            </div>
+            <div class="feature-icon tone-cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/></svg></div>
             <h3>定时提醒与自动追踪</h3>
             <p>独立「定时」一级页签与内联 COUI 滚轮选择器，支持工作日/自定义周期重复、到点自动拉起追踪及到点自动结束；搭配定位判定上车后自动收尾。</p>
           </article>
@@ -622,7 +692,7 @@
         </div>
       </section>
 
-      <!-- ==================== 视觉工艺与底层架构（COUI SegmentedControl） ==================== -->
+      <!-- ==================== 视觉工艺与底层架构 ==================== -->
       <section id="experience" class="section reveal" aria-labelledby="experience-title">
         <div class="section-header">
           <div>
@@ -639,62 +709,34 @@
           </div>
         </div>
 
-        <!-- Tab 1: COUI-Kit 设计 -->
         <div class="deep-panel" data-deep-panel="design" role="tabpanel">
           <div class="deep-story">
             <div>
               <span class="coui-pill">ColorOS 17 设计标准</span>
               <h3>全链路接入 COUI-Kit 与 Lucide Icons</h3>
-              <p>v2.0 起全面重构为 <strong>COUI-Kit 17.0.2</strong> 体系，对齐 ColorOS 17 原厂的连续曲率圆角、渐进模糊顶栏、悬浮玻璃胶囊底栏与物理弹簧曲线；图标遵循 COUI-Kit 官方规范，通用图标全面迁移至 24×24、2dp 圆头描边的 Lucide Icons。</p>
+              <p>主线版全面采用 <strong>COUI-Kit 17.0.2</strong> 体系，对齐 ColorOS 17 原厂的连续曲率圆角、渐进模糊顶栏、悬浮玻璃胶囊底栏与物理弹簧曲线；图标遵循 COUI-Kit 官方规范，通用图标全面迁移至 24×24、2dp 圆头描边的 Lucide Icons。</p>
               <ul class="deep-points">
-                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><strong>无 FAB 自适应宽底栏</strong>：左右无悬浮圆钮时自动平滑拉宽胶囊，切回带按钮页签顺滑衔接融球动效。</span></li>
-                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><strong>原厂级触感与微动效</strong>：切换城市双箭头错拍呼吸弹性动画、底栏页签双向横滑、原生边缘侧滑预测性返回。</span></li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><strong>无 FAB 自适应宽底栏</strong>：左右无悬浮圆钮时先完成融球融合，再平滑拉宽底栏胶囊。</span></li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><strong>原厂级触感与微动效</strong>：切换城市双箭头错拍呼吸弹性动画、底栏页签横拖预选、原生边缘侧滑预测性返回。</span></li>
                 <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><strong>流畅度专项治理</strong>：弹窗 1/8 降采样 Fast Kawase 模糊、后台预热城市索引与离屏合成收口，高刷屏跟手不掉帧。</span></li>
               </ul>
             </div>
             <div>
-              <a class="coui-btn coui-btn-subtle coui-btn-sm" href="https://itoseo.github.io/COUI-Kit/" target="_blank" rel="noopener noreferrer">
-                了解 ItosEO/COUI-Kit ↗
-              </a>
+              <a class="coui-btn coui-btn-subtle coui-btn-sm" href="https://itoseo.github.io/COUI-Kit/" target="_blank" rel="noopener noreferrer">了解 ItosEO/COUI-Kit ↗</a>
             </div>
           </div>
 
           <div class="coui-group-wrap">
             <h4 class="coui-group-title">视觉与交互规格</h4>
             <div class="coui-group">
-              <div class="coui-item">
-                <div class="coui-item-main">
-                  <div class="coui-item-title">UI 组件库</div>
-                  <div class="coui-item-summary">大标题折叠顶栏、悬浮胶囊底栏、磨砂弹层、内联滚轮</div>
-                </div>
-                <div class="coui-item-value is-accent">COUI-Kit 17.0.2</div>
-              </div>
-              <div class="coui-item">
-                <div class="coui-item-main">
-                  <div class="coui-item-title">图标体系</div>
-                  <div class="coui-item-summary">彻底清零 Material Icons，按规范混用 COUI 专属图标</div>
-                </div>
-                <div class="coui-item-value">Lucide + COUI</div>
-              </div>
-              <div class="coui-item">
-                <div class="coui-item-main">
-                  <div class="coui-item-title">主题配色</div>
-                  <div class="coui-item-summary">COUI 原生蓝与多套 HCT 主题色板，支持原样跟随系统</div>
-                </div>
-                <div class="coui-item-value">浅色 / OLED 深色</div>
-              </div>
-              <div class="coui-item">
-                <div class="coui-item-main">
-                  <div class="coui-item-title">二级页转场</div>
-                  <div class="coui-item-summary">支持独立 Activity 与系统原生边缘侧滑预测性返回</div>
-                </div>
-                <div class="coui-item-value">Navigation 3</div>
-              </div>
+              <div class="coui-item"><div class="coui-item-main"><div class="coui-item-title">UI 组件库</div><div class="coui-item-summary">大标题折叠顶栏、悬浮胶囊底栏、磨砂弹层、内联滚轮</div></div><div class="coui-item-value is-accent">COUI-Kit 17.0.2</div></div>
+              <div class="coui-item"><div class="coui-item-main"><div class="coui-item-title">图标体系</div><div class="coui-item-summary">彻底清零 Material Icons，按规范混用 COUI 专属图标</div></div><div class="coui-item-value">Lucide + COUI</div></div>
+              <div class="coui-item"><div class="coui-item-main"><div class="coui-item-title">主题配色</div><div class="coui-item-summary">COUI 原生蓝与多套 HCT 主题色板，支持原样跟随系统</div></div><div class="coui-item-value">浅色 / OLED 深色</div></div>
+              <div class="coui-item"><div class="coui-item-main"><div class="coui-item-title">二级页转场</div><div class="coui-item-summary">支持独立 Activity 与系统原生边缘侧滑预测性返回</div></div><div class="coui-item-value">Navigation 3</div></div>
             </div>
           </div>
         </div>
 
-        <!-- Tab 2: 精准追踪引擎 -->
         <div class="deep-panel" data-deep-panel="tracking" role="tabpanel" hidden>
           <div class="deep-story">
             <div>
@@ -712,45 +754,20 @@
           <div class="coui-group-wrap">
             <h4 class="coui-group-title">追踪与节能特性</h4>
             <div class="coui-group">
-              <div class="coui-item">
-                <div class="coui-item-main">
-                  <div class="coui-item-title">到站判定算法</div>
-                  <div class="coui-item-summary">沿线路有符号距离区分站前、进站与已过站，减少误报</div>
-                </div>
-                <div class="coui-item-value is-accent">有符号距离</div>
-              </div>
-              <div class="coui-item">
-                <div class="coui-item-main">
-                  <div class="coui-item-title">城市覆盖范围</div>
-                  <div class="coui-item-summary">后台线程预热城市索引，切换弹窗首帧零卡顿</div>
-                </div>
-                <div class="coui-item-value">480+ 城市与县区</div>
-              </div>
-              <div class="coui-item">
-                <div class="coui-item-main">
-                  <div class="coui-item-title">请求合并与缓存</div>
-                  <div class="coui-item-summary">首页、详情页、通知服务与小组件共享实时查询结果</div>
-                </div>
-                <div class="coui-item-value">6 秒合并缓存</div>
-              </div>
-              <div class="coui-item">
-                <div class="coui-item-main">
-                  <div class="coui-item-title">坐标系换算</div>
-                  <div class="coui-item-summary">业务层统一 WGS-84，地图渲染层自动换算零偏移</div>
-                </div>
-                <div class="coui-item-value">精准对齐</div>
-              </div>
+              <div class="coui-item"><div class="coui-item-main"><div class="coui-item-title">到站判定算法</div><div class="coui-item-summary">沿线路有符号距离区分站前、进站与已过站，减少误报</div></div><div class="coui-item-value is-accent">有符号距离</div></div>
+              <div class="coui-item"><div class="coui-item-main"><div class="coui-item-title">城市覆盖范围</div><div class="coui-item-summary">后台线程预热城市索引，切换弹窗首帧零卡顿</div></div><div class="coui-item-value">480+ 城市与县区</div></div>
+              <div class="coui-item"><div class="coui-item-main"><div class="coui-item-title">请求合并与缓存</div><div class="coui-item-summary">首页、详情页、通知服务与小组件共享实时查询结果</div></div><div class="coui-item-value">6 秒合并缓存</div></div>
+              <div class="coui-item"><div class="coui-item-main"><div class="coui-item-title">坐标系换算</div><div class="coui-item-summary">业务层统一 WGS-84，地图渲染层自动换算零偏移</div></div><div class="coui-item-value">精准对齐</div></div>
             </div>
           </div>
         </div>
 
-        <!-- Tab 3: 高德地图与算路 -->
         <div class="deep-panel" data-deep-panel="map" role="tabpanel" hidden>
           <div class="deep-story">
             <div>
               <span class="coui-pill coui-pill-orange">隐私合规 · 自配 Key</span>
               <h3>3D 实时底图与多策略公交算路</h3>
-              <p>不内置任何第三方 Key，可在应用内「设置 → 高德 Key」直接填写个人开发者免费额度 Key，即时生效无需重编译。同意隐私说明后按需初始化地图，未填 Key 时自动隐藏「路线」页签，完全不影响公交实时查询与追踪。</p>
+              <p>不内置任何第三方 Key，可在应用内「设置 → 高德 Key」直接填写个人开发者免费额度 Key，即时生效无需重编译。同意隐私说明后按需初始化地图，未填 Key 时自动隐藏「路线」页签，完全不影响公交查询与追踪。</p>
               <ul class="deep-points">
                 <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><strong>Activity 级地图托管</strong>：切换底部页签不销毁 GL 实例与瓦片缓存，切回瞬间就绪并保留视野。</span></li>
                 <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><strong>多策略换乘方案</strong>：自动对比「最快 / 少换乘 / 少走路」，一键存为收藏路线或直接追踪其中一程。</span></li>
@@ -762,45 +779,20 @@
           <div class="coui-group-wrap">
             <h4 class="coui-group-title">高德双槽配置与降级规则</h4>
             <div class="coui-group">
-              <div class="coui-item">
-                <div class="coui-item-main">
-                  <div class="coui-item-title">Android 平台 Key</div>
-                  <div class="coui-item-summary">用于 3D 地图渲染、输入联想与 SDK 算路（绑定包名 + SHA-1）</div>
-                </div>
-                <div class="coui-item-value is-accent">地图 + 算路</div>
-              </div>
-              <div class="coui-item">
-                <div class="coui-item-main">
-                  <div class="coui-item-title">Web 服务 Key（可选）</div>
-                  <div class="coui-item-summary">用于云端公交路径规划兜底，无需绑定包名</div>
-                </div>
-                <div class="coui-item-value">纯算路兜底</div>
-              </div>
-              <div class="coui-item">
-                <div class="coui-item-main">
-                  <div class="coui-item-title">夜间地图样式</div>
-                  <div class="coui-item-summary">自动跟随应用浅色 / 深色主题切换夜间底图</div>
-                </div>
-                <div class="coui-item-value">自动联动</div>
-              </div>
-              <div class="coui-item">
-                <div class="coui-item-main">
-                  <div class="coui-item-title">16KB 页大小适配</div>
-                  <div class="coui-item-summary">原生 .so 全面满足 Android 15/16+ 16KB 页大小要求</div>
-                </div>
-                <div class="coui-item-value">16KB 全通过</div>
-              </div>
+              <div class="coui-item"><div class="coui-item-main"><div class="coui-item-title">Android 平台 Key</div><div class="coui-item-summary">用于 3D 地图渲染、输入联想与 SDK 算路（绑定包名 + SHA-1）</div></div><div class="coui-item-value is-accent">地图 + 算路</div></div>
+              <div class="coui-item"><div class="coui-item-main"><div class="coui-item-title">Web 服务 Key（可选）</div><div class="coui-item-summary">用于云端公交路径规划兜底，无需绑定包名</div></div><div class="coui-item-value">纯算路兜底</div></div>
+              <div class="coui-item"><div class="coui-item-main"><div class="coui-item-title">夜间地图样式</div><div class="coui-item-summary">自动跟随应用浅色 / 深色主题切换夜间底图</div></div><div class="coui-item-value">自动联动</div></div>
+              <div class="coui-item"><div class="coui-item-main"><div class="coui-item-title">16KB 页大小适配</div><div class="coui-item-summary">原生 .so 全面满足 Android 15/16+ 16KB 页大小要求</div></div><div class="coui-item-value">16KB 全通过</div></div>
             </div>
           </div>
         </div>
 
-        <!-- Tab 4: KMP 现代架构 -->
         <div class="deep-panel" data-deep-panel="arch" role="tabpanel" hidden>
           <div class="deep-story">
             <div>
               <span class="coui-pill coui-pill-cyan">工程洁癖 · 零警告发布</span>
               <h3>MAD 分层 + Kotlin Multiplatform 模块化</h3>
-              <p>全仓划分为 <code>:core:*</code>、<code>:feature:*</code>、<code>:composeApp</code> 与 <code>:androidApp</code> 清晰边界：业务页面与单向数据流状态机位于 <code>commonMain</code>，各功能模块互不耦合，平台专有能力经接口注入，并配合大量单元测试与 Robolectric UI 回归测试守住发布质量。</p>
+              <p>全仓划分为 <code>:core:*</code>、<code>:feature:*</code>、<code>:composeApp</code> 与 <code>:androidApp</code> 清晰边界：业务页面与单向数据流状态机位于 <code>commonMain</code>，各功能模块互不耦合，平台专有能力经接口注入。</p>
               <ul class="deep-points">
                 <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><strong>严格构建基线</strong>：R8 代码与资源双收缩、全仓 0 编译警告、<code>lintDebug</code> 0 Error。</span></li>
                 <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><strong>16KB 页大小全校验</strong>：每次发布打包自动校验 <code>checkRelease16kbPageAlignment</code> 与 <code>zipalign -c -P 16</code>。</span></li>
@@ -812,34 +804,10 @@
           <div class="coui-group-wrap">
             <h4 class="coui-group-title">核心技术栈</h4>
             <div class="coui-group">
-              <div class="coui-item">
-                <div class="coui-item-main">
-                  <div class="coui-item-title">语言与 UI 框架</div>
-                  <div class="coui-item-summary">单向数据流 StateFlow + 稳定 Compose 编译器配置</div>
-                </div>
-                <div class="coui-item-value is-accent">Kotlin 2.4 · CMP 1.12</div>
-              </div>
-              <div class="coui-item">
-                <div class="coui-item-main">
-                  <div class="coui-item-title">导航与依赖注入</div>
-                  <div class="coui-item-summary">类型安全页面键、多页签独立返回栈</div>
-                </div>
-                <div class="coui-item-value">Nav3 · Koin 4.2</div>
-              </div>
-              <div class="coui-item">
-                <div class="coui-item-main">
-                  <div class="coui-item-title">网络与本地存储</div>
-                  <div class="coui-item-summary">Ktor OkHttp 引擎、Room SQLite 与 DataStore</div>
-                </div>
-                <div class="coui-item-value">Ktor 3.6 · Room 2.8</div>
-              </div>
-              <div class="coui-item">
-                <div class="coui-item-main">
-                  <div class="coui-item-title">微件与后台调度</div>
-                  <div class="coui-item-summary">Glance 桌面卡片 + WorkManager + 前台追踪服务</div>
-                </div>
-                <div class="coui-item-value">Glance 1.2 · V2 签名</div>
-              </div>
+              <div class="coui-item"><div class="coui-item-main"><div class="coui-item-title">语言与 UI 框架</div><div class="coui-item-summary">单向数据流 StateFlow + 稳定 Compose 编译器配置</div></div><div class="coui-item-value is-accent">Kotlin 2.4 · CMP 1.12</div></div>
+              <div class="coui-item"><div class="coui-item-main"><div class="coui-item-title">导航与依赖注入</div><div class="coui-item-summary">类型安全页面键、多页签独立返回栈</div></div><div class="coui-item-value">Nav3 · Koin 4.2</div></div>
+              <div class="coui-item"><div class="coui-item-main"><div class="coui-item-title">网络与本地存储</div><div class="coui-item-summary">Ktor OkHttp 引擎、Room SQLite 与 DataStore</div></div><div class="coui-item-value">Ktor 3.6 · Room 2.8</div></div>
+              <div class="coui-item"><div class="coui-item-main"><div class="coui-item-title">微件与后台调度</div><div class="coui-item-summary">Glance 桌面卡片 + WorkManager + 前台追踪服务</div></div><div class="coui-item-value">Glance 1.2 · V2 签名</div></div>
             </div>
           </div>
         </div>
@@ -852,21 +820,16 @@
             <h2 id="download-title" class="section-title">版本分支与获取方式</h2>
             <p class="section-subtitle">根据你的 Android 系统版本选择合适的分支；点击「下载地址」可按需选择蓝奏云高速网盘或 GitHub Releases。</p>
           </div>
-          <button type="button" class="coui-btn coui-btn-primary coui-btn-sm" data-open-download>
-            打开下载地址 ›
-          </button>
+          <button type="button" class="coui-btn coui-btn-primary coui-btn-sm" data-open-download>下载地址 ›</button>
         </div>
 
         <div class="branch-grid">
-          <!-- COUI-Kit 主线 -->
           <article class="branch-card is-recommended">
             <div class="branch-head">
               <h3 class="branch-name">COUI-Kit 主线版</h3>
               <span class="coui-pill">推荐 · 主力维护</span>
             </div>
-            <p class="branch-desc">
-              采用 ColorOS 17（COUI-Kit 17.0.2）全新视觉与 Lucide Icons 图标体系，支持悬浮玻璃底栏与液态融球、无 FAB 自动拉宽、无旋转双箭头城市切换与定时内联滚轮。
-            </p>
+            <p class="branch-desc">采用 ColorOS 17（COUI-Kit 17.0.2）全新视觉与 Lucide Icons 图标体系，支持悬浮玻璃底栏与液态融球、无 FAB 自动拉宽、无旋转双箭头城市切换与定时内联滚轮。</p>
             <ul class="branch-specs">
               <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>系统要求：<strong>Android 12（API 31）及以上</strong>（推荐 Android 14+）</span></li>
               <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>架构支持：<code>arm64-v8a</code>（全面通过 16KB 页大小对齐校验）</span></li>
@@ -881,69 +844,43 @@
                 </svg>
                 下载地址
               </button>
-              <a class="coui-btn coui-btn-subtle" href="https://github.com/ZYouXPro/ReTrackr/releases" target="_blank" rel="noopener noreferrer">
-                更新记录 ↗
-              </a>
+              <a class="coui-btn coui-btn-subtle" href="https://github.com/ZYouXPro/ReTrackr/releases" target="_blank" rel="noopener noreferrer">更新记录 ↗</a>
             </div>
           </article>
 
-          <!-- Classic 兼容分支 -->
           <article class="branch-card">
             <div class="branch-head">
               <h3 class="branch-name">Classic 经典兼容版</h3>
               <span class="coui-pill coui-pill-neutral">Android 8–11 兼容</span>
             </div>
-            <p class="branch-desc">
-              保留经典 Material Design 3 Expressive 界面与完整公交实时追踪、定时提醒、地铁换乘色标及多段路线功能，为老版本系统与 32 位设备提供稳定支持。
-            </p>
+            <p class="branch-desc">保留经典 Material Design 3 Expressive 界面与完整公交追踪、定时提醒、地铁换乘色标及多段路线功能，为老版本系统与 32 位设备提供稳定支持。</p>
             <ul class="branch-specs">
               <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>系统要求：<strong>Android 8.0（API 26）及以上</strong></span></li>
               <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>架构支持：同时提供 <code>arm64-v8a</code> 与 <code>armeabi-v7a</code></span></li>
               <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>分支源码：<code>Classic</code> 分支稳定归档</span></li>
             </ul>
             <div class="branch-actions">
-              <button type="button" class="coui-btn coui-btn-subtle" data-open-download>
-                下载地址
-              </button>
+              <button type="button" class="coui-btn coui-btn-subtle" data-open-download>下载地址</button>
             </div>
           </article>
         </div>
 
-        <!-- COUI Group: Android 版本能力分层说明 -->
         <div class="coui-group-wrap">
           <h4 class="coui-group-title">COUI-Kit 主线版系统视觉效果分层</h4>
           <div class="coui-group">
-            <div class="coui-item">
-              <div class="coui-item-main">
-                <div class="coui-item-title">Android 12（API 31–32）</div>
-                <div class="coui-item-summary">满足最低安装门槛，普通控件、页面分组、大标题顶栏与同色系胶囊底栏正常运行，搜索栏与弹层优雅降级为纯色表面。</div>
-              </div>
-              <div class="coui-item-value"><span class="coui-pill coui-pill-neutral">基础可用</span></div>
-            </div>
-            <div class="coui-item">
-              <div class="coui-item-main">
-                <div class="coui-item-title">Android 13（API 33）</div>
-                <div class="coui-item-summary">基于 AGSL RuntimeShader 解锁顶栏渐进模糊、轮廓光、弹出菜单与底部面板 Fast Kawase 模糊材质。</div>
-              </div>
-              <div class="coui-item-value"><span class="coui-pill coui-pill-orange">模糊材质</span></div>
-            </div>
-            <div class="coui-item">
-              <div class="coui-item-main">
-                <div class="coui-item-title">Android 14 及以上（API 34+）</div>
-                <div class="coui-item-summary">解锁全部完整特性：悬浮玻璃胶囊底栏、左右 FAB 液态融球、悬浮玻璃搜索栏、透明模糊分段控件与原厂级实时阴影。</div>
-              </div>
-              <div class="coui-item-value"><span class="coui-pill coui-pill-green">完整体验</span></div>
-            </div>
+            <div class="coui-item"><div class="coui-item-main"><div class="coui-item-title">Android 12（API 31–32）</div><div class="coui-item-summary">满足最低安装门槛，普通控件、页面分组、大标题顶栏与同色系胶囊底栏正常运行，搜索栏与弹层优雅降级为纯色表面。</div></div><div class="coui-item-value"><span class="coui-pill coui-pill-neutral">基础可用</span></div></div>
+            <div class="coui-item"><div class="coui-item-main"><div class="coui-item-title">Android 13（API 33）</div><div class="coui-item-summary">基于 AGSL RuntimeShader 解锁顶栏渐进模糊、轮廓光、弹出菜单与底部面板 Fast Kawase 模糊材质。</div></div><div class="coui-item-value"><span class="coui-pill coui-pill-orange">模糊材质</span></div></div>
+            <div class="coui-item"><div class="coui-item-main"><div class="coui-item-title">Android 14 及以上（API 34+）</div><div class="coui-item-summary">解锁全部完整特性：悬浮玻璃胶囊底栏、左右 FAB 液态融球、悬浮玻璃搜索栏、透明模糊分段控件与原厂级实时阴影。</div></div><div class="coui-item-value"><span class="coui-pill coui-pill-green">完整体验</span></div></div>
           </div>
         </div>
       </section>
 
-      <!-- ==================== 界面预览（可筛选画廊 + COUI Sheet 查看器） ==================== -->
+      <!-- ==================== 实机界面预览画廊 ==================== -->
       <section id="preview" class="section reveal" aria-labelledby="preview-title">
         <div class="section-header">
           <div>
             <h2 id="preview-title" class="section-title">实机界面预览</h2>
-            <p class="section-subtitle">点击任意卡片可在 COUI 弹层中查看大图与功能说明，支持键盘左右键切换与原图保存。</p>
+            <p class="section-subtitle">点击任意卡片可在可下拉关闭的 COUI 弹层中查看大图与功能说明，支持键盘左右键切换。</p>
           </div>
 
           <div id="gallery-segmented" class="coui-segmented" data-coui-segmented role="tablist" aria-label="按主题筛选截图">
@@ -954,144 +891,25 @@
           </div>
         </div>
 
-        <p class="gallery-note">以下 12 张实机展示图采自 OPPO Find X9（1256 × 2760 原图）；COUI-Kit 主线版在此功能布局上进一步全面升级悬浮玻璃材质与 Lucide 图标。</p>
+        <p class="gallery-note">以下 12 张实机展示图采自 OPPO Find X9（1256 × 2760 原图）；COUI-Kit 主线版在此功能布局上进一步升级悬浮玻璃材质与 Lucide 图标。</p>
 
         <div class="gallery-grid">
-          <button type="button" class="shot-card" data-mode="light" data-src="01_home_screen.jpg" data-title="01. 公交首页" data-desc="追踪卡片给出下一班倒计时与剩余站数；搜索、收藏分组（支持 1–18 条展开）、附近站点与乘车码入口都在首屏。">
-            <span class="shot-frame">
-              <img src="01_home_screen.jpg" alt="公交首页" loading="lazy">
-              <span class="shot-tag">浅色</span>
-            </span>
-            <span class="shot-meta">
-              <span class="shot-title">01. 公交首页</span>
-              <span class="shot-desc">首屏集中展示追踪卡片、收藏分组、附近站点与乘车码入口。</span>
-            </span>
-          </button>
-
-          <button type="button" class="shot-card" data-mode="light" data-src="02_line_detail_horizontal_light.jpg" data-title="02. 线路详情 · 浅色" data-desc="候车站卡片给出下一班与下一辆信息；走向条按站序排列，标出候车站、在途车辆、拥挤度与地铁换乘色标。">
-            <span class="shot-frame">
-              <img src="02_line_detail_horizontal_light.jpg" alt="线路详情 · 浅色" loading="lazy">
-              <span class="shot-tag">浅色</span>
-            </span>
-            <span class="shot-meta">
-              <span class="shot-title">02. 线路详情 · 浅色</span>
-              <span class="shot-desc">候车站卡片配横向走向条，直观看清在途车辆与地铁换乘。</span>
-            </span>
-          </button>
-
-          <button type="button" class="shot-card" data-mode="light" data-src="03_fleet_radar_bus_list.jpg" data-title="03. 在途车辆" data-desc="开往候车站的全部车辆按站序清晰列出，车牌、时速、剩余站数与预计到达一屏掌握，支持单独跟随某一辆车。">
-            <span class="shot-frame">
-              <img src="03_fleet_radar_bus_list.jpg" alt="在途车辆" loading="lazy">
-              <span class="shot-tag">浅色</span>
-            </span>
-            <span class="shot-meta">
-              <span class="shot-title">03. 在途车辆</span>
-              <span class="shot-desc">全线在途车辆列表，车牌、剩余站数与预计到达时间一览无余。</span>
-            </span>
-          </button>
-
-          <button type="button" class="shot-card" data-mode="light" data-src="04_stop_detail_hub.jpg" data-title="04. 站点详情" data-desc="支持同站多物理站台切换与排序；途经线路同屏展示下一班与运营时间，可勾选多条线路一键「一起等」。">
-            <span class="shot-frame">
-              <img src="04_stop_detail_hub.jpg" alt="站点详情" loading="lazy">
-              <span class="shot-tag">浅色</span>
-            </span>
-            <span class="shot-meta">
-              <span class="shot-title">04. 站点详情</span>
-              <span class="shot-desc">站台换向、排序与多线综合看板，支持同站多线一起等。</span>
-            </span>
-          </button>
-
-          <button type="button" class="shot-card" data-mode="light" data-src="05_search_screen.jpg" data-title="05. 搜索 · 线路" data-desc="支持拼音与汉字模糊匹配，按方向一行列出「始发 → 终点」与首末班运营时间，清晰区分主线与区间车。">
-            <span class="shot-frame">
-              <img src="05_search_screen.jpg" alt="搜索 · 线路" loading="lazy">
-              <span class="shot-tag">浅色</span>
-            </span>
-            <span class="shot-meta">
-              <span class="shot-title">05. 搜索 · 线路</span>
-              <span class="shot-desc">模糊搜索公交线路，按方向与首末班时间直观呈现。</span>
-            </span>
-          </button>
-
-          <button type="button" class="shot-card" data-mode="light" data-src="06_search_screen.jpg" data-title="06. 搜索 · 车站" data-desc="按关键词快速匹配周边及全城公交站点，同名站台与 BRT 站台独立列出，点击直达站点详情。">
-            <span class="shot-frame">
-              <img src="06_search_screen.jpg" alt="搜索 · 车站" loading="lazy">
-              <span class="shot-tag">浅色</span>
-            </span>
-            <span class="shot-meta">
-              <span class="shot-title">06. 搜索 · 车站</span>
-              <span class="shot-desc">快速检索全城公交与 BRT 站台，点选直达综合看板。</span>
-            </span>
-          </button>
-
-          <button type="button" class="shot-card" data-mode="light" data-src="07_settings_screen.jpg" data-title="07. 设置" data-desc="按显示、出行、通知与地图分组：长辈版、走向条样式、预测性返回、自动刷新定位、位置精度与乘车码偏好一目了然。">
-            <span class="shot-frame">
-              <img src="07_settings_screen.jpg" alt="设置" loading="lazy">
-              <span class="shot-tag">浅色</span>
-            </span>
-            <span class="shot-meta">
-              <span class="shot-title">07. 设置</span>
-              <span class="shot-desc">显示、出行、通知与地图分组清晰，按需细调每一项体验。</span>
-            </span>
-          </button>
-
-          <button type="button" class="shot-card" data-mode="light" data-src="08_about_screen.jpg" data-title="08. 关于" data-desc="展示乐追应用标识、版本号、应用内新版本检测、开源仓库与为我发电入口，以及简洁的免责说明。">
-            <span class="shot-frame">
-              <img src="08_about_screen.jpg" alt="关于" loading="lazy">
-              <span class="shot-tag">浅色</span>
-            </span>
-            <span class="shot-meta">
-              <span class="shot-title">08. 关于</span>
-              <span class="shot-desc">版本信息、应用内更新检测、开源致谢与使用说明。</span>
-            </span>
-          </button>
-
-          <button type="button" class="shot-card" data-mode="dark" data-src="09_theme_screen.jpg" data-title="09. 主题与颜色 · 深色" data-desc="支持浅色 / 深色 / 跟随系统，提供 COUI 原生配色与多套 HCT 主题色板，支持实时预览切换效果。">
-            <span class="shot-frame">
-              <img src="09_theme_screen.jpg" alt="主题与颜色 · 深色" loading="lazy">
-              <span class="shot-tag">深色</span>
-            </span>
-            <span class="shot-meta">
-              <span class="shot-title">09. 主题与颜色</span>
-              <span class="shot-desc">日夜模式与多套 HCT 色板实时预览，支持原生跟随系统。</span>
-            </span>
-          </button>
-
-          <button type="button" class="shot-card" data-mode="dark" data-src="10_line_detail_horizontal_dark.jpg" data-title="10. 线路详情 · 深色" data-desc="OLED 深色模式下的线路详情页，提供清晰对比度的竖向走向条、地铁换乘色标与实时车标。">
-            <span class="shot-frame">
-              <img src="10_line_detail_horizontal_dark.jpg" alt="线路详情 · 深色" loading="lazy">
-              <span class="shot-tag">深色</span>
-            </span>
-            <span class="shot-meta">
-              <span class="shot-title">10. 线路详情 · 深色</span>
-              <span class="shot-desc">深色模式竖向走向条，夜间通勤阅读柔和不刺眼。</span>
-            </span>
-          </button>
-
-          <button type="button" class="shot-card" data-mode="dark" data-src="11_city_screen.jpg" data-title="11. 切换城市 · 深色" data-desc="按省 / 直辖市分级查找全国 480+ 城市，支持拼音搜索与重新定位，省内含县级市可一键展开选择。">
-            <span class="shot-frame">
-              <img src="11_city_screen.jpg" alt="切换城市 · 深色" loading="lazy">
-              <span class="shot-tag">深色</span>
-            </span>
-            <span class="shot-meta">
-              <span class="shot-title">11. 切换城市</span>
-              <span class="shot-desc">全国 480+ 省市县分级检索，支持拼音搜索与自动定位。</span>
-            </span>
-          </button>
-
-          <button type="button" class="shot-card" data-mode="dark" data-src="12_stop_detail_sheet.jpg" data-title="12. 站点详情弹层" data-desc="再点一次走向条上已选中的站，弹出 COUI 磨砂底部面板：查看地铁换乘、跳转同站全部线路或外部地图导航到此站。">
-            <span class="shot-frame">
-              <img src="12_stop_detail_sheet.jpg" alt="站点详情弹层" loading="lazy">
-              <span class="shot-tag">深色</span>
-            </span>
-            <span class="shot-meta">
-              <span class="shot-title">12. 站点详情弹层</span>
-              <span class="shot-desc">点选站点即可查看换乘信息、同站线路与一键外部地图导航。</span>
-            </span>
-          </button>
+          <button type="button" class="shot-card" data-mode="light" data-src="01_home_screen.jpg" data-title="01. 公交首页" data-desc="追踪卡片给出下一班倒计时与剩余站数；搜索、收藏分组（支持 1–18 条展开）、附近站点与乘车码入口都在首屏。"><span class="shot-frame"><img src="01_home_screen.jpg" alt="公交首页" loading="lazy"><span class="shot-tag">浅色</span></span><span class="shot-meta"><span class="shot-title">01. 公交首页</span><span class="shot-desc">首屏集中展示追踪卡片、收藏分组、附近站点与乘车码入口。</span></span></button>
+          <button type="button" class="shot-card" data-mode="light" data-src="02_line_detail_horizontal_light.jpg" data-title="02. 线路详情 · 浅色" data-desc="候车站卡片给出下一班与下一辆信息；走向条按站序排列，标出候车站、在途车辆、拥挤度与地铁换乘色标。"><span class="shot-frame"><img src="02_line_detail_horizontal_light.jpg" alt="线路详情 · 浅色" loading="lazy"><span class="shot-tag">浅色</span></span><span class="shot-meta"><span class="shot-title">02. 线路详情 · 浅色</span><span class="shot-desc">候车站卡片配横向走向条，直观看清在途车辆与地铁换乘。</span></span></button>
+          <button type="button" class="shot-card" data-mode="light" data-src="03_fleet_radar_bus_list.jpg" data-title="03. 在途车辆" data-desc="开往候车站的全部车辆按站序清晰列出，车牌、时速、剩余站数与预计到达一屏掌握，支持单独跟随某一辆车。"><span class="shot-frame"><img src="03_fleet_radar_bus_list.jpg" alt="在途车辆" loading="lazy"><span class="shot-tag">浅色</span></span><span class="shot-meta"><span class="shot-title">03. 在途车辆</span><span class="shot-desc">全线在途车辆列表，车牌、剩余站数与预计到达时间一览无余。</span></span></button>
+          <button type="button" class="shot-card" data-mode="light" data-src="04_stop_detail_hub.jpg" data-title="04. 站点详情" data-desc="支持同站多物理站台切换与排序；途经线路同屏展示下一班与运营时间，可勾选多条线路一键「一起等」。"><span class="shot-frame"><img src="04_stop_detail_hub.jpg" alt="站点详情" loading="lazy"><span class="shot-tag">浅色</span></span><span class="shot-meta"><span class="shot-title">04. 站点详情</span><span class="shot-desc">站台换向、排序与多线综合看板，支持同站多线一起等。</span></span></button>
+          <button type="button" class="shot-card" data-mode="light" data-src="05_search_screen.jpg" data-title="05. 搜索 · 线路" data-desc="支持拼音与汉字模糊匹配，按方向一行列出「始发 → 终点」与首末班运营时间，清晰区分主线与区间车。"><span class="shot-frame"><img src="05_search_screen.jpg" alt="搜索 · 线路" loading="lazy"><span class="shot-tag">浅色</span></span><span class="shot-meta"><span class="shot-title">05. 搜索 · 线路</span><span class="shot-desc">模糊搜索公交线路，按方向与首末班时间直观呈现。</span></span></button>
+          <button type="button" class="shot-card" data-mode="light" data-src="06_search_screen.jpg" data-title="06. 搜索 · 车站" data-desc="按关键词快速匹配周边及全城公交站点，同名站台与 BRT 站台独立列出，点击直达站点详情。"><span class="shot-frame"><img src="06_search_screen.jpg" alt="搜索 · 车站" loading="lazy"><span class="shot-tag">浅色</span></span><span class="shot-meta"><span class="shot-title">06. 搜索 · 车站</span><span class="shot-desc">快速检索全城公交与 BRT 站台，点选直达综合看板。</span></span></button>
+          <button type="button" class="shot-card" data-mode="light" data-src="07_settings_screen.jpg" data-title="07. 设置" data-desc="按显示、出行、通知与地图分组：长辈版、走向条样式、预测性返回、自动刷新定位、位置精度与乘车码偏好一目了然。"><span class="shot-frame"><img src="07_settings_screen.jpg" alt="设置" loading="lazy"><span class="shot-tag">浅色</span></span><span class="shot-meta"><span class="shot-title">07. 设置</span><span class="shot-desc">显示、出行、通知与地图分组清晰，按需细调每一项体验。</span></span></button>
+          <button type="button" class="shot-card" data-mode="light" data-src="08_about_screen.jpg" data-title="08. 关于" data-desc="展示乐追应用标识、版本号、应用内新版本检测、开源仓库与为我发电入口，以及简洁的免责说明。"><span class="shot-frame"><img src="08_about_screen.jpg" alt="关于" loading="lazy"><span class="shot-tag">浅色</span></span><span class="shot-meta"><span class="shot-title">08. 关于</span><span class="shot-desc">版本信息、应用内更新检测、开源致谢与使用说明。</span></span></button>
+          <button type="button" class="shot-card" data-mode="dark" data-src="09_theme_screen.jpg" data-title="09. 主题与颜色 · 深色" data-desc="支持浅色 / 深色 / 跟随系统，提供 COUI 原生配色与多套 HCT 主题色板，支持实时预览切换效果。"><span class="shot-frame"><img src="09_theme_screen.jpg" alt="主题与颜色 · 深色" loading="lazy"><span class="shot-tag">深色</span></span><span class="shot-meta"><span class="shot-title">09. 主题与颜色</span><span class="shot-desc">日夜模式与多套 HCT 色板实时预览，支持原生跟随系统。</span></span></button>
+          <button type="button" class="shot-card" data-mode="dark" data-src="10_line_detail_horizontal_dark.jpg" data-title="10. 线路详情 · 深色" data-desc="OLED 深色模式下的线路详情页，提供清晰对比度的竖向走向条、地铁换乘色标与实时车标。"><span class="shot-frame"><img src="10_line_detail_horizontal_dark.jpg" alt="线路详情 · 深色" loading="lazy"><span class="shot-tag">深色</span></span><span class="shot-meta"><span class="shot-title">10. 线路详情 · 深色</span><span class="shot-desc">深色模式竖向走向条，夜间通勤阅读柔和不刺眼。</span></span></button>
+          <button type="button" class="shot-card" data-mode="dark" data-src="11_city_screen.jpg" data-title="11. 切换城市 · 深色" data-desc="按省 / 直辖市分级查找全国 480+ 城市，支持拼音搜索与重新定位，省内含县级市可一键展开选择。"><span class="shot-frame"><img src="11_city_screen.jpg" alt="切换城市 · 深色" loading="lazy"><span class="shot-tag">深色</span></span><span class="shot-meta"><span class="shot-title">11. 切换城市</span><span class="shot-desc">全国 480+ 省市县分级检索，支持拼音搜索与自动定位。</span></span></button>
+          <button type="button" class="shot-card" data-mode="dark" data-src="12_stop_detail_sheet.jpg" data-title="12. 站点详情弹层" data-desc="再点一次走向条上已选中的站，弹出 COUI 磨砂底部面板：查看地铁换乘、跳转同站全部线路或外部地图导航到此站。"><span class="shot-frame"><img src="12_stop_detail_sheet.jpg" alt="站点详情弹层" loading="lazy"><span class="shot-tag">深色</span></span><span class="shot-meta"><span class="shot-title">12. 站点详情弹层</span><span class="shot-desc">点选站点即可查看换乘信息、同站线路与一键外部地图导航。</span></span></button>
         </div>
       </section>
 
-      <!-- ==================== 常见问题（COUI Group 手风琴） ==================== -->
+      <!-- ==================== 常见问题 ==================== -->
       <section id="faq" class="section reveal" aria-labelledby="faq-title">
         <div class="section-header">
           <div>
@@ -1102,114 +920,51 @@
 
         <div class="coui-group">
           <div class="faq-row is-open">
-            <button type="button" class="coui-item faq-item" aria-expanded="true">
-              <span class="coui-item-main">
-                <span class="coui-item-title">为什么 COUI-Kit 主线版最低需要 Android 12，老系统设备怎么办？</span>
-              </span>
-              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-            </button>
-            <div class="faq-answer">
-              <div class="faq-answer-inner">
-                <p><code>COUI-Kit 17.0.x</code> 依赖 Android 12+ 的图形与窗口接口（Android 13+ AGSL 模糊、Android 14+ 浮动玻璃与融球表面），库基线固定为 <code>minSdk = 31</code>。如果你的设备停留在 Android 8.0–11 或使用 32 位架构，点击「下载地址」选择 <strong>Classic 经典兼容版</strong> 即可，核心公交追踪体验同样完整。</p>
-              </div>
-            </div>
+            <button type="button" class="coui-item faq-item" aria-expanded="true"><span class="coui-item-main"><span class="coui-item-title">为什么 COUI-Kit 主线版最低需要 Android 12，老系统设备怎么办？</span></span><svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+            <div class="faq-answer"><div class="faq-answer-inner"><p><code>COUI-Kit 17.0.x</code> 依赖 Android 12+ 的图形与窗口接口（Android 13+ AGSL 模糊、Android 14+ 浮动玻璃与融球表面），库基线固定为 <code>minSdk = 31</code>。如果你的设备停留在 Android 8.0–11 或使用 32 位架构，点击「下载地址」选择 <strong>Classic 经典兼容版</strong> 即可，核心公交追踪体验同样完整。</p></div></div>
           </div>
-
           <div class="faq-row">
-            <button type="button" class="coui-item faq-item" aria-expanded="false">
-              <span class="coui-item-main">
-                <span class="coui-item-title">如何开启 ColorOS 流体云 / 澎湃 OS 焦点通知 / Android 16 实时活动？</span>
-              </span>
-              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-            </button>
-            <div class="faq-answer">
-              <div class="faq-answer-inner">
-                <p>在 App「设置 → 通知」中开启「实时通知」，并按提示前往系统设置中为乐追打开「流体云 / 实时活动 / 焦点通知」对应开关。开启后开始追踪公交时，状态栏会自动升起紧凑胶囊，点击即可展开分段进度条与快捷操作按钮。</p>
-              </div>
-            </div>
+            <button type="button" class="coui-item faq-item" aria-expanded="false"><span class="coui-item-main"><span class="coui-item-title">如何开启 ColorOS 流体云 / 澎湃 OS 焦点通知 / Android 16 实时活动？</span></span><svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+            <div class="faq-answer"><div class="faq-answer-inner"><p>在 App「设置 → 通知」中开启「实时通知」，并按提示前往系统设置中为乐追打开「流体云 / 实时活动 / 焦点通知」对应开关。开启后开始追踪公交时，状态栏会自动升起紧凑胶囊，点击即可展开分段进度条与快捷操作按钮。</p></div></div>
           </div>
-
           <div class="faq-row">
-            <button type="button" class="coui-item faq-item" aria-expanded="false">
-              <span class="coui-item-main">
-                <span class="coui-item-title">如何开启「路线规划」与 3D 地图？</span>
-              </span>
-              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-            </button>
-            <div class="faq-answer">
-              <div class="faq-answer-inner">
-                <p>由于本应用完全开源且不内置商业 Key，你只需前往高德开放平台申请个人开发者免费额度：进入 App「设置 → 高德 Key」，点击复制当前安装包的 <code>包名</code> 与 <code>SHA-1</code> 绑定「Android 平台 Key」（用于 3D 地图与算路），可选再填入「Web 服务 Key」（用于云端算路兜底），保存后底栏即自动显示「路线」页签。</p>
-              </div>
-            </div>
+            <button type="button" class="coui-item faq-item" aria-expanded="false"><span class="coui-item-main"><span class="coui-item-title">如何开启「路线规划」与 3D 地图？</span></span><svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+            <div class="faq-answer"><div class="faq-answer-inner"><p>由于本应用完全开源且不内置商业 Key，你只需前往高德开放平台申请个人开发者免费额度：进入 App「设置 → 高德 Key」，点击复制当前安装包的 <code>包名</code> 与 <code>SHA-1</code> 绑定「Android 平台 Key」（用于 3D 地图与算路），可选再填入「Web 服务 Key」（用于云端算路兜底），保存后底栏即自动显示「路线」页签。</p></div></div>
           </div>
-
           <div class="faq-row">
-            <button type="button" class="coui-item faq-item" aria-expanded="false">
-              <span class="coui-item-main">
-                <span class="coui-item-title">定时提醒没有准时响，或后台没有自动判定上车怎么办？</span>
-              </span>
-              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-            </button>
-            <div class="faq-answer">
-              <div class="faq-answer-inner">
-                <p>请确认在系统设置中为乐追开启了<strong>「通知权限」</strong>与<strong>「闹钟和提醒（精确闹钟）」</strong>权限，并将电池优化设为「无限制」以免后台被系统清理。如果希望定时自动启动追踪后能自动识别已上车并结束追踪，可将定位权限设为<strong>「始终允许」</strong>。</p>
-              </div>
-            </div>
+            <button type="button" class="coui-item faq-item" aria-expanded="false"><span class="coui-item-main"><span class="coui-item-title">定时提醒没有准时响，或后台没有自动判定上车怎么办？</span></span><svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+            <div class="faq-answer"><div class="faq-answer-inner"><p>请确认在系统设置中为乐追开启了<strong>「通知权限」</strong>与<strong>「闹钟和提醒（精确闹钟）」</strong>权限，并将电池优化设为「无限制」以免后台被系统清理。如果希望定时自动启动追踪后能自动识别已上车并结束追踪，可将定位权限设为<strong>「始终允许」</strong>。</p></div></div>
           </div>
-
           <div class="faq-row">
-            <button type="button" class="coui-item faq-item" aria-expanded="false">
-              <span class="coui-item-main">
-                <span class="coui-item-title">应用完全免费吗？会收集个人隐私或植入广告吗？</span>
-              </span>
-              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-            </button>
-            <div class="faq-answer">
-              <div class="faq-answer-inner">
-                <p>乐追完全免费且以 MIT 协议开源，<strong>无开屏广告、无账号体系、无行为统计 SDK</strong>。所有收藏、分组与提醒均保存在本机；查询附近站点时默认仅使用百米级模糊网格坐标，不包含任何设备或个人身份标识。</p>
-              </div>
-            </div>
+            <button type="button" class="coui-item faq-item" aria-expanded="false"><span class="coui-item-main"><span class="coui-item-title">应用完全免费吗？会收集个人隐私或植入广告吗？</span></span><svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+            <div class="faq-answer"><div class="faq-answer-inner"><p>乐追完全免费且以 MIT 协议开源，<strong>无开屏广告、无账号体系、无行为统计 SDK</strong>。所有收藏、分组与提醒均保存在本机；查询附近站点时默认仅使用百米级模糊网格坐标，不包含任何设备或个人身份标识。</p></div></div>
           </div>
         </div>
       </section>
 
-      <!-- ==================== 作者、社区与开源致谢 ==================== -->
+      <!-- ==================== 作者与社区 ==================== -->
       <section id="community" class="section reveal" aria-labelledby="community-title">
         <h2 id="community-title" class="sr-only">作者与开源社区</h2>
-
         <div class="author-card">
           <div class="author-profile">
             <a id="author-avatar" class="gh-avatar" href="https://github.com/ZYouXPro" target="_blank" rel="noopener noreferrer" title="GitHub · ZYouXPro（按住可加速旋转）">
               <img src="https://avatars.githubusercontent.com/u/173596939?v=4" alt="zyoux GitHub 头像" loading="lazy">
             </a>
             <div class="author-info">
-              <h3>
-                <span>zyoux</span>
-                <span class="coui-pill">维护者</span>
-              </h3>
+              <h3><span>zyoux</span><span class="coui-pill">维护者</span></h3>
               <p>基于 5151561/Trackr 持续演进，深度融合 ItosEO/COUI-Kit 与 ColorOS 17 设计体验。</p>
             </div>
           </div>
-
           <div class="author-links">
-            <a class="coui-btn coui-btn-primary coui-btn-sm" href="https://afdian.com/a/zyoux" target="_blank" rel="noopener noreferrer">
-              为我发电 ⚡
-            </a>
-            <a class="coui-btn coui-btn-subtle coui-btn-sm" href="https://github.com/ZYouXPro/ReTrackr" target="_blank" rel="noopener noreferrer">
-              GitHub
-            </a>
-            <a class="coui-btn coui-btn-subtle coui-btn-sm" href="https://www.coolapk.com/u/3420373" target="_blank" rel="noopener noreferrer">
-              作者酷安
-            </a>
-            <a class="coui-btn coui-btn-subtle coui-btn-sm" href="https://linux.do/" target="_blank" rel="noopener noreferrer">
-              LINUX DO
-            </a>
+            <a class="coui-btn coui-btn-primary coui-btn-sm" href="https://afdian.com/a/zyoux" target="_blank" rel="noopener noreferrer">为我发电 ⚡</a>
+            <a class="coui-btn coui-btn-subtle coui-btn-sm" href="https://github.com/ZYouXPro/ReTrackr" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a class="coui-btn coui-btn-subtle coui-btn-sm" href="https://www.coolapk.com/u/3420373" target="_blank" rel="noopener noreferrer">作者酷安</a>
+            <a class="coui-btn coui-btn-subtle coui-btn-sm" href="https://linux.do/" target="_blank" rel="noopener noreferrer">LINUX DO</a>
           </div>
         </div>
       </section>
     </main>
 
-    <!-- COUI 简洁页脚 -->
     <footer class="site-footer">
       <div class="footer-links">
         <a href="https://github.com/ZYouXPro/ReTrackr/blob/COUI-Kit/LICENSE" target="_blank" rel="noopener noreferrer">MIT 开源许可</a>
@@ -1222,63 +977,48 @@
     </footer>
   </div>
 
-  <!-- COUI Bottom Sheet：下载地址渠道选择（蓝奏云 + GitHub Releases） -->
+  <!-- COUI Bottom Sheet：下载地址渠道选择（可下拉关闭） -->
   <div id="download-sheet-backdrop" class="coui-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="dl-sheet-title" hidden>
     <div class="coui-sheet coui-sheet-narrow">
-      <div class="coui-sheet-handle" aria-hidden="true"></div>
-      <div class="coui-sheet-toolbar">
-        <button type="button" id="dl-sheet-close-btn" class="coui-sheet-action">关闭</button>
-        <h3 id="dl-sheet-title" class="coui-sheet-title">选择下载地址</h3>
-        <span style="width:52px" aria-hidden="true"></span>
+      <div class="coui-sheet-drag-zone">
+        <div class="coui-sheet-handle" aria-hidden="true"></div>
+        <div class="coui-sheet-toolbar">
+          <button type="button" id="dl-sheet-close-btn" class="coui-sheet-action">关闭</button>
+          <h3 id="dl-sheet-title" class="coui-sheet-title">选择下载地址</h3>
+          <span style="width:52px" aria-hidden="true"></span>
+        </div>
       </div>
       <div class="coui-sheet-body">
         <div class="dl-channel-list">
-          <!-- 渠道 1：蓝奏云 -->
           <div class="dl-channel-card">
             <div class="dl-channel-head">
               <div class="dl-channel-title">
-                <span class="dl-channel-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
-                  </svg>
-                </span>
+                <span class="dl-channel-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg></span>
                 <span>蓝奏云网盘</span>
               </div>
               <span class="coui-pill coui-pill-green">国内高速直连</span>
             </div>
             <p class="dl-channel-desc">无需登录或代理，直接下载最新安装包（COUI-Kit 主线版与 Classic 经典版均已收录）。</p>
             <div class="dl-pwd-row">
-              <span class="dl-pwd-label">
-                <span>访问密码</span>
-                <code class="dl-pwd-code">zyoux</code>
-              </span>
+              <span class="dl-pwd-label"><span>访问密码</span><code class="dl-pwd-code">zyoux</code></span>
               <button type="button" id="dl-copy-pwd-btn" class="dl-copy-btn">复制密码</button>
             </div>
             <div class="dl-channel-actions">
-              <a id="dl-copy-open-btn" class="coui-btn coui-btn-primary" href="https://shangweizhbbt.lanzout.com/b0md0vabi" target="_blank" rel="noopener noreferrer">
-                复制密码并打开蓝奏云 ↗
-              </a>
+              <a id="dl-copy-open-btn" class="coui-btn coui-btn-primary" href="https://shangweizhbbt.lanzout.com/b0md0vabi" target="_blank" rel="noopener noreferrer">复制密码并打开蓝奏云 ↗</a>
             </div>
           </div>
 
-          <!-- 渠道 2：GitHub Releases -->
           <div class="dl-channel-card">
             <div class="dl-channel-head">
               <div class="dl-channel-title">
-                <span class="dl-channel-icon is-dark">
-                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56v-2.02c-3.2.7-3.88-1.38-3.88-1.38-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 12 .5Z"/>
-                  </svg>
-                </span>
+                <span class="dl-channel-icon is-dark"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56v-2.02c-3.2.7-3.88-1.38-3.88-1.38-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg></span>
                 <span>GitHub Releases</span>
               </div>
               <span class="coui-pill coui-pill-neutral">开源官方发布</span>
             </div>
             <p class="dl-channel-desc">包含完整版本更新日志、COUI-Kit 主线版与 Classic 历史归档安装包，适合查看变更详情后下载。</p>
             <div class="dl-channel-actions">
-              <a class="coui-btn coui-btn-subtle" href="https://github.com/ZYouXPro/ReTrackr/releases" target="_blank" rel="noopener noreferrer">
-                前往 GitHub Releases ↗
-              </a>
+              <a class="coui-btn coui-btn-subtle" href="https://github.com/ZYouXPro/ReTrackr/releases" target="_blank" rel="noopener noreferrer">前往 GitHub Releases ↗</a>
             </div>
           </div>
         </div>
@@ -1286,14 +1026,16 @@
     </div>
   </div>
 
-  <!-- COUI Bottom Sheet：截图大图查看器 -->
+  <!-- COUI Bottom Sheet：截图大图查看器（可下拉关闭） -->
   <div id="shot-sheet-backdrop" class="coui-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
     <div class="coui-sheet">
-      <div class="coui-sheet-handle" aria-hidden="true"></div>
-      <div class="coui-sheet-toolbar">
-        <button type="button" id="sheet-close-btn" class="coui-sheet-action">关闭</button>
-        <h3 id="sheet-title" class="coui-sheet-title">界面预览</h3>
-        <a id="sheet-download-link" class="coui-sheet-action coui-sheet-action-primary" href="#" download>保存原图</a>
+      <div class="coui-sheet-drag-zone">
+        <div class="coui-sheet-handle" aria-hidden="true"></div>
+        <div class="coui-sheet-toolbar">
+          <button type="button" id="sheet-close-btn" class="coui-sheet-action">关闭</button>
+          <h3 id="sheet-title" class="coui-sheet-title">界面预览</h3>
+          <a id="sheet-download-link" class="coui-sheet-action coui-sheet-action-primary" href="#" download>保存原图</a>
+        </div>
       </div>
       <div class="coui-sheet-body">
         <div class="sheet-viewer-stage">
