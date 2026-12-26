@@ -1,10 +1,11 @@
-name: Deploy Screenshots Page
+name: Deploy Project Website
 
 on:
   push:
-    branches: [Classic]
+    branches: [COUI-Kit]
     paths:
       - 'screenshots/**'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
