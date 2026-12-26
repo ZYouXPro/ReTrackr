@@ -19,6 +19,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -57,9 +58,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -83,8 +91,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.itos.coui.icon.Icon as CouiIcon
-import com.itos.coui.icons.CouiIcons
 import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.motion.couiPressMotion
 import com.itos.coui.motion.couiTouchMotion
@@ -105,6 +111,7 @@ import com.itos.coui.topappbar.CouiTopAppBarDefaults
 import com.trackr.core.designsystem.resources.Res
 import com.trackr.core.designsystem.resources.ic_close
 import com.trackr.core.designsystem.resources.ic_search
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.vectorResource
 import kotlin.math.pow
@@ -270,10 +277,9 @@ private const val COUI_TITLE_HAPTIC = 302
 
 /**
  * 与原厂 [CollapsingTopAppBar] 像素对齐的可点击城市大标题：
- * - 将城市名与 COUI 原生选择器双箭头（[CouiIcons.Filled.Popup]）一体化排版，完整复刻原厂基线、折叠插值与搜索上移；
+ * - 将城市名与 COUI 原生选择器双箭头（`coui_pop_up_next` 14×24 几何）一体化排版，完整复刻原厂基线、折叠插值与搜索上移；
  * - 按压与拖动接入 COUI 原厂 [rememberCouiTouchMotion] + [rememberCouiPressMotion]（弹性缩放 + 跟手橡皮筋拉伸 + 302 轻触感）；
- * - 城市选择器展开时双箭头弹簧翻转 180° 并高亮强调色；
- * - 切换城市时标题以垂直弹性翻牌 + 缩放淡入淡出过渡，宽度平滑弹簧自适应，右侧双箭头同步脉冲确认。
+ * - 上下双箭头不做旋转，改为按压蓄力聚拢、展开张开高亮、关闭错拍收拢、拖拽跟手微差，以及切换城市时的错拍弹性波浪确认。
  */
 @Composable
 private fun BoxScope.CityTitleOverlay(
@@ -347,78 +353,176 @@ private fun BoxScope.CityTitleOverlay(
     if (!interactive && !shouldRender) return
 
     // COUI 原生按压与跟手橡皮筋形变（与 TopAppBarButton / Button 同源物理引擎）。
-    // 城市选择器打开期间（active == true）立即销毁 pressMotion 并复位 touchMotion：
-    // 避免松手后的 800ms 回弹弹簧在宿主窗口持续重绘，导致跨窗口 CouiBackdrop 反复触发 Sheet 11-pass 全屏 Kawase 模糊风暴。
+    // 城市选择器打开时（active -> true）不保留 800ms 长尾的 pressMotion，避免反复触发跨窗口模糊；
+    // 但也不直接瞬跳回 1f，而是由短促弹簧 titleReleaseScale 无缝接管释放回弹（约 160ms 收稳）。
     val source = remember { MutableInteractionSource() }
     val titleInteractive = interactive && !active
     val touchMotion = rememberCouiTouchMotion(titleInteractive)
     val pressMotion = if (active) null else rememberCouiPressMotion()
+    val lastPressScale = remember { floatArrayOf(1f) }
+    val titleReleaseScale = remember { Animatable(1f) }
     SideEffect {
-        if (active) touchMotion.reset()
+        if (active) {
+            touchMotion.reset()
+        } else if (pressMotion != null) {
+            lastPressScale[0] = pressMotion.scale.value
+        }
     }
 
-    // 城市选择器打开时双箭头立即定格目标态（不在入场期间重绘宿主窗口）；
-    // 面板完全退场关闭（active -> false）后再弹簧平滑归位；切换城市落地时轻快脉冲一次强化确认感。
-    val arrowRotation = remember { Animatable(if (active) 180f else 0f) }
-    val arrowActiveScale = remember { Animatable(if (active) 1.12f else 1f) }
+    val isPressed by source.collectIsPressedAsState()
+
+    // 切换城市双箭头独立呼吸动画（无旋转，全在 Draw 阶段读取以保持 0 重组）：
+    // - 按下蓄力：上下箭头向中心微聚 + 轻微横向挤压 + 暖起强调色；
+    // - 面板展开（!wasActive -> active）：上下箭头以 26ms 错拍 + 初速度弹性张开并点亮强调色（不再 snapTo 瞬切卡死）；
+    // - 面板收起（active -> false）：上下箭头错拍 28ms 弹簧收拢归位；
+    // - 切换城市落地：上箭头先轻快上挑、42ms 后下箭头紧随呼应，配合标题垂直翻牌同步弹性落定。
+    val topChevronOffset = remember { Animatable(if (active) -2.1f else 0f) }
+    val bottomChevronOffset = remember { Animatable(if (active) 2.1f else 0f) }
     val arrowHighlight = remember { Animatable(if (active) 1f else 0f) }
-    LaunchedEffect(active) {
-        if (active) {
-            arrowRotation.snapTo(180f)
-            arrowActiveScale.snapTo(1.12f)
-            arrowHighlight.snapTo(1f)
-        } else {
-            launch {
-                arrowRotation.animateTo(
-                    targetValue = 0f,
-                    animationSpec = spring(dampingRatio = 0.62f, stiffness = 380f),
-                )
+    val cityFlash = remember { Animatable(0f) }
+    var previousTitle by remember { mutableStateOf(title) }
+    var wasActive by remember { mutableStateOf(active) }
+    var wasPressed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(active, title) {
+        val cityChanged = title != previousTitle
+        if (cityChanged) previousTitle = title
+        val openingToActive = !wasActive && active
+        val closingFromActive = wasActive && !active
+        wasActive = active
+
+        when {
+            openingToActive -> {
+                val startScale = lastPressScale[0].coerceIn(0.85f, 1f)
+                lastPressScale[0] = 1f
+                if (startScale < 0.995f) {
+                    launch {
+                        titleReleaseScale.snapTo(startScale)
+                        titleReleaseScale.animateTo(
+                            targetValue = 1f,
+                            animationSpec = spring(dampingRatio = 0.62f, stiffness = 760f),
+                        )
+                    }
+                }
+                launch {
+                    topChevronOffset.animateTo(
+                        targetValue = -2.1f,
+                        animationSpec = spring(dampingRatio = 0.48f, stiffness = 460f),
+                        initialVelocity = -12f,
+                    )
+                }
+                launch {
+                    delay(26L)
+                    bottomChevronOffset.animateTo(
+                        targetValue = 2.1f,
+                        animationSpec = spring(dampingRatio = 0.48f, stiffness = 460f),
+                        initialVelocity = 12f,
+                    )
+                }
+                launch {
+                    arrowHighlight.animateTo(1f, animationSpec = tween(durationMillis = 180))
+                }
             }
-            launch {
-                arrowActiveScale.animateTo(
-                    targetValue = 1f,
-                    animationSpec = spring(dampingRatio = 0.60f, stiffness = 420f),
-                )
+            active -> {
+                topChevronOffset.snapTo(-2.1f)
+                bottomChevronOffset.snapTo(2.1f)
+                arrowHighlight.snapTo(1f)
             }
-            launch {
-                arrowHighlight.animateTo(
-                    targetValue = 0f,
-                    animationSpec = tween(durationMillis = 200),
-                )
+            cityChanged -> {
+                launch {
+                    arrowHighlight.animateTo(0f, animationSpec = tween(durationMillis = 220))
+                }
+                launch {
+                    cityFlash.snapTo(1f)
+                    cityFlash.animateTo(0f, animationSpec = tween(durationMillis = 520))
+                }
+                launch {
+                    topChevronOffset.animateTo(
+                        targetValue = -2.5f,
+                        animationSpec = spring(dampingRatio = 0.56f, stiffness = 720f),
+                    )
+                    topChevronOffset.animateTo(
+                        targetValue = 0f,
+                        animationSpec = spring(dampingRatio = 0.42f, stiffness = 340f),
+                    )
+                }
+                launch {
+                    delay(42L)
+                    bottomChevronOffset.animateTo(
+                        targetValue = 2.3f,
+                        animationSpec = spring(dampingRatio = 0.56f, stiffness = 720f),
+                    )
+                    bottomChevronOffset.animateTo(
+                        targetValue = 0f,
+                        animationSpec = spring(dampingRatio = 0.42f, stiffness = 340f),
+                    )
+                }
+            }
+            closingFromActive -> {
+                launch {
+                    topChevronOffset.animateTo(
+                        targetValue = 0f,
+                        animationSpec = spring(dampingRatio = 0.48f, stiffness = 360f),
+                    )
+                }
+                launch {
+                    delay(28L)
+                    bottomChevronOffset.animateTo(
+                        targetValue = 0f,
+                        animationSpec = spring(dampingRatio = 0.48f, stiffness = 360f),
+                    )
+                }
+                launch {
+                    arrowHighlight.animateTo(0f, animationSpec = tween(durationMillis = 260))
+                }
             }
         }
     }
-    val arrowPulse = remember { Animatable(1f) }
-    val cityFlash = remember { Animatable(0f) }
-    var previousTitle by remember { mutableStateOf(title) }
-    LaunchedEffect(title) {
-        if (title != previousTitle) {
-            previousTitle = title
+
+    LaunchedEffect(isPressed, active) {
+        if (active) {
+            wasPressed = false
+            return@LaunchedEffect
+        }
+        if (isPressed) {
+            wasPressed = true
             launch {
-                arrowPulse.snapTo(1f)
-                arrowPulse.animateTo(
-                    targetValue = 1.28f,
-                    animationSpec = spring(dampingRatio = 0.55f, stiffness = 700f),
-                )
-                arrowPulse.animateTo(
-                    targetValue = 1f,
-                    animationSpec = spring(dampingRatio = 0.55f, stiffness = 360f),
+                topChevronOffset.animateTo(
+                    targetValue = 1.15f,
+                    animationSpec = spring(dampingRatio = 0.62f, stiffness = 780f),
                 )
             }
             launch {
-                cityFlash.snapTo(1f)
-                cityFlash.animateTo(0f, animationSpec = tween(durationMillis = 520))
+                bottomChevronOffset.animateTo(
+                    targetValue = -1.15f,
+                    animationSpec = spring(dampingRatio = 0.62f, stiffness = 780f),
+                )
+            }
+            launch {
+                arrowHighlight.animateTo(0.55f, animationSpec = tween(durationMillis = 90))
+            }
+        } else if (wasPressed) {
+            wasPressed = false
+            launch {
+                topChevronOffset.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(dampingRatio = 0.46f, stiffness = 460f),
+                )
+            }
+            launch {
+                bottomChevronOffset.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(dampingRatio = 0.46f, stiffness = 460f),
+                )
+            }
+            launch {
+                arrowHighlight.animateTo(0f, animationSpec = tween(durationMillis = 180))
             }
         }
     }
 
     val restingArrowTint = titleColor.copy(alpha = if (dark) 0.50f else 0.42f)
     val accentColor = CouiTheme.colorScheme.accent
-    val arrowTint = lerp(
-        restingArrowTint,
-        accentColor,
-        maxOf(arrowHighlight.value, cityFlash.value).coerceIn(0f, 1f),
-    )
 
     val triggerClick: () -> Unit = {
         if (view.isAttachedToWindow) {
@@ -458,7 +562,7 @@ private fun BoxScope.CityTitleOverlay(
                         .semantics { heading() }
                         .then(if (titleTag != null) Modifier.testTag(titleTag) else Modifier)
                         .graphicsLayer {
-                            val pressScale = pressMotion?.scale?.value ?: 1f
+                            val pressScale = pressMotion?.scale?.value ?: titleReleaseScale.value
                             scaleX = touchMotion.scaleX.value + pressScale - 1f
                             scaleY = touchMotion.scaleY.value + pressScale - 1f
                             translationX = touchMotion.translationX.value
@@ -494,8 +598,8 @@ private fun BoxScope.CityTitleOverlay(
                         targetState = title,
                         modifier = Modifier.weight(1f, fill = false),
                         transitionSpec = {
-                            val enterSpring = spring<IntOffset>(dampingRatio = 0.72f, stiffness = 420f)
-                            val scaleSpring = spring<Float>(dampingRatio = 0.72f, stiffness = 420f)
+                            val enterSpring = spring<IntOffset>(dampingRatio = 0.66f, stiffness = 400f)
+                            val scaleSpring = spring<Float>(dampingRatio = 0.66f, stiffness = 400f)
                             (slideInVertically(animationSpec = enterSpring) { it / 2 } +
                                 fadeIn(animationSpec = tween(durationMillis = 220)) +
                                 scaleIn(initialScale = 0.86f, animationSpec = scaleSpring))
@@ -506,7 +610,7 @@ private fun BoxScope.CityTitleOverlay(
                                 )
                                 .using(
                                     SizeTransform(clip = false) { _, _ ->
-                                        spring<IntSize>(dampingRatio = 0.72f, stiffness = 400f)
+                                        spring<IntSize>(dampingRatio = 0.64f, stiffness = 380f)
                                     }
                                 )
                         },
@@ -520,18 +624,15 @@ private fun BoxScope.CityTitleOverlay(
                         )
                     }
                     Spacer(modifier = Modifier.width(4.dp))
-                    CouiIcon(
-                        modifier = Modifier
-                            .size(width = 16.dp, height = 28.dp)
-                            .graphicsLayer {
-                                val s = arrowActiveScale.value * arrowPulse.value
-                                rotationZ = arrowRotation.value
-                                scaleX = s
-                                scaleY = s
-                            },
-                        imageVector = CouiIcons.Filled.Popup,
+                    CitySwitcherChevrons(
+                        topOffset = { topChevronOffset.value },
+                        bottomOffset = { bottomChevronOffset.value },
+                        dragY = { touchMotion.translationY.value },
+                        accentProgress = { maxOf(arrowHighlight.value, cityFlash.value) },
+                        restingColor = restingArrowTint,
+                        accentColor = accentColor,
                         contentDescription = actionDescription,
-                        tint = arrowTint,
+                        modifier = Modifier.size(width = 16.dp, height = 28.dp),
                     )
                 }
             }
@@ -553,6 +654,110 @@ private fun BoxScope.CityTitleOverlay(
             titleNode.placeRelative(titleX.roundToInt(), titleY.roundToInt())
         }
     }
+}
+
+/**
+ * 切换城市双箭头（严格保留 COUI 原厂 `coui_pop_up_next` 14×24 几何）：
+ * - 不做 180° 旋转，由上 `⌃` / 下 `⌄` 两条折线独立执行按压聚拢、展开张开、错拍弹跳与拖拽微差；
+ * - 全部动态参数在 Draw 阶段读取，动画期间 0 重组。
+ */
+@Composable
+private fun CitySwitcherChevrons(
+    topOffset: () -> Float,
+    bottomOffset: () -> Float,
+    dragY: () -> Float,
+    accentProgress: () -> Float,
+    restingColor: Color,
+    accentColor: Color,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .then(
+                if (!contentDescription.isNullOrBlank()) {
+                    Modifier.semantics { this.contentDescription = contentDescription }
+                } else {
+                    Modifier
+                }
+            )
+            .drawWithCache {
+                val unitScale = minOf(size.width / 14f, size.height / 24f)
+                val ox = (size.width - 14f * unitScale) * 0.5f
+                val oy = (size.height - 24f * unitScale) * 0.5f
+                fun px(x: Float) = ox + x * unitScale
+                fun py(y: Float) = oy + y * unitScale
+
+                val topPath = Path().apply {
+                    moveTo(px(4.199f), py(10f))
+                    lineTo(px(8.328f), py(5.413f))
+                    cubicTo(px(8.526f), py(5.192f), px(8.872f), py(5.192f), px(9.071f), py(5.413f))
+                    lineTo(px(13.199f), py(10f))
+                }
+                val bottomPath = Path().apply {
+                    moveTo(px(13.199f), py(14f))
+                    lineTo(px(9.071f), py(18.587f))
+                    cubicTo(px(8.872f), py(18.808f), px(8.526f), py(18.808f), px(8.328f), py(18.587f))
+                    lineTo(px(4.199f), py(14f))
+                }
+                val topPivot = Offset(px(8.699f), py(7.65f))
+                val bottomPivot = Offset(px(8.699f), py(16.35f))
+                val baseStroke = Stroke(
+                    width = 1.4f * unitScale,
+                    cap = StrokeCap.Round,
+                    join = StrokeJoin.Round,
+                )
+
+                onDrawBehind {
+                    val dragShift = if (unitScale > 0f) {
+                        (dragY() / unitScale * 0.14f).coerceIn(-1.4f, 1.4f)
+                    } else {
+                        0f
+                    }
+                    // 纵向拖拽时顺着手指方向产生轻微呼吸微差：下拉时下箭头略领先，上推时上箭头略领先
+                    val topShift = topOffset() + dragShift + if (dragShift < 0f) dragShift * 0.45f else 0f
+                    val bottomShift = bottomOffset() + dragShift + if (dragShift > 0f) dragShift * 0.45f else 0f
+
+                    // 物理耦合挤压拉伸：向内蓄力聚拢时略微横向压宽，向外张开弹跳时纵向舒展
+                    val spread = (bottomShift - topShift) * 0.5f
+                    val chevronScaleX = if (spread < 0f) {
+                        (1f - spread * 0.045f).coerceIn(0.92f, 1.12f)
+                    } else {
+                        (1f + spread * 0.024f).coerceIn(0.92f, 1.12f)
+                    }
+                    val chevronScaleY = if (spread < 0f) {
+                        (1f + spread * 0.055f).coerceIn(0.88f, 1.16f)
+                    } else {
+                        (1f + spread * 0.036f).coerceIn(0.88f, 1.16f)
+                    }
+
+                    val highlight = accentProgress().coerceIn(0f, 1f)
+                    val tint = lerp(restingColor, accentColor, highlight)
+                    val stroke = if (highlight <= 0.001f) {
+                        baseStroke
+                    } else {
+                        Stroke(
+                            width = (1.4f + 0.22f * highlight) * unitScale,
+                            cap = StrokeCap.Round,
+                            join = StrokeJoin.Round,
+                        )
+                    }
+
+                    withTransform({
+                        translate(top = topShift * unitScale)
+                        scale(scaleX = chevronScaleX, scaleY = chevronScaleY, pivot = topPivot)
+                    }) {
+                        drawPath(path = topPath, color = tint, style = stroke)
+                    }
+                    withTransform({
+                        translate(top = bottomShift * unitScale)
+                        scale(scaleX = chevronScaleX, scaleY = chevronScaleY, pivot = bottomPivot)
+                    }) {
+                        drawPath(path = bottomPath, color = tint, style = stroke)
+                    }
+                }
+            },
+    )
 }
 
 /** 主机测试（Robolectric）专用大标题 + 搜索顶栏：不触碰 AGSL 着色器与 CouiFloatingRenderer。 */
@@ -613,10 +818,14 @@ private fun RobolectricCollapsingSearchTopAppBar(
                     )
                     if (onTitleClick != null) {
                         Spacer(Modifier.width(4.dp))
-                        CouiIcon(
-                            imageVector = CouiIcons.Filled.Popup,
+                        CitySwitcherChevrons(
+                            topOffset = { 0f },
+                            bottomOffset = { 0f },
+                            dragY = { 0f },
+                            accentProgress = { 0f },
+                            restingColor = pageColors.summary,
+                            accentColor = CouiTheme.colorScheme.accent,
                             contentDescription = titleActionDescription,
-                            tint = pageColors.summary,
                             modifier = Modifier.size(width = 16.dp, height = 28.dp),
                         )
                     }
