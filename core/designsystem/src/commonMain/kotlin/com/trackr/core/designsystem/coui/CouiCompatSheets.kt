@@ -129,9 +129,44 @@ fun rememberBottomSheetState(
 
 /**
  * 面板退场弹簧的大致时长（COUI `CouiSheetMotion` 的 response 约 0.18~0.37s，临界阻尼收敛约 0.4s）：
- * 等退场动画播完再把关闭回调交给宿主移除面板，避免一点关闭就被宿主直接销毁组合、动画来不及播。
+ * 等退场动画播完再把关闭/提交回调交给宿主，避免一点关闭就被宿主直接销毁组合、动画来不及播。
  */
-private const val SheetExitAnimationMillis = 420L
+internal const val SheetExitAnimationMillis = 420L
+
+/**
+ * 底部面板退场调度器（抽离为纯逻辑以便单测直接覆盖真机 `animateExit = true` 路径）：
+ * - 先把 [sheetState] 置为收起以播放 COUI 退场动画；
+ * - 退场结束后**只执行本次动作对应的 `after` 回调**，不抢先调用 `onDismissRequest`；
+ *   否则在 `onDone` / `rememberSheetDismissThen` 场景里，宿主会在提交前把当前 sheet 状态清空，
+ *   导致提交逻辑读不到当前弹窗数据（如新建路线选线路点「完成」被静默丢弃）。
+ * - 退场动画进行中重复触发会被忽略，防止连点重复提交。
+ */
+internal class SheetDismissCoordinator(
+    private val scope: kotlinx.coroutines.CoroutineScope,
+    private val sheetState: SheetState,
+    private val animateExit: Boolean,
+    private val exitDelayMillis: Long = SheetExitAnimationMillis,
+) {
+    private var dismissRequested = false
+
+    fun dismissThen(after: () -> Unit) {
+        if (!animateExit) {
+            after()
+            return
+        }
+        if (dismissRequested) return
+        dismissRequested = true
+        sheetState.onDismissRequested()
+        scope.launch {
+            try {
+                delay(exitDelayMillis)
+            } finally {
+                dismissRequested = false
+            }
+            after()
+        }
+    }
+}
 
 /**
  * 面板内的「选了就关」入口：由 [ModalBottomSheet] 提供。
@@ -188,30 +223,30 @@ fun ModalBottomSheet(
     }
     val scope = rememberCoroutineScope()
     val currentOnDismiss by rememberUpdatedState(onDismissRequest)
-    var dismissRequested by remember { mutableStateOf(false) }
-    // 暂停调用宿主：只先把 COUI 面板的 visible 置 false 播退场动画，动画播完再回调宿主销毁面板。
-    // 主机测试里没有真实帧时钟、面板隐藏会直接摘掉内容，直接执行后续回调（与修复前的同步行为一致）。
+    val currentOnClose by rememberUpdatedState(onClose)
+    val currentOnDone by rememberUpdatedState(onDone)
+    // 主机测试里没有真实帧时钟、面板隐藏会直接摘掉内容，直接同步执行后续回调；真机播完退场动画再执行。
     val isRobolectricHost = CouiRuntime.isRobolectric
-    val dismissWithAnimation: (() -> Unit) -> Unit = remember(scope, sheetState, isRobolectricHost) {
-        { after ->
-            if (isRobolectricHost) {
-                after()
-            } else if (!dismissRequested) {
-                dismissRequested = true
-                sheetState.onDismissRequested()
-                scope.launch {
-                    delay(SheetExitAnimationMillis)
-                    dismissRequested = false
-                    currentOnDismiss()
-                    after()
-                }
-            }
-        }
+    val coordinator = remember(scope, sheetState, isRobolectricHost) {
+        SheetDismissCoordinator(
+            scope = scope,
+            sheetState = sheetState,
+            animateExit = !isRobolectricHost,
+        )
     }
-    val dismissSheet: () -> Unit = { dismissWithAnimation {} }
+    val dismissWithAnimation: (() -> Unit) -> Unit = remember(coordinator) {
+        { after -> coordinator.dismissThen(after) }
+    }
+    val dismissSheet: () -> Unit = { dismissWithAnimation { currentOnDismiss() } }
     // 关闭 / 完成：宿主传了自定义动作就先播完退场动画再执行，否则直接收起面板
-    val closeAction: () -> Unit = { if (onClose != null) dismissWithAnimation { onClose() } else dismissSheet() }
-    val doneAction: () -> Unit = { if (onDone != null) dismissWithAnimation { onDone() } else dismissSheet() }
+    val closeAction: () -> Unit = {
+        val customClose = currentOnClose
+        if (customClose != null) dismissWithAnimation { customClose() } else dismissSheet()
+    }
+    val doneAction: () -> Unit = {
+        val customDone = currentOnDone
+        if (customDone != null) dismissWithAnimation { customDone() } else dismissSheet()
+    }
     val robolectric = CouiRuntime.isRobolectric
     val baseColors = CouiDialogDefaults.themeColors(dark)
     val resolvedColors = if (containerColor.isSpecified && containerColor != Color.Unspecified) {

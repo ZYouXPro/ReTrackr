@@ -176,7 +176,7 @@ data class LineDetailUiState(
     val stopSheet: BusStop? = null,
     /**
      * 挑哪家地图的弹层是开的：值是当时要导航的目标站。
-     * 和 [stopSheet] 分开：选地图弹层会盖在站点 Sheet 上面，两个能同时开。
+     * 点定位时会先收起 [stopSheet] 再弹出地图选择，避免两层模糊弹层叠加，也不遮挡底部提示条。
      */
     val mapChooserTarget: BusStop? = null,
     /** 装了的地图；为空时点「地图定位」直接走系统地图，不出选择弹层 */
@@ -1042,16 +1042,19 @@ class LineDetailViewModel(
         val stop = _uiState.value.stopSheet ?: return
         val apps = externalMapNavigator.installedApps()
         if (apps.size <= 1) {
+            _uiState.update { it.copy(stopSheet = null) }
             launchMap(apps.firstOrNull(), stop)
         } else {
-            _uiState.update { it.copy(mapChooserTarget = stop, installedMapApps = apps) }
+            _uiState.update { it.copy(stopSheet = null, mapChooserTarget = stop, installedMapApps = apps) }
         }
     }
 
     fun pickExternalMap(app: ExternalMapApp) {
-        val stop = _uiState.value.mapChooserTarget ?: _uiState.value.stopSheet ?: return
+        val stop = _uiState.value.mapChooserTarget ?: _uiState.value.stopSheet
         _uiState.update { it.copy(mapChooserTarget = null) }
-        launchMap(app, stop)
+        if (stop != null) {
+            launchMap(app, stop)
+        }
     }
 
     /**
@@ -1241,8 +1244,8 @@ class LineDetailViewModel(
 
     /** 把当前收藏移到 [groupId]（null = 不分组） */
     fun moveFavoriteToGroup(groupId: String?) {
-        val favId = favoriteIdOf(_uiState.value) ?: return
         _uiState.update { it.copy(isGroupPickerOpen = false) }
+        val favId = favoriteIdOf(_uiState.value) ?: return
         viewModelScope.launch {
             val moved = favorites.setGroup(FavoriteItem.stopKey(favId), groupId)
             if (moved) {

@@ -906,7 +906,7 @@ private fun AlightPickerSheet(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(onClick = onClear) {
+                    TextButton(onClick = { dismissThen { onClear() } }) {
                         Text("不设下车站")
                     }
                 }

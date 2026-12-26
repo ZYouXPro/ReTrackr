@@ -1776,8 +1776,8 @@ class LineDetailViewModelTest {
 
         assertEquals(listOf(ExternalMapApp.BAIDU), nav.opened)
         assertNull(viewModel.uiState.value.mapChooserTarget)
-        // 站点 Sheet 还开着：用户可能还想看「同站线路」
-        assertNotNull(viewModel.uiState.value.stopSheet)
+        // 点「地图定位到这里」时已先收起站点 Sheet，避免双层模糊弹层叠加
+        assertNull(viewModel.uiState.value.stopSheet)
     }
 
     @Test
@@ -1789,9 +1789,10 @@ class LineDetailViewModelTest {
 
         viewModel.navigateToStop()
 
-        // 只装一家：不弹选择，直接跳
+        // 只装一家：不弹选择，直接跳并收起站点 Sheet
         assertEquals(listOf(ExternalMapApp.AMAP), nav.opened)
         assertNull(viewModel.uiState.value.mapChooserTarget)
+        assertNull(viewModel.uiState.value.stopSheet)
     }
 
     @Test
