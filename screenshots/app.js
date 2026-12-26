@@ -4,23 +4,40 @@
   const C = window.CouiWeb;
   const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // 100% 源自 ReTrackr ic_qr_code.xml（Lucide qr-code v1.96.0）
   const SVG_QR =
-    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/>' +
-    '<path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M12 21v-1"/></svg>';
-  const SVG_PLUS =
-    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<path d="M5 12h14"/><path d="M12 5v14"/></svg>';
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M 4 3 h 3 a 1 1 0 0 1 1 1 v 3 a 1 1 0 0 1 -1 1 h -3 a 1 1 0 0 1 -1 -1 v -3 a 1 1 0 0 1 1 -1 z"/>' +
+    '<path d="M 17 3 h 3 a 1 1 0 0 1 1 1 v 3 a 1 1 0 0 1 -1 1 h -3 a 1 1 0 0 1 -1 -1 v -3 a 1 1 0 0 1 1 -1 z"/>' +
+    '<path d="M 4 16 h 3 a 1 1 0 0 1 1 1 v 3 a 1 1 0 0 1 -1 1 h -3 a 1 1 0 0 1 -1 -1 v -3 a 1 1 0 0 1 1 -1 z"/>' +
+    '<path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/>' +
+    '<path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>';
+
+  // 100% 源自 COUI-Kit coui_add_filled.xml（CouiIcons.Filled.Add）
+  const SVG_COUI_ADD =
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
+    '<path fill-rule="evenodd" d="M12.3,1.8C12.852,1.8 13.3,2.248 13.3,2.8V11.3H21.8C22.352,11.3 22.8,11.748 22.8,12.3C22.8,12.852 22.352,13.3 21.8,13.3H13.3V21.8C13.3,22.352 12.852,22.8 12.3,22.8C11.748,22.8 11.3,22.352 11.3,21.8V13.3H2.8C2.248,13.3 1.8,12.852 1.8,12.3C1.8,11.748 2.248,11.3 2.8,11.3H11.3V2.8C11.3,2.248 11.748,1.8 12.3,1.8Z"/></svg>';
+
+  // 100% 源自 ReTrackr ic_bus.xml（Lucide bus-front）
   const SVG_BUS =
-    '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M8 15h.01"/><path d="M16 15h.01"/></svg>';
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M4 6 2 7"/><path d="M10 6h4"/><path d="m22 7-2-1"/><rect width="16" height="16" x="4" y="3" rx="2"/>' +
+    '<path d="M4 11h16"/><path d="M8 15h.01"/><path d="M16 15h.01"/><path d="M6 19v2"/><path d="M18 21v-2"/></svg>';
+
+  // 100% 源自 ReTrackr ic_accessible.xml（Lucide accessibility）
   const SVG_ACC =
-    '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<path d="M13.76 17.5a5 5 0 0 0-6.88-6"/><path d="M18 19v-5.78a1 1 0 0 0-1.196-.98L13 13"/>' +
     '<path d="M4.24 14.5a5 5 0 0 0 6.88 6"/><path d="m5 8 2.527-2.527a1 1 0 0 1 1.091-.215l4.802 2a.5.5 0 0 1 .215.753L11.14 11.5"/>' +
     '<circle cx="16" cy="4" r="1" fill="currentColor"/></svg>';
 
-  /* ==================== 1. ReTrackr 1:1 真实交互演示机 ==================== */
+  // 100% 源自 ReTrackr ic_place.xml（Lucide map-pin）
+  const SVG_PIN =
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/>' +
+    '<circle cx="12" cy="10" r="3"/></svg>';
+
+  /* ==================== 1. ReTrackr 1:1 真实轻量 App 演示机 ==================== */
   function initPhoneSimulator() {
     const phoneScreen = document.getElementById("phone-screen");
     const phoneNavRoot = document.getElementById("phone-cnb");
@@ -41,7 +58,10 @@
     const appState = {
       tab: 0, // 0 公交, 1 路线, 2 定时, 3 设置
       city: "厦门",
+      isSearching: false,
+      favGroup: "all",
       tracking: true,
+      watchLinesText: null, // 若开启「一起等」则显示多线标题
       alertStops: 2,
       favLimit: 4,
       railMode: "横向走向条",
@@ -53,7 +73,6 @@
       stopIdx: 3,
       lineFav: true,
       fcExpanded: false,
-      // RoutePlanScreen 状态
       rpOrigin: "我的位置",
       rpDest: "厦大（南普陀）",
       rpSchemeIdx: 0,
@@ -64,8 +83,8 @@
         dir: "火车站南广场站 → 厦大（南普陀）站",
         end: "厦大（南普陀）站",
         buses: [
-          { plate: "9168D", left: "14%", acc: true, arrived: false },
-          { plate: "到站", left: "50%", acc: true, arrived: true },
+          { plate: "9168D", left: "14%", stopOrder: 1, acc: true, arrived: false },
+          { plate: "到站", left: "50%", stopOrder: 3, acc: true, arrived: true },
         ],
         stops: [
           { name: "火车站南广场", order: 1, metro: "", eta: "下一班", unit: "11:54", detail: "从始发站发车", facts: ["28km/h"], next: "下一辆 12:02 发车", short: "1路 等车", fc: "火车站南广场：下一班 11:54", pct: 16 },
@@ -79,8 +98,8 @@
         dir: "厦大（南普陀）站 → 火车站南广场站",
         end: "火车站南广场站",
         buses: [
-          { plate: "8205F", left: "30%", acc: false, arrived: false },
-          { plate: "到站", left: "70%", acc: true, arrived: true },
+          { plate: "8205F", left: "30%", stopOrder: 5, acc: false, arrived: false },
+          { plate: "到站", left: "70%", stopOrder: 9, acc: true, arrived: true },
         ],
         stops: [
           { name: "厦大西村", order: 2, metro: "", eta: "4", unit: "分钟", detail: "还有 3 站", facts: ["920米", "8205F"], next: "下一辆 9 分钟", short: "1路 3站", fc: "厦大西村：4 分钟 · 还有 3 站", pct: 34 },
@@ -154,6 +173,7 @@
 
     const ldOverlay = document.getElementById("phone-line-detail");
     const ldBack = document.getElementById("ld-back-btn");
+    const ldClock = document.getElementById("ld-clock-btn");
     const ldFav = document.getElementById("ld-fav-btn");
     const ldDirTitle = document.getElementById("ld-dir-title");
     const ldStopChip = document.getElementById("ld-stop-chip");
@@ -161,11 +181,20 @@
     const ldHeadline = document.getElementById("ld-headline");
     const ldFacts = document.getElementById("ld-facts");
     const ldNextText = document.getElementById("ld-next-text");
+    const ldHorizWrap = document.getElementById("ld-rail-horiz");
+    const ldVertWrap = document.getElementById("ld-rail-vert");
     const ldBusLayer = document.getElementById("ld-bus-layer");
     const ldStopsGrid = document.getElementById("ld-stops-grid");
+    const ldLocateBtn = document.getElementById("ld-locate-btn");
     const ldTrackBtn = document.getElementById("ld-track-btn");
     const ldSwapBtn = document.getElementById("ld-swap-btn");
     const ldCodeBtn = document.getElementById("ld-code-btn");
+
+    // ---- 站点详情二级页（StopDetailScreen · 一起等） ----
+    const stopOverlay = document.getElementById("phone-stop-detail");
+    const stopBackBtn = document.getElementById("stop-back-btn");
+    const stopWatchBtn = document.getElementById("stop-watch-btn");
+    const stopWatchRows = Array.from(document.querySelectorAll(".stop-watch-row"));
 
     function renderTrackingAndLine() {
       const dir = lineDirs[appState.dirIdx];
@@ -173,23 +202,36 @@
 
       fcCapsule.hidden = !appState.tracking;
       fcCard.hidden = !(appState.tracking && appState.fcExpanded);
-      fcShort.textContent = stop.short;
-      fcSub.textContent = `乐追 · 候车追踪 · 第${stop.order}站`;
-      fcTitle.textContent = `1路 开往 ${dir.end}`;
-      fcContent.textContent = stop.fc;
-      fcFill.style.width = `${stop.pct}%`;
-      fcBus.style.left = `${stop.pct}%`;
+      if (appState.watchLinesText) {
+        fcShort.textContent = "一起等 2分";
+        fcSub.textContent = "乐追 · 一起等 · 文灶站";
+        fcTitle.textContent = appState.watchLinesText;
+        fcContent.textContent = "45路 即将进站 · 1路 3 分钟";
+        fcFill.style.width = "84%";
+        fcBus.style.left = "84%";
+        homeTrackTitle.textContent = appState.watchLinesText;
+        homeTrackNum.innerHTML = '2<small>分钟</small>';
+        homeTrackDetail.textContent = "文灶站 一起等 · 45路 最快到达";
+      } else {
+        fcShort.textContent = stop.short;
+        fcSub.textContent = `乐追 · 候车追踪 · 第${stop.order}站`;
+        fcTitle.textContent = `1路 开往 ${dir.end}`;
+        fcContent.textContent = stop.fc;
+        fcFill.style.width = `${stop.pct}%`;
+        fcBus.style.left = `${stop.pct}%`;
+        homeTrackTitle.textContent = `1路 · ${stop.name}`;
+        homeTrackNum.innerHTML = stop.unit ? `${stop.eta}<small>${stop.unit}</small>` : stop.eta;
+        homeTrackDetail.textContent = `${stop.detail} · 开往 ${dir.end}`;
+      }
       fcAlertBtn.textContent = `提前${appState.alertStops}站提醒`;
-      fcDots.forEach((d, idx) => d.classList.toggle("is-passed", stop.pct >= (idx + 1) * 20));
-
+      const pctNum = appState.watchLinesText ? 84 : stop.pct;
+      fcDots.forEach((d, idx) => d.classList.toggle("is-passed", pctNum >= (idx + 1) * 20));
       homeTrackCard.hidden = !appState.tracking;
-      homeTrackTitle.textContent = `1路 · ${stop.name}`;
-      homeTrackNum.innerHTML = stop.unit ? `${stop.eta}<small>${stop.unit}</small>` : stop.eta;
-      homeTrackDetail.textContent = `${stop.detail} · 开往 ${dir.end}`;
 
+      // LineDetailScreen（响应设置页横向/竖向走向条）
       ldDirTitle.textContent = dir.dir;
       ldStopChip.textContent = stop.name;
-      if (appState.tracking) {
+      if (appState.tracking && !appState.watchLinesText) {
         ldStopStatus.className = "coui-pill coui-pill-green";
         ldStopStatus.textContent = "追踪中";
       } else {
@@ -202,10 +244,16 @@
         stop.facts.map((f) => `<span class="ld-fact-chip">${f}</span>`).join("");
       ldNextText.textContent = stop.next;
 
+      const isVertical = appState.railMode === "竖向走向条";
+      if (ldHorizWrap && ldVertWrap) {
+        ldHorizWrap.hidden = isVertical;
+        ldVertWrap.hidden = !isVertical;
+      }
+
+      // 横向走向条
       ldBusLayer.innerHTML = dir.buses
         .map((b) => `<span class="rail-bus-chip${b.arrived ? " is-arrived" : ""}" style="left:${b.left}">${b.acc ? SVG_ACC : SVG_BUS}${b.plate}</span>`)
         .join("");
-
       ldStopsGrid.innerHTML = dir.stops
         .map((s, i) => {
           const m = s.metro ? `<span class="metro-badge ${s.cls}">${s.metro}</span>` : "";
@@ -217,15 +265,34 @@
         })
         .join("");
 
-      ldStopsGrid.querySelectorAll(".ld-stop-btn").forEach((b) => {
+      // 竖向走向条
+      if (ldVertWrap) {
+        ldVertWrap.innerHTML = dir.stops
+          .map((s, i) => {
+            const busHere = dir.buses.find((b) => b.stopOrder === s.order);
+            const busBadge = busHere
+              ? `<span class="rail-bus-chip${busHere.arrived ? " is-arrived" : ""}" style="position:static;transform:none">${busHere.acc ? SVG_ACC : SVG_BUS}${busHere.plate}</span>`
+              : "";
+            const m = s.metro ? `<span class="metro-badge ${s.cls}">${s.metro}</span>` : "";
+            return (
+              `<button type="button" class="ld-v-row${i === appState.stopIdx ? " is-current" : ""}" data-sidx="${i}">` +
+              `<span class="ld-v-num">${s.order}</span>` +
+              `<span class="ld-v-name">${s.name}</span>${m}${busBadge}</button>`
+            );
+          })
+          .join("");
+      }
+
+      ldOverlay.querySelectorAll("[data-sidx]").forEach((b) => {
         b.addEventListener("click", () => {
           appState.stopIdx = Number(b.dataset.sidx);
+          appState.watchLinesText = null;
           renderTrackingAndLine();
         });
       });
 
-      ldTrackBtn.classList.toggle("is-tracking", appState.tracking);
-      ldTrackBtn.textContent = appState.tracking ? "结束追踪" : "追踪这班车";
+      ldTrackBtn.classList.toggle("is-tracking", appState.tracking && !appState.watchLinesText);
+      ldTrackBtn.textContent = appState.tracking && !appState.watchLinesText ? "结束追踪" : "追踪这班车";
       ldFav.classList.toggle("is-fav", appState.lineFav);
     }
 
@@ -234,34 +301,51 @@
     fcStopBtn.addEventListener("click", () => {
       appState.tracking = false;
       appState.fcExpanded = false;
+      appState.watchLinesText = null;
       renderTrackingAndLine();
-      showToast("已结束 1路 追踪");
+      showToast("已结束实时追踪");
     });
 
-    homeTrackCard.addEventListener("click", (e) => { if (!e.target.closest("#home-tc-stop")) ldOverlay.hidden = false; });
+    homeTrackCard.addEventListener("click", (e) => {
+      if (e.target.closest("#home-tc-stop")) return;
+      if (appState.watchLinesText && stopOverlay) stopOverlay.hidden = false;
+      else ldOverlay.hidden = false;
+    });
     homeTrackStop.addEventListener("click", (e) => {
       e.stopPropagation();
       appState.tracking = false;
       appState.fcExpanded = false;
+      appState.watchLinesText = null;
       renderTrackingAndLine();
-      showToast("已结束 1路 追踪");
+      showToast("已结束实时追踪");
     });
 
     phoneScreen.querySelectorAll("[data-open-line-detail]").forEach((row) => {
       row.addEventListener("click", () => { ldOverlay.hidden = false; });
     });
+    phoneScreen.querySelectorAll("[data-open-stop-detail]").forEach((row) => {
+      row.addEventListener("click", () => { if (stopOverlay) stopOverlay.hidden = false; });
+    });
 
     ldBack.addEventListener("click", () => { ldOverlay.hidden = true; });
+    if (ldClock) ldClock.addEventListener("click", () => openReminderWheelSheet());
+    if (ldLocateBtn) ldLocateBtn.addEventListener("click", () => showToast("已定位至当前候车站"));
     ldFav.addEventListener("click", () => {
       appState.lineFav = !appState.lineFav;
       renderTrackingAndLine();
       showToast(appState.lineFav ? "已收藏 1路" : "已取消收藏");
     });
     ldTrackBtn.addEventListener("click", () => {
-      appState.tracking = !appState.tracking;
-      if (!appState.tracking) appState.fcExpanded = false;
+      if (appState.tracking && !appState.watchLinesText) {
+        appState.tracking = false;
+        appState.fcExpanded = false;
+        showToast("已结束追踪");
+      } else {
+        appState.tracking = true;
+        appState.watchLinesText = null;
+        showToast("已开始追踪 · 流体云已升起");
+      }
       renderTrackingAndLine();
-      showToast(appState.tracking ? "已开始追踪 · 流体云已升起" : "已结束追踪");
     });
     ldSwapBtn.addEventListener("click", () => {
       appState.dirIdx = (appState.dirIdx + 1) % lineDirs.length;
@@ -270,7 +354,53 @@
       showToast("已切换反方向");
     });
 
-    // ---- 首页 COUI SearchBar 分裂取消与内联搜索结果 ----
+    // 站点详情（一起等）
+    if (stopBackBtn && stopOverlay) {
+      stopBackBtn.addEventListener("click", () => { stopOverlay.hidden = true; });
+    }
+    const updateStopWatchBtn = () => {
+      const picked = stopWatchRows.filter((r) => r.classList.contains("is-checked"));
+      if (stopWatchBtn) {
+        stopWatchBtn.textContent = picked.length > 0 ? `一起等这 ${picked.length} 条线` : "请选择至少 1 条线路";
+        stopWatchBtn.disabled = picked.length === 0;
+      }
+    };
+    stopWatchRows.forEach((row) => {
+      row.addEventListener("click", () => {
+        row.classList.toggle("is-checked");
+        updateStopWatchBtn();
+      });
+    });
+    if (stopWatchBtn) {
+      stopWatchBtn.addEventListener("click", () => {
+        const names = stopWatchRows
+          .filter((r) => r.classList.contains("is-checked"))
+          .map((r) => r.dataset.wline);
+        if (!names.length) return;
+        appState.tracking = true;
+        appState.watchLinesText = `一起等：${names.join(" · ")}`;
+        renderTrackingAndLine();
+        if (stopOverlay) stopOverlay.hidden = true;
+        showToast(`已开启「${names.join("、")}」一起等`);
+      });
+    }
+    updateStopWatchBtn();
+
+    // ---- 收藏分组 Chips 筛选 ----
+    const groupChips = Array.from(phoneScreen.querySelectorAll(".app-group-chip"));
+    const favRows = Array.from(phoneScreen.querySelectorAll("[data-fav-group]"));
+    groupChips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        appState.favGroup = chip.dataset.group;
+        groupChips.forEach((c) => c.classList.toggle("is-active", c === chip));
+        favRows.forEach((row) => {
+          const g = row.dataset.favGroup;
+          row.hidden = appState.favGroup !== "all" && g !== appState.favGroup;
+        });
+      });
+    });
+
+    // ---- 首页 COUI SearchBar 分裂取消 + 联动底栏左侧搜索融球自动融入 ----
     const searchRow = document.getElementById("phone-search-row");
     const searchInput = document.getElementById("phone-search-input");
     const searchCancel = document.getElementById("phone-search-cancel");
@@ -280,7 +410,7 @@
       { badge: "1路", title: "火车站南广场 → 厦大（南普陀）", sub: "首班 05:50 · 末班 23:40 · 票价 1元" },
       { badge: "21路", title: "火车站 → 厦大西村", sub: "首班 06:00 · 末班 22:30 · 票价 1元" },
       { badge: "45路", title: "湖里公交场站 → 演武大桥", sub: "首班 06:10 · 末班 22:00 · 票价 1元" },
-      { badge: "站", station: true, title: "文灶站（BRT / 普通公交）", sub: "途经 1路、21路、45路 等 12 条线路" },
+      { badge: "pin", station: true, title: "文灶站（BRT / 普通公交）", sub: "途经 1路、21路、45路 等 12 条线路" },
     ];
 
     function renderSearchResults(q) {
@@ -295,8 +425,8 @@
           ? matched
               .map(
                 (it) =>
-                  `<button type="button" class="app-fav-row" data-sr-pick>` +
-                  `<span class="app-line-badge${it.station ? " is-station" : ""}">${it.badge}</span>` +
+                  `<button type="button" class="app-fav-row" data-sr-pick="${it.station ? "stop" : "line"}">` +
+                  `<span class="app-line-badge${it.station ? " is-station" : ""}">${it.station ? SVG_PIN : it.badge}</span>` +
                   `<span class="app-row-mid"><span class="app-row-title">${it.title}</span><span class="app-row-sub">${it.sub}</span></span>` +
                   `</button>`
               )
@@ -305,14 +435,17 @@
         "</div>";
       searchResults.querySelectorAll("[data-sr-pick]").forEach((btn) => {
         btn.addEventListener("click", () => {
+          const kind = btn.dataset.srPick;
           setSearchExpanded(false);
-          ldOverlay.hidden = false;
+          if (kind === "stop" && stopOverlay) stopOverlay.hidden = false;
+          else ldOverlay.hidden = false;
         });
       });
     }
 
     function setSearchExpanded(open) {
       if (!searchRow || !searchCancel || !searchResults || !homeContent) return;
+      appState.isSearching = open;
       searchRow.classList.toggle("is-expanded", open);
       searchCancel.hidden = !open;
       searchResults.hidden = !open;
@@ -322,6 +455,7 @@
         searchInput.value = "";
         searchInput.blur();
       }
+      syncPhoneTabs();
     }
 
     if (searchInput && searchCancel) {
@@ -330,7 +464,7 @@
       searchCancel.addEventListener("click", () => setSearchExpanded(false));
     }
 
-    // ---- RoutePlanScreen（1:1 地图 + 顶部 SearchConsole + 底部 SchemePanel） ----
+    // ---- RoutePlanScreen ----
     const rpOriginText = document.getElementById("rp-origin-text");
     const rpDestText = document.getElementById("rp-dest-text");
     const rpSwapBtn = document.getElementById("rp-swap-btn");
@@ -397,21 +531,20 @@
       rpGoBtn.addEventListener("click", () => {
         appState.rpSchemeIdx = (appState.rpSchemeIdx + 1) % routeSchemes.length;
         renderRoutePlan();
-        showToast("已重新规划公交方案");
+        showToast("已切换规划方案");
       });
     }
-    if (rpFavBtn) {
-      rpFavBtn.addEventListener("click", () => showToast("已保存为收藏路线"));
-    }
+    if (rpFavBtn) rpFavBtn.addEventListener("click", () => showToast("已保存为收藏路线"));
     if (rpStartBtn) {
       rpStartBtn.addEventListener("click", () => {
         appState.tracking = true;
+        appState.watchLinesText = null;
         renderTrackingAndLine();
         showToast("已开始追踪当前规划方案");
       });
     }
 
-    // ---- 手机内部 BottomSheet（选城市 / 乘车码 / 定时滚轮 / 关于） ----
+    // ---- 手机内部 BottomSheet ----
     const phoneSheetBackdrop = document.getElementById("phone-sheet-backdrop");
     const phoneSheet = document.getElementById("phone-sheet");
     const phoneSheetTitle = document.getElementById("phone-sheet-title");
@@ -515,15 +648,19 @@
     cityBtn.addEventListener("click", openCitySheet);
     ldCodeBtn.addEventListener("click", openTransitCodeSheet);
 
-    // ---- 手机底部 COUI NavigationBar ----
+    // ---- 手机底部 WebGL SDF COUI NavigationBar ----
     const phoneRightFab = phoneNavRoot.querySelector(".cnb-fab-right-ui");
     const phoneNav = C.createCouiNavBar(phoneNavRoot, {
       onSelect: (idx) => {
         appState.tab = idx;
+        if (idx !== 0 && appState.isSearching) setSearchExpanded(false);
         syncPhoneTabs();
       },
       onLeftClick: () => {
-        if (searchInput) searchInput.focus();
+        if (searchInput) {
+          setSearchExpanded(true);
+          searchInput.focus();
+        }
       },
       onRightClick: () => {
         if (appState.tab === 2) openReminderWheelSheet();
@@ -531,18 +668,19 @@
       },
     });
 
-    function syncPhoneTabs() {
+    function syncPhoneTabs(immediate = false) {
       pages.forEach((p, idx) => { p.hidden = idx !== appState.tab; });
-      const showLeft = appState.tab === 0 && appState.showSearchFab;
+      // 与 TrackrRoot.kt L407 一致：展开搜索时自动收起左侧搜索融球
+      const showLeft = appState.tab === 0 && appState.showSearchFab && !appState.isSearching;
       const showRight = (appState.tab === 0 && appState.showTransitFab) || appState.tab === 2;
       if (phoneRightFab) {
-        phoneRightFab.innerHTML = appState.tab === 2 ? SVG_PLUS : SVG_QR;
+        phoneRightFab.innerHTML = appState.tab === 2 ? SVG_COUI_ADD : SVG_QR;
         phoneRightFab.setAttribute("aria-label", appState.tab === 2 ? "新建定时" : "乘车码");
       }
-      phoneNav.setFabVisibility(showLeft, showRight);
+      phoneNav.setFabVisibility(showLeft, showRight, immediate);
     }
 
-    // ---- 手机内 COUI Menu（真实锚点重力弧线 + 12% 强调胶囊无勾 + 滑选遮罩） ----
+    // ---- 手机内 COUI Menu（支持拖拽菜单本体橡皮筋拉伸 + 滑选遮罩） ----
     const favLimitBtn = document.getElementById("phone-fav-limit-btn");
     if (favLimitBtn) {
       favLimitBtn.addEventListener("click", (e) => {
@@ -569,7 +707,8 @@
           (val) => {
             appState.railMode = val;
             document.getElementById("phone-pref-rail-val").textContent = val;
-            showToast(`走向条样式：${val}`);
+            renderTrackingAndLine();
+            showToast(`走向条已切换为：${val}`);
           },
           { align: "right", container: phoneScreen, clientEvent: e }
         );
@@ -652,7 +791,7 @@
         openPhoneSheet("关于乐追", (body) => {
           body.innerHTML =
             '<div style="text-align:center;padding:6px 0 8px">' +
-            '<img src="./retrackr-logo.svg?v=3" width="60" height="60" alt="" style="filter:drop-shadow(0 4px 10px rgba(15,23,42,.15))">' +
+            '<img src="./retrackr-logo.svg?v=5" width="60" height="60" alt="" style="filter:drop-shadow(0 4px 10px rgba(15,23,42,.15))">' +
             '<div style="font-size:1.05rem;font-weight:700;margin-top:6px">乐追 · ReTrackr</div>' +
             "</div>" +
             '<div class="app-card-group" style="margin:0">' +
@@ -675,7 +814,7 @@
 
     renderTrackingAndLine();
     renderRoutePlan();
-    syncPhoneTabs();
+    syncPhoneTabs(true);
   }
 
   /* ==================== 2. COUI-Kit 17 独立组件交互实验室 ==================== */
@@ -750,17 +889,17 @@
         },
       });
 
-      function syncLabNav() {
+      function syncLabNav(immediate = false) {
         const showL = curTab === 0 && allowL;
         const showR = (curTab === 0 && allowR) || curTab === 2;
-        if (labRightFab) labRightFab.innerHTML = curTab === 2 ? SVG_PLUS : SVG_QR;
-        labNav.setFabVisibility(showL, showR);
+        if (labRightFab) labRightFab.innerHTML = curTab === 2 ? SVG_COUI_ADD : SVG_QR;
+        labNav.setFabVisibility(showL, showR, immediate);
         const names = ["公交", "路线", "定时", "设置"];
         if (labNavStatus) {
           labNavStatus.textContent =
             !showL && !showR
-              ? `当前页签「${names[curTab]}」· 双侧融球融合收起，底栏自动拉宽`
-              : `当前页签「${names[curTab]}」· 按住胶囊左右拖拽可跨项预选`;
+              ? `当前页签「${names[curTab]}」· 双侧融球融合收起，底栏平滑拉宽`
+              : `当前页签「${names[curTab]}」· 可直接按住左右圆球向胶囊拖动拉出液态粘连`;
         }
       }
 
@@ -774,7 +913,7 @@
         if (curTab !== 0) { curTab = 0; labNav.setSelected(0); }
         syncLabNav();
       });
-      syncLabNav();
+      syncLabNav(true);
     }
 
     const labSeg = document.getElementById("lab-segmented");

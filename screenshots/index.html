@@ -5,26 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="乐追（ReTrackr）—— 开源、零广告的 Android 实时公交到站追踪应用。基于 COUI-Kit 17 与 Kotlin Multiplatform 构建，在浏览器内即可 1:1 体验真实界面与 COUI 物理交互。">
   <title>乐追 · ReTrackr — Android 实时公交到站追踪</title>
-  <link rel="icon" href="./retrackr-logo.svg?v=4" type="image/svg+xml">
-  <script src="./theme.js?v=4"></script>
-  <link rel="stylesheet" href="./style.css?v=4">
-  <script src="./coui-kit-web.js?v=4" defer></script>
-  <script src="./app.js?v=4" defer></script>
+  <link rel="icon" href="./retrackr-logo.svg?v=5" type="image/svg+xml">
+  <script src="./theme.js?v=5"></script>
+  <link rel="stylesheet" href="./style.css?v=5">
+  <script src="./coui-kit-web.js?v=5" defer></script>
+  <script src="./app.js?v=5" defer></script>
 </head>
 <body>
-  <!-- COUI 融球液态 SVG 滤镜 -->
-  <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
-    <defs>
-      <filter id="coui-metaball">
-        <feGaussianBlur in="SourceGraphic" stdDeviation="8" result="blur"/>
-        <feColorMatrix in="blur" mode="matrix"
-          values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10" result="goo"/>
-        <feComposite in="SourceGraphic" in2="goo" operator="atop"/>
-      </filter>
-    </defs>
-  </svg>
-
-  <!-- COUI 6 层渐进顶栏模糊 -->
+<!-- COUI 6 层渐进顶栏模糊 -->
   <div class="top-blur" aria-hidden="true">
     <span></span><span></span><span></span><span></span><span></span><span></span>
   </div>
@@ -33,7 +21,7 @@
     <!-- COUI 悬浮胶囊顶部导航 -->
     <header class="top-nav" aria-label="顶部导航">
       <a class="brand" href="#top" aria-label="乐追 ReTrackr 首页">
-        <img class="brand-icon" src="./retrackr-logo.svg?v=3" alt="" width="34" height="34">
+        <img class="brand-icon" src="./retrackr-logo.svg?v=5" alt="" width="34" height="34">
         <span class="brand-text">
           <span class="brand-name">乐追</span>
           <span class="brand-sub">ReTrackr</span>
@@ -127,7 +115,7 @@
 
           <div class="hero-quick-guide">
             <strong>右侧就是可操作的 1:1 乐追演示机（非静态图）：</strong>
-            <span>1. 按住底栏胶囊<strong>左右滑动</strong>跨页签预选，切至「路线」体验全屏地图 + 起终点算路方案与无 FAB 宽底栏；<br>2. 点击状态栏黑色<strong>流体云胶囊</strong>展开 ProgressStyle 进度卡，或点击首页卡片进入真实<strong>线路详情页</strong>；<br>3. 点击搜索栏体验分裂「取消」胶囊与即时检索，在「设置」体验<strong>拖拽 Switch</strong> 与 <strong>28dp 重力弧线 COUI 菜单</strong>。</span>
+            <span>1. 底栏由 <strong>WebGL SDF 融球着色器</strong>实时渲染（零重影），按住胶囊横拖跨项，或<strong>按住左右圆球向胶囊拖</strong>拉出液态粘连；<br>2. 首页点搜索栏分裂「取消」并自动收起左侧搜索融球，点「文灶站」进入<strong>站点详情多选一起等</strong>，点线路卡看横/竖走向条；<br>3. 任意 <strong>COUI 28dp 磨砂菜单</strong>弹出后均可按住菜单本体<strong>拖拽拉伸变形</strong>，松手带初速度回弹。</span>
           </div>
         </div>
 
@@ -140,7 +128,7 @@
                 <div class="os-status-left">
                   <span>08:30</span>
                   <button type="button" id="phone-fc-capsule" class="fc-capsule" title="点击展开流体云进度卡">
-                    <span class="fc-capsule-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6 2 7"/><path d="M10 6h4"/><path d="m22 7-2-1"/><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M8 15h.01"/><path d="M16 15h.01"/><path d="M6 19v2"/><path d="M18 21v-2"/></svg></span>
+                    <span class="fc-capsule-dot"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6 2 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 6h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="m22 7-2-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 6 3 h 12 a 2 2 0 0 1 2 2 v 12 a 2 2 0 0 1 -2 2 h -12 a 2 2 0 0 1 -2 -2 v -12 a 2 2 0 0 1 2 -2 z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 11h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 15h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 15h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 19v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 21v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     <span id="phone-fc-short">1路 2站</span>
                   </button>
                 </div>
@@ -155,7 +143,7 @@
               <div id="phone-fc-card" class="fc-overlay-card" hidden>
                 <div class="fc-top">
                   <span class="fc-top-left">
-                    <span class="fc-capsule-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6 2 7"/><path d="M10 6h4"/><path d="m22 7-2-1"/><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M8 15h.01"/><path d="M16 15h.01"/><path d="M6 19v2"/><path d="M18 21v-2"/></svg></span>
+                    <span class="fc-capsule-dot"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6 2 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 6h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="m22 7-2-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 6 3 h 12 a 2 2 0 0 1 2 2 v 12 a 2 2 0 0 1 -2 2 h -12 a 2 2 0 0 1 -2 -2 v -12 a 2 2 0 0 1 2 -2 z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 11h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 15h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 15h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 19v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 21v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     <span id="phone-fc-sub">乐追 · 候车追踪 · 第4站</span>
                   </span>
                   <span>展示</span>
@@ -168,7 +156,7 @@
                   <div class="fc-progress-bg">
                     <div id="phone-fc-fill" class="fc-progress-fill"></div>
                     <div id="phone-fc-dots" class="fc-progress-dots"><span></span><span></span><span></span><span></span></div>
-                    <span id="phone-fc-bus" class="fc-tracker-bus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6 2 7"/><path d="M10 6h4"/><path d="m22 7-2-1"/><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M8 15h.01"/><path d="M16 15h.01"/><path d="M6 19v2"/><path d="M18 21v-2"/></svg></span>
+                    <span id="phone-fc-bus" class="fc-tracker-bus"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6 2 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 6h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="m22 7-2-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 6 3 h 12 a 2 2 0 0 1 2 2 v 12 a 2 2 0 0 1 -2 2 h -12 a 2 2 0 0 1 -2 -2 v -12 a 2 2 0 0 1 2 -2 z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 11h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 15h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 15h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 19v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 21v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                   </div>
                 </div>
                 <div class="fc-actions">
@@ -193,7 +181,7 @@
 
                   <div id="phone-search-row" class="app-search-row">
                     <div class="app-search-bar">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                      <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.822,8.191C2.822,5.226 5.226,2.822 8.191,2.822C11.156,2.822 13.56,5.226 13.56,8.191C13.56,11.156 11.156,13.56 8.191,13.56C5.226,13.56 2.822,11.156 2.822,8.191ZM8.191,1.422C4.452,1.422 1.422,4.452 1.422,8.191C1.422,11.929 4.452,14.96 8.191,14.96C9.735,14.96 11.159,14.442 12.298,13.571L17.075,18.348C17.426,18.699 17.996,18.699 18.347,18.348C18.699,17.997 18.699,17.427 18.347,17.075L13.571,12.299C14.442,11.16 14.96,9.736 14.96,8.191C14.96,4.452 11.929,1.422 8.191,1.422Z" fill="currentColor" fill-rule="evenodd"/></svg>
                       <input id="phone-search-input" type="text" placeholder="搜索厦门线路、站点" aria-label="搜索线路或站点">
                     </div>
                     <button type="button" id="phone-search-cancel" class="app-search-cancel" hidden>取消</button>
@@ -212,7 +200,7 @@
                       <p id="home-tc-detail" class="app-tc-detail">还有 2 站 · 开往 厦大（南普陀）站</p>
                     </div>
 
-                    <!-- 真实 FavoritesSection -->
+                    <!-- 真实 FavoritesSection（分组筛选 + ic_place 图钉 + 站点详情入口） -->
                     <div class="app-sec-header">
                       <span class="app-sec-title">收藏</span>
                       <div class="app-sec-actions">
@@ -223,8 +211,14 @@
                       </div>
                     </div>
 
+                    <div class="app-group-chips" role="tablist" aria-label="收藏分组">
+                      <button type="button" class="app-group-chip is-active" role="tab" aria-selected="true" data-group="all">全部</button>
+                      <button type="button" class="app-group-chip" role="tab" aria-selected="false" data-group="commute"><span class="app-chip-dot" style="background:#0080ff"></span>通勤</button>
+                      <button type="button" class="app-group-chip" role="tab" aria-selected="false" data-group="weekend"><span class="app-chip-dot" style="background:#00bd13"></span>周末</button>
+                    </div>
+
                     <div class="app-card-group">
-                      <button type="button" class="app-fav-row" data-open-line-detail>
+                      <button type="button" class="app-fav-row" data-fav-group="commute" data-open-line-detail>
                         <span class="app-line-badge">1路</span>
                         <span class="app-row-mid">
                           <span class="app-row-title">文灶站 · 往厦大（南普陀）</span>
@@ -235,7 +229,7 @@
                           <span class="app-row-eta-sub">2 站</span>
                         </span>
                       </button>
-                      <button type="button" class="app-fav-row" data-open-line-detail>
+                      <button type="button" class="app-fav-row" data-fav-group="commute" data-open-line-detail>
                         <span class="app-line-badge">21路</span>
                         <span class="app-row-mid">
                           <span class="app-row-title">文灶站 · 往厦大西村</span>
@@ -246,8 +240,8 @@
                           <span class="app-row-eta-sub">4 站</span>
                         </span>
                       </button>
-                      <button type="button" class="app-fav-row" data-open-line-detail>
-                        <span class="app-line-badge is-station">站</span>
+                      <button type="button" class="app-fav-row" data-fav-group="weekend" data-open-stop-detail>
+                        <span class="app-line-badge is-station" title="收藏的站"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 9 10 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                         <span class="app-row-mid">
                           <span class="app-row-title">文灶站 · 同站一起等</span>
                           <span class="app-row-sub">1路 3分 · 45路 2分 · 21路 6分</span>
@@ -264,7 +258,7 @@
                       <span class="app-sec-title">附近</span>
                     </div>
                     <div class="app-card-group">
-                      <div class="nearby-stop-head">
+                      <div class="nearby-stop-head" data-open-stop-detail style="cursor:pointer" role="button" tabindex="0" title="打开文灶站详情">
                         <span>文灶站</span>
                         <span class="nearby-stop-dist">约 140m ›</span>
                       </div>
@@ -458,16 +452,13 @@
                 </div>
               </div>
 
-              <!-- 手机内部二级页：LineDetailScreen（1:1 真实排版 + StationArrivalContent + HorizontalRouteRail） -->
+              <!-- 手机内部二级页：LineDetailScreen（1:1 真实图标 + 横/竖双走向条 + 定位/追踪/换向/乘车码） -->
               <div id="phone-line-detail" class="app-subpage-overlay" hidden>
                 <div class="app-sub-topbar">
-                  <button type="button" id="ld-back-btn" class="app-sub-icon-btn" aria-label="返回">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-                  </button>
+                  <button type="button" id="ld-back-btn" class="app-sub-icon-btn" aria-label="返回"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 12H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                   <span class="app-sub-title">1路</span>
-                  <button type="button" id="ld-fav-btn" class="app-sub-icon-btn is-fav" aria-label="收藏">
-                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-                  </button>
+                  <button type="button" id="ld-clock-btn" class="app-sub-icon-btn" aria-label="定时提醒" title="新建定时提醒"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M 2 12 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 6v6l4 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                  <button type="button" id="ld-fav-btn" class="app-sub-icon-btn is-fav" aria-label="收藏"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                 </div>
 
                 <div class="app-sub-body">
@@ -494,41 +485,97 @@
                   </div>
 
                   <div class="ld-rail-card">
-                    <div class="ld-rail-inner">
+                    <div id="ld-rail-horiz" class="ld-rail-inner">
                       <div id="ld-bus-layer" class="ld-bus-layer"></div>
                       <div class="ld-rail-track"></div>
                       <div id="ld-stops-grid" class="ld-stops-grid"></div>
                     </div>
+                    <div id="ld-rail-vert" class="ld-vertical-rail" hidden></div>
                   </div>
                 </div>
 
                 <div class="ld-bottom-bar">
+                  <button type="button" id="ld-locate-btn" class="ld-circle-btn" aria-label="定位到当前站" title="定位到当前站"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M 2 12 L 5 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 19 12 L 22 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 12 2 L 12 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 12 19 L 12 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 5 12 a 7 7 0 1 0 14 0 a 7 7 0 1 0 -14 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 9 12 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                   <button type="button" id="ld-track-btn" class="ld-track-btn is-tracking">结束追踪</button>
-                  <button type="button" id="ld-swap-btn" class="ld-circle-btn" aria-label="换向" title="换向">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>
-                  </button>
-                  <button type="button" id="ld-code-btn" class="ld-circle-btn" aria-label="乘车码" title="乘车码"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M12 21v-1"/></svg></button>
+                  <button type="button" id="ld-swap-btn" class="ld-circle-btn" aria-label="换向" title="换向"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 7h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="m16 21 4-4-4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 17H4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                  <button type="button" id="ld-code-btn" class="ld-circle-btn" aria-label="乘车码" title="乘车码"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M 4 3 h 3 a 1 1 0 0 1 1 1 v 3 a 1 1 0 0 1 -1 1 h -3 a 1 1 0 0 1 -1 -1 v -3 a 1 1 0 0 1 1 -1 z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 17 3 h 3 a 1 1 0 0 1 1 1 v 3 a 1 1 0 0 1 -1 1 h -3 a 1 1 0 0 1 -1 -1 v -3 a 1 1 0 0 1 1 -1 z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 4 16 h 3 a 1 1 0 0 1 1 1 v 3 a 1 1 0 0 1 -1 1 h -3 a 1 1 0 0 1 -1 -1 v -3 a 1 1 0 0 1 1 -1 z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 16h-3a2 2 0 0 0-2 2v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 21v.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 7v3a2 2 0 0 1-2 2H7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 12h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 3h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 16v.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 12h1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12v.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 21v-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                </div>
+              </div>
+
+              <!-- 手机内部二级页：StopDetailScreen（同站多线「一起等」） -->
+              <div id="phone-stop-detail" class="app-subpage-overlay" hidden>
+                <div class="app-sub-topbar">
+                  <button type="button" id="stop-back-btn" class="app-sub-icon-btn" aria-label="返回"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 12H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                  <span class="app-sub-title">文灶站</span>
+                  <span class="coui-pill coui-pill-neutral">3 条线路</span>
+                </div>
+
+                <div class="app-sub-body">
+                  <div class="ld-dir-header">
+                    <div class="ld-dir-title">同站多线 · 勾选「一起等」</div>
+                    <div class="ld-dir-meta">
+                      <span>厦禾路北侧站台 · 距你约 140 米</span>
+                      <span class="ld-timetable">换乘 1号线</span>
+                    </div>
+                  </div>
+
+                  <div class="app-card-group">
+                    <button type="button" class="stop-watch-row is-checked" data-wline="1路">
+                      <span class="stop-check-box"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                      <span class="app-line-badge">1路</span>
+                      <span class="app-row-mid">
+                        <span class="app-row-title">开往 厦大（南普陀）</span>
+                        <span class="app-row-sub">9168D · 无障碍 · 舒适</span>
+                      </span>
+                      <span class="app-row-eta">
+                        <span class="app-row-eta-main">3 分钟</span>
+                        <span class="app-row-eta-sub">2 站</span>
+                      </span>
+                    </button>
+                    <button type="button" class="stop-watch-row" data-wline="21路">
+                      <span class="stop-check-box"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                      <span class="app-line-badge">21路</span>
+                      <span class="app-row-mid">
+                        <span class="app-row-title">开往 厦大西村</span>
+                        <span class="app-row-sub">下一辆 11 分钟</span>
+                      </span>
+                      <span class="app-row-eta">
+                        <span class="app-row-eta-main is-normal">6 分钟</span>
+                        <span class="app-row-eta-sub">4 站</span>
+                      </span>
+                    </button>
+                    <button type="button" class="stop-watch-row is-checked" data-wline="45路">
+                      <span class="stop-check-box"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                      <span class="app-line-badge">45路</span>
+                      <span class="app-row-mid">
+                        <span class="app-row-title">开往 演武大桥</span>
+                        <span class="app-row-sub">距本站 1 站 · 即将进站</span>
+                      </span>
+                      <span class="app-row-eta">
+                        <span class="app-row-eta-main">2 分钟</span>
+                        <span class="app-row-eta-sub">1 站</span>
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="ld-bottom-bar">
+                  <button type="button" id="stop-watch-btn" class="ld-track-btn">一起等这 2 条线</button>
                 </div>
               </div>
 
               <!-- 手机底部 COUI NavigationBar（含 Notes 琥珀黄右融球 + 横拖跨项） -->
               <div class="phone-bottom-dock">
-                
     <div id="phone-cnb" class="cnb-wrap">
-      <div class="cnb-goo-layer" aria-hidden="true">
-        <div class="cnb-goo-fab cnb-goo-left"></div>
-        <div class="cnb-goo-capsule"></div>
-        <div class="cnb-goo-fab cnb-goo-right"></div>
-      </div>
       <div class="cnb-ui-layer">
-        <button type="button" class="cnb-fab-ui cnb-fab-left-ui" aria-label="搜索" title="搜索融球"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
+        <button type="button" class="cnb-fab-ui cnb-fab-left-ui" aria-label="搜索" title="搜索融球"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.822,8.191C2.822,5.226 5.226,2.822 8.191,2.822C11.156,2.822 13.56,5.226 13.56,8.191C13.56,11.156 11.156,13.56 8.191,13.56C5.226,13.56 2.822,11.156 2.822,8.191ZM8.191,1.422C4.452,1.422 1.422,4.452 1.422,8.191C1.422,11.929 4.452,14.96 8.191,14.96C9.735,14.96 11.159,14.442 12.298,13.571L17.075,18.348C17.426,18.699 17.996,18.699 18.347,18.348C18.699,17.997 18.699,17.427 18.347,17.075L13.571,12.299C14.442,11.16 14.96,9.736 14.96,8.191C14.96,4.452 11.929,1.422 8.191,1.422Z" fill="currentColor" fill-rule="evenodd"/></svg></button>
         <div class="cnb-capsule-ui" role="tablist" aria-label="COUI 底栏导航（按住可横拖跨项）">
-          <button type="button" class="cnb-tab is-active" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6 2 7"/><path d="M10 6h4"/><path d="m22 7-2-1"/><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M8 15h.01"/><path d="M16 15h.01"/><path d="M6 19v2"/><path d="M18 21v-2"/></svg><span>公交</span></button>
-          <button type="button" class="cnb-tab" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg><span>路线</span></button>
-          <button type="button" class="cnb-tab" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/></svg><span>定时</span></button>
-          <button type="button" class="cnb-tab" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.4 1.1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg><span>设置</span></button>
+          <button type="button" class="cnb-tab is-active" role="tab" aria-selected="true"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6 2 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 6h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="m22 7-2-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 6 3 h 12 a 2 2 0 0 1 2 2 v 12 a 2 2 0 0 1 -2 2 h -12 a 2 2 0 0 1 -2 -2 v -12 a 2 2 0 0 1 2 -2 z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 11h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 15h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 15h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 19v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 21v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>公交</span></button>
+          <button type="button" class="cnb-tab" role="tab" aria-selected="false"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 15 19 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 3 5 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>路线</span></button>
+          <button type="button" class="cnb-tab" role="tab" aria-selected="false"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M 4 13 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 9v4l2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 3 2 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="m22 6-3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.38 18.7 4 21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.64 18.67 20 21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>定时</span></button>
+          <button type="button" class="cnb-tab" role="tab" aria-selected="false"><svg class="ico-outlined" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.68,5.625L4.487,6.298H4.487L4.68,5.625ZM4.165,5.785L4.713,6.221L4.165,5.785ZM5.746,5.931L5.553,6.603H5.553L5.746,5.931ZM8.244,5.507L7.893,4.901V4.901L8.244,5.507ZM9.871,3.548L9.192,3.378V3.378L9.871,3.548ZM10.139,2.472L10.818,2.642V2.642L10.139,2.472ZM10.536,2.106L10.435,1.414L10.536,2.106ZM13.464,2.106L13.565,1.414H13.565L13.464,2.106ZM13.861,2.472L14.54,2.303L14.54,2.303L13.861,2.472ZM14.129,3.547L13.45,3.717V3.717L14.129,3.547ZM15.756,5.507L15.405,6.112H15.405L15.756,5.507ZM18.254,5.931L18.061,5.258L18.254,5.931ZM19.319,5.625L19.513,6.298L19.319,5.625ZM19.835,5.785L19.287,6.221V6.221L19.835,5.785ZM21.301,8.32L20.65,8.578V8.578L21.301,8.32ZM21.183,8.847L21.669,9.351L21.669,9.351L21.183,8.847ZM20.384,9.618L19.898,9.114L20.384,9.618ZM20.384,14.382L20.87,13.879V13.879L20.384,14.382ZM21.183,15.153L21.669,14.649L21.669,14.649L21.183,15.153ZM21.301,15.68L20.65,15.422V15.422L21.301,15.68ZM19.835,18.215L19.287,17.779L19.287,17.779L19.835,18.215ZM19.319,18.375L19.513,17.702L19.319,18.375ZM18.254,18.069L18.447,17.396L18.447,17.396L18.254,18.069ZM15.756,18.493L16.107,19.099H16.107L15.756,18.493ZM14.129,20.452L13.45,20.283L14.129,20.452ZM13.861,21.528L14.54,21.697L14.54,21.697L13.861,21.528ZM13.464,21.894L13.362,21.201H13.362L13.464,21.894ZM10.536,21.894L10.435,22.586H10.435L10.536,21.894ZM10.139,21.528L10.818,21.358L10.139,21.528ZM9.871,20.452L9.192,20.622H9.192L9.871,20.452ZM8.244,18.493L7.893,19.099L7.893,19.099L8.244,18.493ZM5.746,18.069L5.939,18.742H5.939L5.746,18.069ZM4.68,18.375L4.487,17.702L4.68,18.375ZM4.165,18.215L4.713,17.779L4.713,17.779L4.165,18.215ZM2.699,15.68L2.048,15.938L2.048,15.938L2.699,15.68ZM2.817,15.153L3.303,15.657H3.303L2.817,15.153ZM3.616,14.382L3.13,13.878H3.13L3.616,14.382ZM3.616,9.618L3.13,10.122H3.13L3.616,9.618ZM2.817,8.847L3.303,8.343L2.817,8.847ZM2.699,8.32L3.35,8.578L2.699,8.32ZM4.874,4.952C4.425,4.823 3.923,4.964 3.617,5.35L4.713,6.221C4.651,6.299 4.558,6.318 4.487,6.298L4.874,4.952ZM5.939,5.258L4.874,4.952L4.487,6.298L5.553,6.603L5.939,5.258ZM7.893,4.901C7.233,5.284 6.543,5.431 5.939,5.258L5.553,6.603C6.642,6.916 7.732,6.613 8.595,6.112L7.893,4.901ZM9.192,3.378C9.041,3.985 8.558,4.516 7.893,4.901L8.595,6.112C9.453,5.615 10.276,4.818 10.55,3.717L9.192,3.378ZM9.46,2.303L9.192,3.378L10.55,3.717L10.818,2.642L9.46,2.303ZM10.435,1.414C9.946,1.485 9.573,1.85 9.46,2.303L10.818,2.642C10.8,2.713 10.737,2.784 10.638,2.799L10.435,1.414ZM12,1.3C11.469,1.3 10.946,1.339 10.435,1.414L10.638,2.799C11.082,2.734 11.537,2.7 12,2.7V1.3ZM13.565,1.414C13.054,1.339 12.531,1.3 12,1.3V2.7C12.463,2.7 12.918,2.734 13.362,2.799L13.565,1.414ZM14.54,2.303C14.427,1.85 14.054,1.485 13.565,1.414L13.362,2.799C13.263,2.784 13.2,2.713 13.182,2.642L14.54,2.303ZM14.808,3.378L14.54,2.303L13.182,2.642L13.45,3.717L14.808,3.378ZM16.107,4.901C15.442,4.516 14.959,3.985 14.808,3.378L13.45,3.717C13.724,4.818 14.547,5.615 15.405,6.112L16.107,4.901ZM18.061,5.258C17.457,5.431 16.767,5.284 16.107,4.901L15.405,6.112C16.268,6.613 17.358,6.916 18.447,6.603L18.061,5.258ZM19.126,4.952L18.061,5.258L18.447,6.603L19.513,6.298L19.126,4.952ZM20.383,5.35C20.076,4.964 19.575,4.823 19.126,4.952L19.513,6.298C19.442,6.318 19.349,6.299 19.287,6.221L20.383,5.35ZM21.952,8.062C21.562,7.078 21.031,6.165 20.383,5.35L19.287,6.221C19.85,6.93 20.312,7.723 20.65,8.578L21.952,8.062ZM21.669,9.351C22.005,9.026 22.134,8.521 21.952,8.062L20.65,8.578C20.614,8.485 20.643,8.394 20.697,8.343L21.669,9.351ZM20.87,10.121L21.669,9.351L20.697,8.343L19.898,9.114L20.87,10.121ZM20.2,12C20.2,11.235 20.419,10.557 20.87,10.121L19.898,9.114C19.082,9.901 18.8,11.004 18.8,12H20.2ZM20.87,13.879C20.419,13.443 20.2,12.765 20.2,12H18.8C18.8,12.996 19.082,14.099 19.898,14.886L20.87,13.879ZM21.669,14.649L20.87,13.879L19.898,14.886L20.697,15.657L21.669,14.649ZM21.952,15.938C22.134,15.479 22.005,14.974 21.669,14.649L20.697,15.657C20.643,15.606 20.614,15.515 20.65,15.422L21.952,15.938ZM20.383,18.65C21.031,17.835 21.562,16.922 21.952,15.938L20.65,15.422C20.312,16.277 19.85,17.07 19.287,17.779L20.383,18.65ZM19.126,19.048C19.575,19.177 20.076,19.036 20.383,18.65L19.287,17.779C19.349,17.701 19.442,17.682 19.513,17.702L19.126,19.048ZM18.061,18.742L19.126,19.048L19.513,17.702L18.447,17.396L18.061,18.742ZM16.107,19.099C16.767,18.716 17.457,18.569 18.061,18.742L18.447,17.396C17.358,17.084 16.268,17.387 15.405,17.888L16.107,19.099ZM14.808,20.622C14.959,20.015 15.442,19.484 16.107,19.099L15.405,17.888C14.547,18.385 13.724,19.182 13.45,20.283L14.808,20.622ZM14.54,21.697L14.808,20.622L13.45,20.283L13.182,21.358L14.54,21.697ZM13.565,22.586C14.054,22.515 14.427,22.15 14.54,21.697L13.182,21.358C13.2,21.287 13.263,21.216 13.362,21.201L13.565,22.586ZM12,22.7C12.531,22.7 13.054,22.661 13.565,22.586L13.362,21.201C12.918,21.266 12.463,21.3 12,21.3V22.7ZM10.435,22.586C10.946,22.661 11.469,22.7 12,22.7V21.3C11.537,21.3 11.082,21.266 10.638,21.201L10.435,22.586ZM9.46,21.697C9.573,22.15 9.946,22.515 10.435,22.586L10.638,21.201C10.737,21.216 10.8,21.287 10.818,21.358L9.46,21.697ZM9.192,20.622L9.46,21.697L10.818,21.358L10.55,20.283L9.192,20.622ZM7.893,19.099C8.558,19.484 9.041,20.015 9.192,20.622L10.55,20.283C10.276,19.182 9.453,18.385 8.595,17.888L7.893,19.099ZM5.939,18.742C6.543,18.569 7.233,18.716 7.893,19.099L8.595,17.888C7.732,17.387 6.642,17.084 5.553,17.396L5.939,18.742ZM4.874,19.048L5.939,18.742L5.553,17.396L4.487,17.702L4.874,19.048ZM3.617,18.65C3.923,19.036 4.425,19.177 4.874,19.048L4.487,17.702C4.558,17.682 4.651,17.701 4.713,17.779L3.617,18.65ZM2.048,15.938C2.438,16.922 2.969,17.835 3.617,18.65L4.713,17.779C4.15,17.07 3.688,16.277 3.35,15.422L2.048,15.938ZM2.331,14.649C1.995,14.974 1.866,15.479 2.048,15.938L3.35,15.422C3.386,15.515 3.356,15.606 3.303,15.657L2.331,14.649ZM3.13,13.878L2.331,14.649L3.303,15.657L4.102,14.886L3.13,13.878ZM3.8,12C3.8,12.765 3.581,13.443 3.13,13.878L4.102,14.886C4.918,14.099 5.2,12.996 5.2,12H3.8ZM3.13,10.122C3.581,10.557 3.8,11.235 3.8,12H5.2C5.2,11.004 4.918,9.901 4.102,9.114L3.13,10.122ZM2.331,9.351L3.13,10.122L4.102,9.114L3.303,8.343L2.331,9.351ZM2.048,8.062C1.866,8.521 1.995,9.026 2.331,9.351L3.303,8.343C3.356,8.395 3.386,8.485 3.35,8.578L2.048,8.062ZM3.617,5.35C2.969,6.165 2.438,7.078 2.048,8.062L3.35,8.578C3.688,7.723 4.15,6.93 4.713,6.221L3.617,5.35ZM15.3,12C15.3,13.823 13.823,15.3 12,15.3V16.7C14.596,16.7 16.7,14.596 16.7,12H15.3ZM12,8.7C13.823,8.7 15.3,10.177 15.3,12H16.7C16.7,9.404 14.596,7.3 12,7.3V8.7ZM8.7,12C8.7,10.177 10.177,8.7 12,8.7V7.3C9.404,7.3 7.3,9.404 7.3,12H8.7ZM12,15.3C10.177,15.3 8.7,13.823 8.7,12H7.3C7.3,14.596 9.404,16.7 12,16.7V15.3Z" fill="currentColor" stroke="currentColor" stroke-width="0.3" stroke-linejoin="round"/></svg><svg class="ico-filled" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.435 1.414C10.946 1.339 11.469 1.3 12 1.3C12.531 1.3 13.054 1.339 13.565 1.414C14.054 1.485 14.427 1.85 14.54 2.303L14.808 3.378C14.959 3.985 15.442 4.516 16.107 4.901C16.767 5.284 17.457 5.431 18.061 5.258L19.126 4.952C19.575 4.823 20.076 4.964 20.383 5.35C21.031 6.165 21.562 7.078 21.952 8.062C22.134 8.521 22.005 9.026 21.669 9.351L20.87 10.121C20.419 10.557 20.2 11.235 20.2 12C20.2 12.765 20.419 13.443 20.87 13.879L21.669 14.649C22.005 14.974 22.134 15.479 21.952 15.938C21.562 16.922 21.031 17.835 20.383 18.65C20.076 19.036 19.575 19.177 19.126 19.048L18.061 18.742C17.457 18.569 16.767 18.716 16.107 19.099C15.442 19.484 14.959 20.015 14.808 20.622L14.54 21.697C14.427 22.15 14.054 22.515 13.565 22.586C13.054 22.661 12.531 22.7 12 22.7C11.469 22.7 10.946 22.661 10.435 22.586C9.946 22.515 9.573 22.15 9.46 21.697L9.192 20.622C9.041 20.015 8.558 19.484 7.893 19.099C7.233 18.716 6.543 18.569 5.939 18.742L4.874 19.048C4.425 19.177 3.923 19.036 3.617 18.65C2.969 17.835 2.438 16.922 2.048 15.938C1.866 15.479 1.995 14.974 2.331 14.649L3.13 13.878C3.581 13.443 3.8 12.765 3.8 12C3.8 11.235 3.581 10.557 3.13 10.122L2.331 9.351C1.995 9.026 1.866 8.521 2.048 8.062C2.438 7.078 2.969 6.165 3.617 5.35C3.923 4.964 4.425 4.823 4.874 4.952L5.939 5.258C6.543 5.431 7.233 5.284 7.893 4.901C8.558 4.516 9.041 3.985 9.192 3.378L9.46 2.303C9.573 1.85 9.946 1.485 10.435 1.414ZM12 8.7C10.177 8.7 8.7 10.177 8.7 12C8.7 13.823 10.177 15.3 12 15.3C13.823 15.3 15.3 13.823 15.3 12C15.3 10.177 13.823 8.7 12 8.7Z" fill="currentColor" fill-opacity="0.902" fill-rule="evenodd"/></svg><span>设置</span></button>
         </div>
-        <button type="button" class="cnb-fab-ui cnb-fab-right-ui" aria-label="乘车码" title="快捷融球"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M12 21v-1"/></svg></button>
+        <button type="button" class="cnb-fab-ui cnb-fab-right-ui" aria-label="乘车码" title="快捷融球"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M 4 3 h 3 a 1 1 0 0 1 1 1 v 3 a 1 1 0 0 1 -1 1 h -3 a 1 1 0 0 1 -1 -1 v -3 a 1 1 0 0 1 1 -1 z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 17 3 h 3 a 1 1 0 0 1 1 1 v 3 a 1 1 0 0 1 -1 1 h -3 a 1 1 0 0 1 -1 -1 v -3 a 1 1 0 0 1 1 -1 z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 4 16 h 3 a 1 1 0 0 1 1 1 v 3 a 1 1 0 0 1 -1 1 h -3 a 1 1 0 0 1 -1 -1 v -3 a 1 1 0 0 1 1 -1 z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 16h-3a2 2 0 0 0-2 2v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 21v.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 7v3a2 2 0 0 1-2 2H7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 12h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 3h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 16v.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 12h1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12v.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 21v-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
     </div>
     
@@ -573,7 +620,7 @@
               <h3>COUI Menu · 锚点重力弧线磨砂菜单</h3>
               <span class="coui-pill">28dp 圆角 · 共享滑选遮罩</span>
             </div>
-            <p class="lab-desc">点击下方设置项，28dp 磨砂菜单按 COUI <code>Menu.kt</code> 重力弧线三通道弹簧展开；选中项以 12% 强调色胶囊标识（无勾），支持按住纵向滑选。</p>
+            <p class="lab-desc">点击下方设置项，28dp 磨砂菜单按 COUI <code>Menu.kt</code> 重力弧线三通道弹簧展开；选中项以 12% 强调色胶囊标识（无勾），<strong>按住菜单本体拖动可触发体积守恒橡皮筋拉伸形变</strong>，滑动跨项跟随共享遮罩。</p>
             <div class="coui-group" style="box-shadow:none;background:var(--bg-page)">
               <button type="button" id="lab-drop-rail" class="coui-item">
                 <span class="coui-item-main">
@@ -657,24 +704,18 @@
               <h3>NavigationBar · 液态融球底栏 &amp; 跟手橡皮筋</h3>
               <span id="lab-cnb-status" class="coui-pill">当前页签「公交」· 按住胶囊左右拖拽可跨项预选</span>
             </div>
-            <p class="lab-desc">1:1 复现乐追底栏：右侧采用 COUI-Kit 原厂 <code>Notes</code> 琥珀黄彩色融球（首页为乘车码、定时页为 + 号），左侧为透明玻璃搜索融球。<strong>按住中间胶囊或左右圆球拖动</strong>可体验体积守恒橡皮筋形变，切至「路线/设置」或关闭双开关观察融球融合与底栏自动拉宽。</p>
+            <p class="lab-desc">采用 <strong>WebGL SDF 片段着色器</strong>实时计算三主体距离场与玻璃高光（零重影零糊边），右侧为 COUI-Kit <code>Notes</code> 琥珀黄融球配暖色焦散阴影。<strong>按住左右圆球向中间胶囊拖动</strong>可实时拉出液态粘连颈部，切至「路线/设置」或关闭开关体验 <code>CouiFabExpansion</code> 融球融合与底栏平滑拉宽。</p>
             <div class="lab-metaball-stage">
-              
     <div id="lab-cnb" class="cnb-wrap">
-      <div class="cnb-goo-layer" aria-hidden="true">
-        <div class="cnb-goo-fab cnb-goo-left"></div>
-        <div class="cnb-goo-capsule"></div>
-        <div class="cnb-goo-fab cnb-goo-right"></div>
-      </div>
       <div class="cnb-ui-layer">
-        <button type="button" class="cnb-fab-ui cnb-fab-left-ui" aria-label="搜索" title="搜索融球"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
+        <button type="button" class="cnb-fab-ui cnb-fab-left-ui" aria-label="搜索" title="搜索融球"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.822,8.191C2.822,5.226 5.226,2.822 8.191,2.822C11.156,2.822 13.56,5.226 13.56,8.191C13.56,11.156 11.156,13.56 8.191,13.56C5.226,13.56 2.822,11.156 2.822,8.191ZM8.191,1.422C4.452,1.422 1.422,4.452 1.422,8.191C1.422,11.929 4.452,14.96 8.191,14.96C9.735,14.96 11.159,14.442 12.298,13.571L17.075,18.348C17.426,18.699 17.996,18.699 18.347,18.348C18.699,17.997 18.699,17.427 18.347,17.075L13.571,12.299C14.442,11.16 14.96,9.736 14.96,8.191C14.96,4.452 11.929,1.422 8.191,1.422Z" fill="currentColor" fill-rule="evenodd"/></svg></button>
         <div class="cnb-capsule-ui" role="tablist" aria-label="COUI 底栏导航（按住可横拖跨项）">
-          <button type="button" class="cnb-tab is-active" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6 2 7"/><path d="M10 6h4"/><path d="m22 7-2-1"/><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M8 15h.01"/><path d="M16 15h.01"/><path d="M6 19v2"/><path d="M18 21v-2"/></svg><span>公交</span></button>
-          <button type="button" class="cnb-tab" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg><span>路线</span></button>
-          <button type="button" class="cnb-tab" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/></svg><span>定时</span></button>
-          <button type="button" class="cnb-tab" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.4 1.1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg><span>设置</span></button>
+          <button type="button" class="cnb-tab is-active" role="tab" aria-selected="true"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6 2 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 6h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="m22 7-2-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 6 3 h 12 a 2 2 0 0 1 2 2 v 12 a 2 2 0 0 1 -2 2 h -12 a 2 2 0 0 1 -2 -2 v -12 a 2 2 0 0 1 2 -2 z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 11h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 15h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 15h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 19v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 21v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>公交</span></button>
+          <button type="button" class="cnb-tab" role="tab" aria-selected="false"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 15 19 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 3 5 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>路线</span></button>
+          <button type="button" class="cnb-tab" role="tab" aria-selected="false"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M 4 13 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 9v4l2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 3 2 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="m22 6-3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.38 18.7 4 21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.64 18.67 20 21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>定时</span></button>
+          <button type="button" class="cnb-tab" role="tab" aria-selected="false"><svg class="ico-outlined" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.68,5.625L4.487,6.298H4.487L4.68,5.625ZM4.165,5.785L4.713,6.221L4.165,5.785ZM5.746,5.931L5.553,6.603H5.553L5.746,5.931ZM8.244,5.507L7.893,4.901V4.901L8.244,5.507ZM9.871,3.548L9.192,3.378V3.378L9.871,3.548ZM10.139,2.472L10.818,2.642V2.642L10.139,2.472ZM10.536,2.106L10.435,1.414L10.536,2.106ZM13.464,2.106L13.565,1.414H13.565L13.464,2.106ZM13.861,2.472L14.54,2.303L14.54,2.303L13.861,2.472ZM14.129,3.547L13.45,3.717V3.717L14.129,3.547ZM15.756,5.507L15.405,6.112H15.405L15.756,5.507ZM18.254,5.931L18.061,5.258L18.254,5.931ZM19.319,5.625L19.513,6.298L19.319,5.625ZM19.835,5.785L19.287,6.221V6.221L19.835,5.785ZM21.301,8.32L20.65,8.578V8.578L21.301,8.32ZM21.183,8.847L21.669,9.351L21.669,9.351L21.183,8.847ZM20.384,9.618L19.898,9.114L20.384,9.618ZM20.384,14.382L20.87,13.879V13.879L20.384,14.382ZM21.183,15.153L21.669,14.649L21.669,14.649L21.183,15.153ZM21.301,15.68L20.65,15.422V15.422L21.301,15.68ZM19.835,18.215L19.287,17.779L19.287,17.779L19.835,18.215ZM19.319,18.375L19.513,17.702L19.319,18.375ZM18.254,18.069L18.447,17.396L18.447,17.396L18.254,18.069ZM15.756,18.493L16.107,19.099H16.107L15.756,18.493ZM14.129,20.452L13.45,20.283L14.129,20.452ZM13.861,21.528L14.54,21.697L14.54,21.697L13.861,21.528ZM13.464,21.894L13.362,21.201H13.362L13.464,21.894ZM10.536,21.894L10.435,22.586H10.435L10.536,21.894ZM10.139,21.528L10.818,21.358L10.139,21.528ZM9.871,20.452L9.192,20.622H9.192L9.871,20.452ZM8.244,18.493L7.893,19.099L7.893,19.099L8.244,18.493ZM5.746,18.069L5.939,18.742H5.939L5.746,18.069ZM4.68,18.375L4.487,17.702L4.68,18.375ZM4.165,18.215L4.713,17.779L4.713,17.779L4.165,18.215ZM2.699,15.68L2.048,15.938L2.048,15.938L2.699,15.68ZM2.817,15.153L3.303,15.657H3.303L2.817,15.153ZM3.616,14.382L3.13,13.878H3.13L3.616,14.382ZM3.616,9.618L3.13,10.122H3.13L3.616,9.618ZM2.817,8.847L3.303,8.343L2.817,8.847ZM2.699,8.32L3.35,8.578L2.699,8.32ZM4.874,4.952C4.425,4.823 3.923,4.964 3.617,5.35L4.713,6.221C4.651,6.299 4.558,6.318 4.487,6.298L4.874,4.952ZM5.939,5.258L4.874,4.952L4.487,6.298L5.553,6.603L5.939,5.258ZM7.893,4.901C7.233,5.284 6.543,5.431 5.939,5.258L5.553,6.603C6.642,6.916 7.732,6.613 8.595,6.112L7.893,4.901ZM9.192,3.378C9.041,3.985 8.558,4.516 7.893,4.901L8.595,6.112C9.453,5.615 10.276,4.818 10.55,3.717L9.192,3.378ZM9.46,2.303L9.192,3.378L10.55,3.717L10.818,2.642L9.46,2.303ZM10.435,1.414C9.946,1.485 9.573,1.85 9.46,2.303L10.818,2.642C10.8,2.713 10.737,2.784 10.638,2.799L10.435,1.414ZM12,1.3C11.469,1.3 10.946,1.339 10.435,1.414L10.638,2.799C11.082,2.734 11.537,2.7 12,2.7V1.3ZM13.565,1.414C13.054,1.339 12.531,1.3 12,1.3V2.7C12.463,2.7 12.918,2.734 13.362,2.799L13.565,1.414ZM14.54,2.303C14.427,1.85 14.054,1.485 13.565,1.414L13.362,2.799C13.263,2.784 13.2,2.713 13.182,2.642L14.54,2.303ZM14.808,3.378L14.54,2.303L13.182,2.642L13.45,3.717L14.808,3.378ZM16.107,4.901C15.442,4.516 14.959,3.985 14.808,3.378L13.45,3.717C13.724,4.818 14.547,5.615 15.405,6.112L16.107,4.901ZM18.061,5.258C17.457,5.431 16.767,5.284 16.107,4.901L15.405,6.112C16.268,6.613 17.358,6.916 18.447,6.603L18.061,5.258ZM19.126,4.952L18.061,5.258L18.447,6.603L19.513,6.298L19.126,4.952ZM20.383,5.35C20.076,4.964 19.575,4.823 19.126,4.952L19.513,6.298C19.442,6.318 19.349,6.299 19.287,6.221L20.383,5.35ZM21.952,8.062C21.562,7.078 21.031,6.165 20.383,5.35L19.287,6.221C19.85,6.93 20.312,7.723 20.65,8.578L21.952,8.062ZM21.669,9.351C22.005,9.026 22.134,8.521 21.952,8.062L20.65,8.578C20.614,8.485 20.643,8.394 20.697,8.343L21.669,9.351ZM20.87,10.121L21.669,9.351L20.697,8.343L19.898,9.114L20.87,10.121ZM20.2,12C20.2,11.235 20.419,10.557 20.87,10.121L19.898,9.114C19.082,9.901 18.8,11.004 18.8,12H20.2ZM20.87,13.879C20.419,13.443 20.2,12.765 20.2,12H18.8C18.8,12.996 19.082,14.099 19.898,14.886L20.87,13.879ZM21.669,14.649L20.87,13.879L19.898,14.886L20.697,15.657L21.669,14.649ZM21.952,15.938C22.134,15.479 22.005,14.974 21.669,14.649L20.697,15.657C20.643,15.606 20.614,15.515 20.65,15.422L21.952,15.938ZM20.383,18.65C21.031,17.835 21.562,16.922 21.952,15.938L20.65,15.422C20.312,16.277 19.85,17.07 19.287,17.779L20.383,18.65ZM19.126,19.048C19.575,19.177 20.076,19.036 20.383,18.65L19.287,17.779C19.349,17.701 19.442,17.682 19.513,17.702L19.126,19.048ZM18.061,18.742L19.126,19.048L19.513,17.702L18.447,17.396L18.061,18.742ZM16.107,19.099C16.767,18.716 17.457,18.569 18.061,18.742L18.447,17.396C17.358,17.084 16.268,17.387 15.405,17.888L16.107,19.099ZM14.808,20.622C14.959,20.015 15.442,19.484 16.107,19.099L15.405,17.888C14.547,18.385 13.724,19.182 13.45,20.283L14.808,20.622ZM14.54,21.697L14.808,20.622L13.45,20.283L13.182,21.358L14.54,21.697ZM13.565,22.586C14.054,22.515 14.427,22.15 14.54,21.697L13.182,21.358C13.2,21.287 13.263,21.216 13.362,21.201L13.565,22.586ZM12,22.7C12.531,22.7 13.054,22.661 13.565,22.586L13.362,21.201C12.918,21.266 12.463,21.3 12,21.3V22.7ZM10.435,22.586C10.946,22.661 11.469,22.7 12,22.7V21.3C11.537,21.3 11.082,21.266 10.638,21.201L10.435,22.586ZM9.46,21.697C9.573,22.15 9.946,22.515 10.435,22.586L10.638,21.201C10.737,21.216 10.8,21.287 10.818,21.358L9.46,21.697ZM9.192,20.622L9.46,21.697L10.818,21.358L10.55,20.283L9.192,20.622ZM7.893,19.099C8.558,19.484 9.041,20.015 9.192,20.622L10.55,20.283C10.276,19.182 9.453,18.385 8.595,17.888L7.893,19.099ZM5.939,18.742C6.543,18.569 7.233,18.716 7.893,19.099L8.595,17.888C7.732,17.387 6.642,17.084 5.553,17.396L5.939,18.742ZM4.874,19.048L5.939,18.742L5.553,17.396L4.487,17.702L4.874,19.048ZM3.617,18.65C3.923,19.036 4.425,19.177 4.874,19.048L4.487,17.702C4.558,17.682 4.651,17.701 4.713,17.779L3.617,18.65ZM2.048,15.938C2.438,16.922 2.969,17.835 3.617,18.65L4.713,17.779C4.15,17.07 3.688,16.277 3.35,15.422L2.048,15.938ZM2.331,14.649C1.995,14.974 1.866,15.479 2.048,15.938L3.35,15.422C3.386,15.515 3.356,15.606 3.303,15.657L2.331,14.649ZM3.13,13.878L2.331,14.649L3.303,15.657L4.102,14.886L3.13,13.878ZM3.8,12C3.8,12.765 3.581,13.443 3.13,13.878L4.102,14.886C4.918,14.099 5.2,12.996 5.2,12H3.8ZM3.13,10.122C3.581,10.557 3.8,11.235 3.8,12H5.2C5.2,11.004 4.918,9.901 4.102,9.114L3.13,10.122ZM2.331,9.351L3.13,10.122L4.102,9.114L3.303,8.343L2.331,9.351ZM2.048,8.062C1.866,8.521 1.995,9.026 2.331,9.351L3.303,8.343C3.356,8.395 3.386,8.485 3.35,8.578L2.048,8.062ZM3.617,5.35C2.969,6.165 2.438,7.078 2.048,8.062L3.35,8.578C3.688,7.723 4.15,6.93 4.713,6.221L3.617,5.35ZM15.3,12C15.3,13.823 13.823,15.3 12,15.3V16.7C14.596,16.7 16.7,14.596 16.7,12H15.3ZM12,8.7C13.823,8.7 15.3,10.177 15.3,12H16.7C16.7,9.404 14.596,7.3 12,7.3V8.7ZM8.7,12C8.7,10.177 10.177,8.7 12,8.7V7.3C9.404,7.3 7.3,9.404 7.3,12H8.7ZM12,15.3C10.177,15.3 8.7,13.823 8.7,12H7.3C7.3,14.596 9.404,16.7 12,16.7V15.3Z" fill="currentColor" stroke="currentColor" stroke-width="0.3" stroke-linejoin="round"/></svg><svg class="ico-filled" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.435 1.414C10.946 1.339 11.469 1.3 12 1.3C12.531 1.3 13.054 1.339 13.565 1.414C14.054 1.485 14.427 1.85 14.54 2.303L14.808 3.378C14.959 3.985 15.442 4.516 16.107 4.901C16.767 5.284 17.457 5.431 18.061 5.258L19.126 4.952C19.575 4.823 20.076 4.964 20.383 5.35C21.031 6.165 21.562 7.078 21.952 8.062C22.134 8.521 22.005 9.026 21.669 9.351L20.87 10.121C20.419 10.557 20.2 11.235 20.2 12C20.2 12.765 20.419 13.443 20.87 13.879L21.669 14.649C22.005 14.974 22.134 15.479 21.952 15.938C21.562 16.922 21.031 17.835 20.383 18.65C20.076 19.036 19.575 19.177 19.126 19.048L18.061 18.742C17.457 18.569 16.767 18.716 16.107 19.099C15.442 19.484 14.959 20.015 14.808 20.622L14.54 21.697C14.427 22.15 14.054 22.515 13.565 22.586C13.054 22.661 12.531 22.7 12 22.7C11.469 22.7 10.946 22.661 10.435 22.586C9.946 22.515 9.573 22.15 9.46 21.697L9.192 20.622C9.041 20.015 8.558 19.484 7.893 19.099C7.233 18.716 6.543 18.569 5.939 18.742L4.874 19.048C4.425 19.177 3.923 19.036 3.617 18.65C2.969 17.835 2.438 16.922 2.048 15.938C1.866 15.479 1.995 14.974 2.331 14.649L3.13 13.878C3.581 13.443 3.8 12.765 3.8 12C3.8 11.235 3.581 10.557 3.13 10.122L2.331 9.351C1.995 9.026 1.866 8.521 2.048 8.062C2.438 7.078 2.969 6.165 3.617 5.35C3.923 4.964 4.425 4.823 4.874 4.952L5.939 5.258C6.543 5.431 7.233 5.284 7.893 4.901C8.558 4.516 9.041 3.985 9.192 3.378L9.46 2.303C9.573 1.85 9.946 1.485 10.435 1.414ZM12 8.7C10.177 8.7 8.7 10.177 8.7 12C8.7 13.823 10.177 15.3 12 15.3C13.823 15.3 15.3 13.823 15.3 12C15.3 10.177 13.823 8.7 12 8.7Z" fill="currentColor" fill-opacity="0.902" fill-rule="evenodd"/></svg><span>设置</span></button>
         </div>
-        <button type="button" class="cnb-fab-ui cnb-fab-right-ui" aria-label="乘车码" title="快捷融球"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M12 21v-1"/></svg></button>
+        <button type="button" class="cnb-fab-ui cnb-fab-right-ui" aria-label="乘车码" title="快捷融球"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M 4 3 h 3 a 1 1 0 0 1 1 1 v 3 a 1 1 0 0 1 -1 1 h -3 a 1 1 0 0 1 -1 -1 v -3 a 1 1 0 0 1 1 -1 z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 17 3 h 3 a 1 1 0 0 1 1 1 v 3 a 1 1 0 0 1 -1 1 h -3 a 1 1 0 0 1 -1 -1 v -3 a 1 1 0 0 1 1 -1 z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 4 16 h 3 a 1 1 0 0 1 1 1 v 3 a 1 1 0 0 1 -1 1 h -3 a 1 1 0 0 1 -1 -1 v -3 a 1 1 0 0 1 1 -1 z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 16h-3a2 2 0 0 0-2 2v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 21v.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 7v3a2 2 0 0 1-2 2H7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 12h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 3h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 16v.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 12h1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12v.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 21v-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
     </div>
     
@@ -1012,7 +1053,7 @@
         <div class="author-card">
           <div class="author-profile">
             <a id="author-avatar" class="gh-avatar" href="https://github.com/ZYouXPro" target="_blank" rel="noopener noreferrer" title="GitHub · ZYouXPro（按住可加速旋转）">
-              <img src="https://avatars.githubusercontent.com/u/173596939?v=4" alt="zyoux GitHub 头像" loading="lazy">
+              <img src="https://avatars.githubusercontent.com/u/173596939?v=5" alt="zyoux GitHub 头像" loading="lazy">
             </a>
             <div class="author-info">
               <h3><span>zyoux</span><span class="coui-pill">维护者</span></h3>

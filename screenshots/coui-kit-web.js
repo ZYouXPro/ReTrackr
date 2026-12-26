@@ -1,13 +1,13 @@
 /**
- * COUI-Kit 17 Web Physics & Interactive Component Runtime
- * 参数与交互模型严格对齐 ItosEO/COUI-Kit 17.0.2 源码：
- * - CouiSpring（阻尼谐振子，支持运行中保留初速重定向）
- * - CouiPressMotion / CouiTouchMotion（跟手橡皮筋位移 + 体积守恒形变）
- * - Switch（44x24px，可拖拽、速度拉伸、过半/速度回弹吸附）
- * - SegmentedControl（可拖拽白胶囊切项 + 越界橡皮筋）
- * - Menu / OverlayDropdownPreference（28px 连续圆角磨砂玻璃、重力弧线三通道弹簧、共享滑动按压遮罩、12% 强调色选中胶囊无勾）
- * - NavigationBar（透明玻璃胶囊 + 左侧无色搜索融球 + 右侧 Notes 琥珀黄融球 + 横拖跨项预选 + 无 FAB 自动拉宽）
- * - WheelPicker（惯性甩动 + 3D 景深 + 磁吸回正） & BottomSheet（手势下拉关闭）
+ * COUI-Kit 17 Web Physics, SDF Metaball & Interactive Component Runtime
+ * 严格对齐 ItosEO/COUI-Kit 17.0.2 源码：
+ * 1. CouiSpring（阻尼谐振子，4ms 子步长，重定向保留速度）
+ * 2. CouiTouchMotion / CouiPressMotion（橡皮筋位移 + 体积守恒拉伸形变）
+ * 3. CouiSwitch（44x24px，可拖拽、速度拉伸、过半/速度回弹吸附）
+ * 4. CouiSegmentedControl（可拖拽白胶囊切项 + 越界橡皮筋）
+ * 5. CouiMenu（28dp 磨砂玻璃 + 重力弧线三通道弹簧 + 拖拽菜单本体橡皮筋拉伸 + 共享滑选遮罩 + 无勾 12% 强调胶囊）
+ * 6. CouiNavigationBar（WebGL SDF 液态三主体融球着色器 + CouiFabExpansion 0.55/0.35 弹簧 + 跟手拉扯融球 + 横拖跨项预选 + 无 FAB 拉宽）
+ * 7. CouiWheelPicker（惯性甩动 + 3D 景深磁吸） & CouiBottomSheet（手势下拉关闭）
  */
 (function (global) {
   "use strict";
@@ -181,41 +181,37 @@
   function maxDeformScale(width, height) {
     const area = width * height;
     const shortSide = Math.min(width, height);
-    if (shortSide <= 0 || area <= 6400) return 1.14;
+    if (shortSide <= 0 || area <= 6400) return 1.16;
     const aspect = Math.max(width, height) / shortSide;
-    const decay = Math.min(0.018 * (aspect - 1) + 0.24 * Math.log(area / 6400), 1);
-    return Math.max(1.03, 1.03 + (1.14 - 1.03) * (1 - decay));
+    const decay = Math.min(0.015 * (aspect - 1) + 0.22 * Math.log(area / 6400), 1);
+    return Math.max(1.045, 1.045 + (1.16 - 1.045) * (1 - decay));
   }
 
-  function attachCouiTouch(el, opts = {}) {
-    if (!el) return null;
+  /**
+   * 独立可控的 CouiTouchMotion 控制器（供 Menu、NavigationBar、Button 共享）
+   */
+  function createTouchMotion(opts = {}) {
     const {
       deform = true,
-      stretchDistance = 22,
-      deformDistance = 140,
-      onTransform = null,
-      allowDrag = true,
+      pressScaleEnabled = true,
+      stretchDistance = 24,
+      deformDistance = 135,
+      rubberRatio = 0.22,
+      onUpdate = null,
     } = opts;
 
-    const state = { tx: 0, ty: 0, sx: 1, sy: 1, press: 1 };
-
-    const apply = () => {
-      const fx = state.sx + state.press - 1;
-      const fy = state.sy + state.press - 1;
-      if (onTransform) {
-        onTransform(state.tx, state.ty, fx, fy);
-      } else {
-        el.style.transform = `translate3d(${state.tx.toFixed(2)}px, ${state.ty.toFixed(2)}px, 0) scale(${fx.toFixed(4)}, ${fy.toFixed(4)})`;
-      }
+    const st = { tx: 0, ty: 0, sx: 1, sy: 1, press: 1 };
+    const emit = () => {
+      if (onUpdate) onUpdate(st.tx, st.ty, st.sx + st.press - 1, st.sy + st.press - 1, st);
     };
 
-    const txSpring = new CouiSpring(0, 0.08, (v) => { state.tx = v; apply(); });
-    const tySpring = new CouiSpring(0, 0.08, (v) => { state.ty = v; apply(); });
-    const sxSpring = new CouiSpring(1, 0.0005, (v) => { state.sx = v; apply(); });
-    const sySpring = new CouiSpring(1, 0.0005, (v) => { state.sy = v; apply(); });
-    const pressSpring = new CouiSpring(1, 0.0008, (v) => { state.press = v; apply(); });
+    const txSp = new CouiSpring(0, 0.08, (v) => { st.tx = v; emit(); });
+    const tySp = new CouiSpring(0, 0.08, (v) => { st.ty = v; emit(); });
+    const sxSp = new CouiSpring(1, 0.0005, (v) => { st.sx = v; emit(); });
+    const sySp = new CouiSpring(1, 0.0005, (v) => { st.sy = v; emit(); });
+    const prSp = new CouiSpring(1, 0.0008, (v) => { st.press = v; emit(); });
 
-    let activeId = null;
+    let dragging = false;
     let originX = 0;
     let originY = 0;
     let maxScale = 1.12;
@@ -226,89 +222,115 @@
     let vx = 0;
     let vy = 0;
 
-    function onDown(e) {
-      if (e.button !== undefined && e.button !== 0) return;
-      activeId = e.pointerId;
-      const rect = el.getBoundingClientRect();
-      const { target, candy } = computePressTarget(rect.width, rect.height);
-      isCandy = candy;
-      maxScale = maxDeformScale(rect.width, rect.height);
-      pressSpring.animateTo(target, candy ? 0.28 : 0.24, 0);
-
-      originX = e.clientX - inverseRubber(state.tx, 0.08, stretchDistance);
-      originY = e.clientY - inverseRubber(state.ty, 0.08, stretchDistance);
-      lastX = e.clientX;
-      lastY = e.clientY;
-      lastT = performance.now();
-      vx = 0;
-      vy = 0;
-    }
-
-    function onMove(e) {
-      if (!allowDrag || activeId === null || e.pointerId !== activeId) return;
-      const now = performance.now();
-      const dt = Math.max(0.004, (now - lastT) / 1000);
-      vx = vx * 0.5 + ((e.clientX - lastX) / dt) * 0.5;
-      vy = vy * 0.5 + ((e.clientY - lastY) / dt) * 0.5;
-      lastX = e.clientX;
-      lastY = e.clientY;
-      lastT = now;
-
-      const dx = e.clientX - originX;
-      const dy = e.clientY - originY;
-      if (Math.abs(dx) >= 3 || Math.abs(dy) >= 3) {
-        txSpring.animateTo(rubber(dx, 0.14, stretchDistance), 0.14, 0.12);
-        tySpring.animateTo(rubber(dy, 0.14, stretchDistance), 0.14, 0.12);
-      }
-
-      if (deform) {
-        const ax = Math.abs(dx);
-        const ay = Math.abs(dy);
-        if (ax >= 4 || ay >= 4) {
-          const sx = 1 + ((maxScale - 1) * rubber(ax, 0.55, deformDistance)) / deformDistance;
-          const sy = 1 + ((maxScale - 1) * rubber(ay, 0.55, deformDistance)) / deformDistance;
-          const sum = ax + ay;
-          const xw = ax / sum;
-          const yw = ay / sum;
-          const targetX = Math.exp(Math.log(1 / sy) * yw + Math.log(sx) * xw);
-          const targetY = Math.exp(Math.log(sy) * yw + Math.log(1 / sx) * xw);
-          sxSpring.animateTo(targetX, 0.15, 0.12);
-          sySpring.animateTo(targetY, 0.15, 0.12);
-        }
-      }
-    }
-
-    function onUp(e) {
-      if (activeId === null || (e && e.pointerId !== activeId)) return;
-      activeId = null;
-      pressSpring.animateTo(1, 0.42, isCandy ? 0.45 : 0.52);
-      const clampedVx = Math.max(-420, Math.min(420, vx * 0.18));
-      const clampedVy = Math.max(-420, Math.min(420, vy * 0.18));
-      txSpring.animateTo(0, 0.42, 0.56, { velocity: clampedVx });
-      tySpring.animateTo(0, 0.42, 0.56, { velocity: clampedVy });
-      if (deform) {
-        sxSpring.animateTo(1, 0.42, 0.52);
-        sySpring.animateTo(1, 0.42, 0.52);
-      }
-    }
-
-    el.addEventListener("pointerdown", onDown);
-    global.addEventListener("pointermove", onMove);
-    global.addEventListener("pointerup", onUp);
-    global.addEventListener("pointercancel", onUp);
-
     return {
+      state: st,
+      begin(clientX, clientY, width, height) {
+        dragging = true;
+        const { target, candy } = computePressTarget(width, height);
+        isCandy = candy;
+        maxScale = maxDeformScale(width, height);
+        if (pressScaleEnabled) prSp.animateTo(target, candy ? 0.28 : 0.24, 0);
+
+        originX = clientX - inverseRubber(st.tx, rubberRatio, stretchDistance);
+        originY = clientY - inverseRubber(st.ty, rubberRatio, stretchDistance);
+        lastX = clientX;
+        lastY = clientY;
+        lastT = performance.now();
+        vx = 0;
+        vy = 0;
+      },
+      move(clientX, clientY) {
+        if (!dragging) return;
+        const now = performance.now();
+        const dt = Math.max(0.004, (now - lastT) / 1000);
+        vx = vx * 0.5 + ((clientX - lastX) / dt) * 0.5;
+        vy = vy * 0.5 + ((clientY - lastY) / dt) * 0.5;
+        lastX = clientX;
+        lastY = clientY;
+        lastT = now;
+
+        const dx = clientX - originX;
+        const dy = clientY - originY;
+        if (Math.abs(dx) >= 2 || Math.abs(dy) >= 2) {
+          txSp.animateTo(rubber(dx, rubberRatio, stretchDistance), 0.14, 0.12);
+          tySp.animateTo(rubber(dy, rubberRatio, stretchDistance), 0.14, 0.12);
+        }
+        if (deform) {
+          const ax = Math.abs(dx);
+          const ay = Math.abs(dy);
+          if (ax >= 3 || ay >= 3) {
+            const sx = 1 + ((maxScale - 1) * rubber(ax, 0.62, deformDistance)) / deformDistance;
+            const sy = 1 + ((maxScale - 1) * rubber(ay, 0.62, deformDistance)) / deformDistance;
+            const sum = ax + ay;
+            const xw = ax / sum;
+            const yw = ay / sum;
+            const targetX = Math.exp(Math.log(1 / sy) * yw + Math.log(sx) * xw);
+            const targetY = Math.exp(Math.log(sy) * yw + Math.log(1 / sx) * xw);
+            sxSp.animateTo(targetX, 0.15, 0.12);
+            sySp.animateTo(targetY, 0.15, 0.12);
+          }
+        }
+      },
+      release() {
+        if (!dragging) return;
+        dragging = false;
+        if (pressScaleEnabled) prSp.animateTo(1, 0.42, isCandy ? 0.45 : 0.52);
+        const cvx = Math.max(-460, Math.min(460, vx * 0.2));
+        const cvy = Math.max(-460, Math.min(460, vy * 0.2));
+        txSp.animateTo(0, 0.42, 0.58, { velocity: cvx });
+        tySp.animateTo(0, 0.42, 0.58, { velocity: cvy });
+        if (deform) {
+          sxSp.animateTo(1, 0.42, 0.55);
+          sySp.animateTo(1, 0.42, 0.55);
+        }
+      },
       reset() {
-        txSpring.snapTo(0);
-        tySpring.snapTo(0);
-        sxSpring.snapTo(1);
-        sySpring.snapTo(1);
-        pressSpring.snapTo(1);
+        dragging = false;
+        txSp.snapTo(0);
+        tySp.snapTo(0);
+        sxSp.snapTo(1);
+        sySp.snapTo(1);
+        prSp.snapTo(1);
       },
     };
   }
 
-  /* ==================== 3. CouiSwitch（44x24px 精确原厂尺寸 + 速度拉伸） ==================== */
+  function attachCouiTouch(el, opts = {}) {
+    if (!el) return null;
+    const { onTransform = null, allowDrag = true } = opts;
+    const tm = createTouchMotion({
+      ...opts,
+      onUpdate: (tx, ty, fx, fy) => {
+        if (onTransform) {
+          onTransform(tx, ty, fx, fy);
+        } else {
+          el.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${fx.toFixed(4)}, ${fy.toFixed(4)})`;
+        }
+      },
+    });
+    let activeId = null;
+
+    el.addEventListener("pointerdown", (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      activeId = e.pointerId;
+      const r = el.getBoundingClientRect();
+      tm.begin(e.clientX, e.clientY, r.width, r.height);
+    });
+    global.addEventListener("pointermove", (e) => {
+      if (!allowDrag || activeId === null || e.pointerId !== activeId) return;
+      tm.move(e.clientX, e.clientY);
+    });
+    const end = (e) => {
+      if (activeId === null || (e && e.pointerId !== activeId)) return;
+      activeId = null;
+      tm.release();
+    };
+    global.addEventListener("pointerup", end);
+    global.addEventListener("pointercancel", end);
+    return tm;
+  }
+
+  /* ==================== 3. CouiSwitch ==================== */
   function lerpRgb(c1, c2, t) {
     const r = Math.round(c1[0] + (c2[0] - c1[0]) * t);
     const g = Math.round(c1[1] + (c2[1] - c1[1]) * t);
@@ -581,16 +603,14 @@
     return api;
   }
 
-  /* ==================== 5. Real COUI Menu（28dp 圆角 + 重力弧线三通道弹簧 + 滑动共享按压遮罩 + 无勾 12% 强调胶囊） ==================== */
+  /* ==================== 5. Real COUI Menu（重力弧线 + 拖拽拉伸形变 CouiTouchMotion + 共享滑选遮罩） ==================== */
   let activeMenuCloser = null;
 
   function buildGravityArc(startX, startY) {
     const dx = -startX;
     const dy = -startY;
     const dist = Math.hypot(dx, dy);
-    if (dist < 1) {
-      return () => ({ x: 0, y: 0 });
-    }
+    if (dist < 1) return () => ({ x: 0, y: 0 });
     const distWeight = Math.max(0, Math.min(1, (dist - 24) / 280));
     const dirWeight = Math.min(Math.abs(dx), Math.abs(dy)) / (Math.max(Math.abs(dx), Math.abs(dy)) + 0.0001);
     const arc = 56 * distWeight * dirWeight;
@@ -642,7 +662,6 @@
     const listWrap = document.createElement("div");
     listWrap.className = "coui-popup-list";
 
-    // COUI Menu.kt: 共享滑动按压遮罩（CouiMenuPressedIndicator）
     const pressedMask = document.createElement("div");
     pressedMask.className = "coui-popup-pressed-mask";
     listWrap.appendChild(pressedMask);
@@ -673,7 +692,6 @@
     menu.appendChild(listWrap);
     container.appendChild(menu);
 
-    // 精确对齐锚点（对齐 COUI PopupPositionProvider）
     const mRect = menu.getBoundingClientRect();
     const pad = 10;
     const anchorRightX = aRect.right - hostRect.left;
@@ -692,7 +710,6 @@
     menu.style.top = `${top}px`;
     menu.style.transformOrigin = "50% 50%";
 
-    // 计算真实重力弧线起点（触点或锚点边沿相对菜单中心的向量）
     const menuCx = left + mRect.width / 2;
     const menuCy = top + mRect.height / 2;
     const anchorX = clientEvent
@@ -708,16 +725,37 @@
 
     const evalPath = buildGravityArc(anchorX - menuCx, anchorY - menuCy);
 
-    // COUI MenuMotion.kt 精确三通道弹簧参数
+    // Menu.kt L556-566：motion.frame 与 touchMotion 叠加到同一 graphicsLayer！
     let pathP = 0;
     let scaleP = 0.22;
     let alphaP = 0;
+    let tTx = 0;
+    let tTy = 0;
+    let tSx = 1;
+    let tSy = 1;
+
     const renderFrame = () => {
       const pos = evalPath(pathP);
-      const s = Math.max(0.01, scaleP);
+      const sx = Math.max(0.01, scaleP * tSx);
+      const sy = Math.max(0.01, scaleP * tSy);
       menu.style.opacity = `${Math.max(0, Math.min(1, alphaP)).toFixed(3)}`;
-      menu.style.transform = `translate3d(${pos.x.toFixed(2)}px, ${pos.y.toFixed(2)}px, 0) scale(${s.toFixed(4)})`;
+      menu.style.transform = `translate3d(${(pos.x + tTx).toFixed(2)}px, ${(pos.y + tTy).toFixed(2)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
     };
+
+    const touchMotion = createTouchMotion({
+      deform: true,
+      pressScaleEnabled: false,
+      stretchDistance: 28,
+      deformDistance: 120,
+      rubberRatio: 0.28,
+      onUpdate: (tx, ty, sx, sy) => {
+        tTx = tx;
+        tTy = ty;
+        tSx = sx;
+        tSy = sy;
+        renderFrame();
+      },
+    });
 
     const pathSp = new CouiSpring(pathP, 0.001, (v) => { pathP = v; renderFrame(); });
     const scaleSp = new CouiSpring(scaleP, 0.001, (v) => { scaleP = v; renderFrame(); });
@@ -728,7 +766,7 @@
     scaleSp.animateTo(1, 0.4, 0.2);
     alphaSp.animateTo(1, 0.27, 0);
 
-    // 共享滑动按压遮罩弹簧（Menu.kt: response = 0.15, bounce = 0）
+    // 共享滑动按压遮罩（Menu.kt: response = 0.15, bounce = 0）
     let maskY = 0;
     let maskAlpha = 0;
     const renderMask = () => {
@@ -740,7 +778,11 @@
 
     let closed = false;
     let pointerDown = false;
+    let pointerId = null;
     let activeIdx = null;
+    let downX = 0;
+    let downY = 0;
+    let draggedFarOut = false;
 
     function rowIndexAt(clientY, clientX) {
       const mr = menu.getBoundingClientRect();
@@ -758,11 +800,8 @@
         return;
       }
       const targetY = itemEls[idx].offsetTop;
-      if (snap || maskAlpha < 0.05) {
-        maskYSp.snapTo(targetY);
-      } else {
-        maskYSp.animateTo(targetY, 0.15, 0);
-      }
+      if (snap || maskAlpha < 0.05) maskYSp.snapTo(targetY);
+      else maskYSp.animateTo(targetY, 0.15, 0);
       maskASp.animateTo(1, 0.12, 0);
     }
 
@@ -784,17 +823,22 @@
     close._anchor = anchorEl;
     activeMenuCloser = close;
 
-    listWrap.addEventListener("pointerdown", (e) => {
+    menu.addEventListener("pointerdown", (e) => {
       if (e.button !== undefined && e.button !== 0) return;
       pointerDown = true;
+      pointerId = e.pointerId;
+      downX = e.clientX;
+      downY = e.clientY;
+      draggedFarOut = false;
+      const r = menu.getBoundingClientRect();
+      touchMotion.begin(e.clientX, e.clientY, r.width, r.height);
       activeIdx = rowIndexAt(e.clientY, e.clientX);
       moveMaskTo(activeIdx, true);
-      listWrap.setPointerCapture(e.pointerId);
+      menu.setPointerCapture(e.pointerId);
     });
 
-    listWrap.addEventListener("pointermove", (e) => {
+    menu.addEventListener("pointermove", (e) => {
       if (!pointerDown) {
-        // 桌面悬停也有轻柔滑动预览
         const hoverIdx = rowIndexAt(e.clientY, e.clientX);
         if (hoverIdx !== activeIdx) {
           activeIdx = hoverIdx;
@@ -802,34 +846,47 @@
         }
         return;
       }
+      if (e.pointerId !== pointerId) return;
+      // 菜单本体实时橡皮筋位移 + 体积守恒拉伸形变
+      touchMotion.move(e.clientX, e.clientY);
+
       const nextIdx = rowIndexAt(e.clientY, e.clientX);
+      if (nextIdx === null && Math.hypot(e.clientX - downX, e.clientY - downY) > 28) {
+        draggedFarOut = true;
+      }
       if (nextIdx !== activeIdx) {
         activeIdx = nextIdx;
         moveMaskTo(activeIdx, false);
       }
     });
 
-    listWrap.addEventListener("pointerleave", () => {
+    menu.addEventListener("pointerleave", () => {
       if (!pointerDown) {
         activeIdx = null;
         moveMaskTo(null);
       }
     });
 
-    listWrap.addEventListener("pointerup", (e) => {
-      if (!pointerDown) return;
+    function endMenuPointer(e) {
+      if (!pointerDown || (e && e.pointerId !== pointerId)) return;
       pointerDown = false;
-      const finalIdx = rowIndexAt(e.clientY, e.clientX);
+      pointerId = null;
+      touchMotion.release();
+      const finalIdx = e ? rowIndexAt(e.clientY, e.clientX) : null;
       moveMaskTo(null);
-      if (finalIdx !== null && options[finalIdx]) {
+      // 手指在菜单某一项上松手才提交；拖出菜单外松手只弹性回弹不关闭，方便反复感受拉伸
+      if (finalIdx !== null && !draggedFarOut && options[finalIdx]) {
         const picked = options[finalIdx];
         close(false);
         if (onSelect) onSelect(picked.value, picked);
       }
-    });
+    }
 
-    listWrap.addEventListener("pointercancel", () => {
+    menu.addEventListener("pointerup", endMenuPointer);
+    menu.addEventListener("pointercancel", () => {
       pointerDown = false;
+      pointerId = null;
+      touchMotion.release();
       activeIdx = null;
       moveMaskTo(null);
     });
@@ -953,7 +1010,7 @@
     };
   }
 
-  /* ==================== 7. CouiBottomSheet（手势下拉关闭 + 上拉阻尼） ==================== */
+  /* ==================== 7. CouiBottomSheet ==================== */
   function enhanceDraggableSheet(backdrop, sheet, onDismiss) {
     if (!backdrop || !sheet) return;
     const handleArea = sheet.querySelector(".coui-sheet-drag-zone") || sheet.querySelector(".coui-sheet-toolbar");
@@ -1023,76 +1080,390 @@
     handleArea.addEventListener("pointercancel", finish);
   }
 
-  /* ==================== 8. CouiNavigationBar ==================== */
+  /* ==================== 8. WebGL SDF Metaball Renderer（零糊边、独立着色、真机三主体融球） ==================== */
+  const METABALL_VS = `
+    attribute vec2 a_pos;
+    void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }
+  `;
+
+  const METABALL_FS = `
+    precision highp float;
+    uniform vec2 u_res;
+    uniform float u_dpr;
+    uniform float u_dark;
+
+    // vec4(cx, cy, halfW, halfH) in CSS px
+    uniform vec4 u_cap;
+    uniform vec4 u_left;
+    uniform float u_leftAlpha;
+    uniform vec4 u_right;
+    uniform float u_rightAlpha;
+    uniform vec3 u_rightColor;
+
+    float sdCapsule(vec2 p, vec2 c, vec2 hs) {
+      float r = min(hs.x, hs.y);
+      vec2 q = abs(p - c) - max(hs - vec2(r), vec2(0.0));
+      return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+    }
+
+    vec2 sminBlend(float a, float b, float k) {
+      if (k <= 0.001) {
+        return a < b ? vec2(a, 0.0) : vec2(b, 1.0);
+      }
+      float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+      float d = mix(b, a, h) - k * h * (1.0 - h);
+      return vec2(d, 1.0 - h);
+    }
+
+    void main() {
+      vec2 p = vec2(gl_FragCoord.x, u_res.y - gl_FragCoord.y) / u_dpr;
+      float aa = 1.0 / u_dpr;
+
+      float dCap = sdCapsule(p, u_cap.xy, u_cap.zw);
+
+      // 左侧透明搜索融球：间距越近融合越强，完全分离（间距 > 10px）时保持绝对锐利
+      float dLeft = 1e4;
+      float kLeft = 0.0;
+      if (u_leftAlpha > 0.005 && u_left.z > 1.0) {
+        dLeft = sdCapsule(p, u_left.xy, u_left.zw);
+        float gapL = (u_cap.x - u_cap.z) - (u_left.x + u_left.z);
+        kLeft = (1.0 - smoothstep(-4.0, 14.0, gapL)) * 18.0 * u_leftAlpha;
+      }
+
+      // 右侧 Notes 琥珀黄融球
+      float dRight = 1e4;
+      float kRight = 0.0;
+      if (u_rightAlpha > 0.005 && u_right.z > 1.0) {
+        dRight = sdCapsule(p, u_right.xy, u_right.zw);
+        float gapR = (u_right.x - u_right.z) - (u_cap.x + u_cap.z);
+        kRight = (1.0 - smoothstep(-4.0, 14.0, gapR)) * 18.0 * u_rightAlpha;
+      }
+
+      // 先融合左球与胶囊（同为中性玻璃色）
+      vec2 mCL = sminBlend(dCap, dLeft, kLeft);
+      float dNeutral = mCL.x;
+
+      // 再融合右侧彩色球（平滑过渡颜色，绝不糊边）
+      vec2 mAll = sminBlend(dNeutral, dRight, kRight);
+      float d = mAll.x;
+      float colorMix = mAll.y * u_rightAlpha;
+
+      // 柔顺接触阴影（含右侧彩色球暖色焦散）
+      vec2 pSh = p - vec2(0.0, 5.0);
+      float dCapSh = sdCapsule(pSh, u_cap.xy, u_cap.zw);
+      float dLeftSh = (u_leftAlpha > 0.005 && u_left.z > 1.0) ? sdCapsule(pSh, u_left.xy, u_left.zw) : 1e4;
+      float dRightSh = (u_rightAlpha > 0.005 && u_right.z > 1.0) ? sdCapsule(pSh, u_right.xy, u_right.zw) : 1e4;
+      float dSh = sminBlend(sminBlend(dCapSh, dLeftSh, kLeft).x, dRightSh, kRight).x;
+      float shAlpha = (1.0 - smoothstep(-2.0, 16.0, dSh)) * (u_dark > 0.5 ? 0.52 : 0.13);
+      float rightCaustic = (1.0 - smoothstep(-1.0, 15.0, dRightSh)) * u_rightAlpha * (u_dark > 0.5 ? 0.24 : 0.30);
+
+      vec3 shadowRgb = mix(vec3(0.05, 0.08, 0.14), u_rightColor, clamp(rightCaustic * 2.2, 0.0, 0.72));
+      float totalShA = clamp(shAlpha + rightCaustic * 0.45, 0.0, 0.65);
+
+      // 表面填充色（中性玻璃 vs Notes 琥珀黄）
+      vec3 neutralRgb = u_dark > 0.5 ? vec3(0.18, 0.18, 0.20) : vec3(0.985, 0.988, 0.995);
+      float neutralA = u_dark > 0.5 ? 0.88 : 0.90;
+      float rightA = 0.95;
+
+      vec3 fillRgb = mix(neutralRgb, u_rightColor, smoothstep(0.15, 0.85, colorMix));
+      float fillA = mix(neutralA, rightA, smoothstep(0.15, 0.85, colorMix));
+
+      // COUI 玻璃顶部/边缘轮廓高光（1.2px 内描边 + 顶部柔反射）
+      float bodyMask = 1.0 - smoothstep(-aa, aa, d);
+      float edgeBand = smoothstep(-2.4, -0.5, d) * (1.0 - smoothstep(-0.5, 0.5, d));
+      float topLight = clamp(1.0 - (p.y - (u_cap.y - u_cap.w)) / max(u_cap.w * 2.0, 1.0), 0.0, 1.0);
+      vec3 glowRgb = vec3(1.0);
+      float edgeStrength = u_dark > 0.5 ? 0.22 : 0.75;
+      fillRgb = mix(fillRgb, glowRgb, edgeBand * edgeStrength * (0.45 + 0.55 * topLight));
+      fillRgb += glowRgb * (0.045 * topLight * (1.0 - u_dark * 0.4));
+
+      // 合成阴影 + 主体
+      vec4 outSh = vec4(shadowRgb * totalShA, totalShA);
+      vec4 outBody = vec4(fillRgb * fillA * bodyMask, fillA * bodyMask);
+      vec4 finalC = outBody + outSh * (1.0 - outBody.a);
+      gl_FragColor = finalC;
+    }
+  `;
+
+  function createMetaballCanvas(hostEl) {
+    const canvas = document.createElement("canvas");
+    canvas.className = "cnb-sdf-canvas";
+    canvas.setAttribute("aria-hidden", "true");
+    hostEl.insertBefore(canvas, hostEl.firstChild);
+
+    const gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true });
+    if (!gl) {
+      return createMetaball2DFallback(canvas);
+    }
+
+    function compile(type, src) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      return sh;
+    }
+
+    const prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, METABALL_VS));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, METABALL_FS));
+    gl.linkProgram(prog);
+    gl.useProgram(prog);
+
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const aPos = gl.getAttribLocation(prog, "a_pos");
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+    const u = {
+      res: gl.getUniformLocation(prog, "u_res"),
+      dpr: gl.getUniformLocation(prog, "u_dpr"),
+      dark: gl.getUniformLocation(prog, "u_dark"),
+      cap: gl.getUniformLocation(prog, "u_cap"),
+      left: gl.getUniformLocation(prog, "u_left"),
+      leftAlpha: gl.getUniformLocation(prog, "u_leftAlpha"),
+      right: gl.getUniformLocation(prog, "u_right"),
+      rightAlpha: gl.getUniformLocation(prog, "u_rightAlpha"),
+      rightColor: gl.getUniformLocation(prog, "u_rightColor"),
+    };
+
+    return {
+      draw(w, h, state) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        const pw = Math.max(1, Math.round(w * dpr));
+        const ph = Math.max(1, Math.round(h * dpr));
+        if (canvas.width !== pw || canvas.height !== ph) {
+          canvas.width = pw;
+          canvas.height = ph;
+        }
+        gl.viewport(0, 0, pw, ph);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.useProgram(prog);
+
+        const dark = document.documentElement.dataset.theme === "night" ? 1.0 : 0.0;
+        const notesRgb = dark > 0.5 ? [229 / 255, 161 / 255, 0] : [255 / 255, 178 / 255, 0];
+
+        gl.uniform2f(u.res, pw, ph);
+        gl.uniform1f(u.dpr, dpr);
+        gl.uniform1f(u.dark, dark);
+        gl.uniform4f(u.cap, state.cap.cx, state.cap.cy, state.cap.hw, state.cap.hh);
+        gl.uniform4f(u.left, state.left.cx, state.left.cy, state.left.hw, state.left.hh);
+        gl.uniform1f(u.leftAlpha, state.left.alpha);
+        gl.uniform4f(u.right, state.right.cx, state.right.cy, state.right.hw, state.right.hh);
+        gl.uniform1f(u.rightAlpha, state.right.alpha);
+        gl.uniform3f(u.rightColor, notesRgb[0], notesRgb[1], notesRgb[2]);
+
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      },
+    };
+  }
+
+  function createMetaball2DFallback(canvas) {
+    const ctx = canvas.getContext("2d");
+    return {
+      draw(w, h, state) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const pw = Math.max(1, Math.round(w * dpr));
+        const ph = Math.max(1, Math.round(h * dpr));
+        if (canvas.width !== pw || canvas.height !== ph) {
+          canvas.width = pw;
+          canvas.height = ph;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        const dark = document.documentElement.dataset.theme === "night";
+        const drawPill = (b, fill) => {
+          if (b.alpha <= 0.01 || b.hw <= 1) return;
+          ctx.save();
+          ctx.globalAlpha = b.alpha;
+          ctx.fillStyle = fill;
+          ctx.beginPath();
+          ctx.roundRect(b.cx - b.hw, b.cy - b.hh, b.hw * 2, b.hh * 2, Math.min(b.hw, b.hh));
+          ctx.fill();
+          ctx.restore();
+        };
+        const neutral = dark ? "rgba(44,44,48,0.9)" : "rgba(255,255,255,0.92)";
+        drawPill(state.left, neutral);
+        drawPill(state.cap, neutral);
+        drawPill(state.right, dark ? "#e5a100" : "#ffb200");
+      },
+    };
+  }
+
+  /* ==================== 9. CouiNavigationBar（WebGL SDF 融球 + CouiFabExpansion + 跟手拉扯） ==================== */
   function createCouiNavBar(rootEl, opts = {}) {
     if (!rootEl) return null;
     const capsule = rootEl.querySelector(".cnb-capsule-ui");
     const tabs = Array.from(rootEl.querySelectorAll(".cnb-tab"));
     const leftFab = rootEl.querySelector(".cnb-fab-left-ui");
     const rightFab = rootEl.querySelector(".cnb-fab-right-ui");
-    const gooLayer = rootEl.querySelector(".cnb-goo-layer");
     const { onSelect = null, onLeftClick = null, onRightClick = null } = opts;
 
-    // 仅在按下/拖拽时浮现的滑动跟手柔光胶囊（松手淡出，对齐 showSelectionIndicator = false）
+    // 清理旧版 goo-layer（如存在），插入高精度 WebGL SDF Canvas
+    const oldGoo = rootEl.querySelector(".cnb-goo-layer");
+    if (oldGoo) oldGoo.remove();
+    const sdfRenderer = createMetaballCanvas(rootEl);
+
+    // 按住/拖拽跨项时浮现的柔光跟手胶囊
     const dragPill = document.createElement("span");
     dragPill.className = "cnb-drag-pill";
     dragPill.setAttribute("aria-hidden", "true");
     capsule.insertBefore(dragPill, capsule.firstChild);
+
+    const FAB_R = 25; // 50px 圆形 FAB
+    const FAB_GAP = 10; // 与胶囊之间 10px 间距
+    const CAP_H = 52;
 
     let selected = 0;
     let pending = null;
     let draggingCapsule = false;
     let pointerId = null;
 
-    const capsuleTouch = attachCouiTouch(capsule, {
+    // 几何与弹簧状态
+    let wideMode = false;
+    let capW = 204;
+    let leftShow = true;
+    let rightShow = true;
+
+    const geom = {
+      capW: 204,
+      capTx: 0, capTy: 0, capSx: 1, capSy: 1,
+      leftExp: 1, // 1 = 展开, 0 = 融入胶囊内部
+      leftScale: 1,
+      leftTx: 0, leftTy: 0, leftSx: 1, leftSy: 1,
+      rightExp: 1,
+      rightScale: 1,
+      rightTx: 0, rightTy: 0, rightSx: 1, rightSy: 1,
+    };
+
+    function measureWidths() {
+      const w = rootEl.clientWidth || 340;
+      const fabSlot = FAB_R * 2 + FAB_GAP;
+      const baseCap = Math.max(176, Math.min(264, w - fabSlot * 2 - 8));
+      const wideCap = Math.max(baseCap, Math.min(368, w - 16));
+      return { w, h: rootEl.clientHeight || 82, baseCap, wideCap };
+    }
+
+    function computeOverlapAlpha(fabCx, fabHw, capCx, capHw) {
+      const inter = Math.max(0, Math.min(fabCx + fabHw, capCx + capHw) - Math.max(fabCx - fabHw, capCx - capHw));
+      const ratio = fabHw > 0 ? inter / (fabHw * 2) : 1;
+      return ratio > 0.5 ? Math.max(0, 1 - (ratio - 0.5) / 0.5) : 1;
+    }
+
+    function renderAll() {
+      const { w, h, baseCap } = measureWidths();
+      const cy = h / 2;
+      const capCx = w / 2 + geom.capTx;
+      const capCy = cy + geom.capTy;
+      const capHw = (geom.capW * geom.capSx) / 2;
+      const capHh = (CAP_H * geom.capSy) / 2;
+
+      // 左侧 FAB 展开位置 vs 融入胶囊左端位置（严格对齐 couiFabHiddenTranslation）
+      const leftShownCx = w / 2 - baseCap / 2 - FAB_GAP - FAB_R;
+      const leftHiddenCx = capCx - capHw + FAB_R * 0.55;
+      const leftCx = leftHiddenCx + (leftShownCx - leftHiddenCx) * geom.leftExp + geom.leftTx;
+      const leftCy = cy + geom.leftTy;
+      const leftHw = FAB_R * geom.leftScale * geom.leftSx;
+      const leftHh = FAB_R * geom.leftScale * geom.leftSy;
+      const leftAlpha = leftShow || geom.leftExp > 0.04
+        ? computeOverlapAlpha(leftCx, leftHw, capCx, capHw)
+        : 0;
+
+      // 右侧 FAB 展开位置 vs 融入胶囊右端位置
+      const rightShownCx = w / 2 + baseCap / 2 + FAB_GAP + FAB_R;
+      const rightHiddenCx = capCx + capHw - FAB_R * 0.55;
+      const rightCx = rightHiddenCx + (rightShownCx - rightHiddenCx) * geom.rightExp + geom.rightTx;
+      const rightCy = cy + geom.rightTy;
+      const rightHw = FAB_R * geom.rightScale * geom.rightSx;
+      const rightHh = FAB_R * geom.rightScale * geom.rightSy;
+      const rightAlpha = rightShow || geom.rightExp > 0.04
+        ? computeOverlapAlpha(rightCx, rightHw, capCx, capHw)
+        : 0;
+
+      // 1. 像素级绘制 WebGL SDF 三主体融球 + 玻璃高光 + 接触阴影
+      sdfRenderer.draw(w, h, {
+        cap: { cx: capCx, cy: capCy, hw: capHw, hh: capHh },
+        left: { cx: leftCx, cy: leftCy, hw: leftHw, hh: leftHh, alpha: leftAlpha },
+        right: { cx: rightCx, cy: rightCy, hw: rightHw, hh: rightHh, alpha: rightAlpha },
+      });
+
+      // 2. 精确同步前景交互层位置与透明度（完全无背景/无阴影，杜绝重影）
+      capsule.style.width = `${geom.capW.toFixed(1)}px`;
+      capsule.style.transform = `translate3d(${(capCx - w / 2).toFixed(2)}px, ${(capCy - cy).toFixed(2)}px, 0) scale(${geom.capSx.toFixed(4)}, ${geom.capSy.toFixed(4)})`;
+
+      if (leftFab) {
+        leftFab.style.left = `${leftCx.toFixed(2)}px`;
+        leftFab.style.top = `${leftCy.toFixed(2)}px`;
+        leftFab.style.transform = `translate3d(-50%, -50%, 0) scale(${(geom.leftScale * geom.leftSx).toFixed(4)}, ${(geom.leftScale * geom.leftSy).toFixed(4)})`;
+        leftFab.style.opacity = leftAlpha.toFixed(3);
+        leftFab.style.pointerEvents = leftShow && leftAlpha > 0.5 ? "auto" : "none";
+      }
+
+      if (rightFab) {
+        rightFab.style.left = `${rightCx.toFixed(2)}px`;
+        rightFab.style.top = `${rightCy.toFixed(2)}px`;
+        rightFab.style.transform = `translate3d(-50%, -50%, 0) scale(${(geom.rightScale * geom.rightSx).toFixed(4)}, ${(geom.rightScale * geom.rightSy).toFixed(4)})`;
+        rightFab.style.opacity = rightAlpha.toFixed(3);
+        rightFab.style.pointerEvents = rightShow && rightAlpha > 0.5 ? "auto" : "none";
+      }
+    }
+
+    const capWSp = new CouiSpring(capW, 0.2, (v) => { geom.capW = v; renderAll(); });
+    // CouiFabExpansion.kt: response = 0.55, bounce = 0.35 (dampingRatio = 0.65)
+    const leftExpSp = new CouiSpring(1, 0.002, (v) => { geom.leftExp = v; renderAll(); });
+    const leftScSp = new CouiSpring(1, 0.002, (v) => { geom.leftScale = v; renderAll(); });
+    const rightExpSp = new CouiSpring(1, 0.002, (v) => { geom.rightExp = v; renderAll(); });
+    const rightScSp = new CouiSpring(1, 0.002, (v) => { geom.rightScale = v; renderAll(); });
+
+    // 跟手拉扯形变（拖动圆球靠近胶囊也能现场拉出液态融球颈部！）
+    attachCouiTouch(capsule, {
       deform: true,
-      stretchDistance: 14,
+      stretchDistance: 16,
       deformDistance: 150,
       onTransform: (tx, ty, sx, sy) => {
-        capsule.style.transform = `translate3d(calc(-50% + ${tx.toFixed(2)}px), ${ty.toFixed(2)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
-        const gooCap = gooLayer && gooLayer.querySelector(".cnb-goo-capsule");
-        if (gooCap) {
-          gooCap.style.transform = `translate3d(calc(-50% + ${tx.toFixed(2)}px), calc(-50% + ${ty.toFixed(2)}px), 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
-        }
+        geom.capTx = tx; geom.capTy = ty; geom.capSx = sx; geom.capSy = sy;
+        renderAll();
       },
     });
 
     if (leftFab) {
+      let movedLeft = false;
+      let downX = 0;
+      let downY = 0;
       attachCouiTouch(leftFab, {
         deform: true,
-        stretchDistance: 16,
+        stretchDistance: 24,
+        deformDistance: 110,
+        rubberRatio: 0.34,
         onTransform: (tx, ty, sx, sy) => {
-          leftFab.style.setProperty("--fab-tx", `${tx.toFixed(2)}px`);
-          leftFab.style.setProperty("--fab-ty", `${ty.toFixed(2)}px`);
-          leftFab.style.setProperty("--fab-sx", sx.toFixed(4));
-          leftFab.style.setProperty("--fab-sy", sy.toFixed(4));
-          const gooL = gooLayer && gooLayer.querySelector(".cnb-goo-left");
-          if (gooL) {
-            gooL.style.setProperty("--fab-tx", `${tx.toFixed(2)}px`);
-            gooL.style.setProperty("--fab-ty", `${ty.toFixed(2)}px`);
-          }
+          geom.leftTx = tx; geom.leftTy = ty; geom.leftSx = sx; geom.leftSy = sy;
+          renderAll();
         },
       });
-      leftFab.addEventListener("click", () => onLeftClick && onLeftClick());
+      leftFab.addEventListener("pointerdown", (e) => { movedLeft = false; downX = e.clientX; downY = e.clientY; });
+      leftFab.addEventListener("pointermove", (e) => { if (Math.hypot(e.clientX - downX, e.clientY - downY) > 10) movedLeft = true; });
+      leftFab.addEventListener("click", () => { if (!movedLeft && onLeftClick) onLeftClick(); });
     }
 
     if (rightFab) {
+      let movedRight = false;
+      let downX = 0;
+      let downY = 0;
       attachCouiTouch(rightFab, {
         deform: true,
-        stretchDistance: 16,
+        stretchDistance: 24,
+        deformDistance: 110,
+        rubberRatio: 0.34,
         onTransform: (tx, ty, sx, sy) => {
-          rightFab.style.setProperty("--fab-tx", `${tx.toFixed(2)}px`);
-          rightFab.style.setProperty("--fab-ty", `${ty.toFixed(2)}px`);
-          rightFab.style.setProperty("--fab-sx", sx.toFixed(4));
-          rightFab.style.setProperty("--fab-sy", sy.toFixed(4));
-          const gooR = gooLayer && gooLayer.querySelector(".cnb-goo-right");
-          if (gooR) {
-            gooR.style.setProperty("--fab-tx", `${tx.toFixed(2)}px`);
-            gooR.style.setProperty("--fab-ty", `${ty.toFixed(2)}px`);
-          }
+          geom.rightTx = tx; geom.rightTy = ty; geom.rightSx = sx; geom.rightSy = sy;
+          renderAll();
         },
       });
-      rightFab.addEventListener("click", () => onRightClick && onRightClick());
+      rightFab.addEventListener("pointerdown", (e) => { movedRight = false; downX = e.clientX; downY = e.clientY; });
+      rightFab.addEventListener("pointermove", (e) => { if (Math.hypot(e.clientX - downX, e.clientY - downY) > 10) movedRight = true; });
+      rightFab.addEventListener("click", () => { if (!movedRight && onRightClick) onRightClick(); });
     }
 
     function paintSelection() {
@@ -1153,23 +1524,64 @@
     });
 
     let widenTimer = 0;
-    function setFabVisibility(showLeft, showRight) {
+    function setFabVisibility(showLeft, showRight, immediate = false) {
       clearTimeout(widenTimer);
+      const { baseCap, wideCap } = measureWidths();
       const wantWide = !showLeft && !showRight;
+
+      const animateFabs = (l, r) => {
+        leftShow = l;
+        rightShow = r;
+        if (immediate) {
+          leftExpSp.snapTo(l ? 1 : 0);
+          leftScSp.snapTo(l ? 1 : 0.5);
+          rightExpSp.snapTo(r ? 1 : 0);
+          rightScSp.snapTo(r ? 1 : 0.5);
+        } else {
+          leftExpSp.animateTo(l ? 1 : 0, 0.55, 0.35);
+          leftScSp.animateTo(l ? 1 : 0.5, 0.55, 0.35);
+          rightExpSp.animateTo(r ? 1 : 0, 0.55, 0.35);
+          rightScSp.animateTo(r ? 1 : 0.5, 0.55, 0.35);
+        }
+      };
+
+      if (immediate) {
+        wideMode = wantWide;
+        capWSp.snapTo(wantWide ? wideCap : baseCap);
+        animateFabs(showLeft, showRight);
+        return;
+      }
+
       if (wantWide) {
-        rootEl.classList.add("no-left", "no-right");
-        widenTimer = setTimeout(() => { rootEl.classList.add("is-wide"); }, 240);
+        animateFabs(false, false);
+        if (!wideMode) {
+          widenTimer = setTimeout(() => {
+            wideMode = true;
+            capWSp.animateTo(wideCap, 0.42, 0);
+          }, 240);
+        }
       } else {
-        const wasWide = rootEl.classList.contains("is-wide");
-        rootEl.classList.remove("is-wide");
-        const applyFabs = () => {
-          rootEl.classList.toggle("no-left", !showLeft);
-          rootEl.classList.toggle("no-right", !showRight);
-        };
-        if (wasWide) widenTimer = setTimeout(applyFabs, 180);
-        else applyFabs();
+        if (wideMode) {
+          wideMode = false;
+          capWSp.animateTo(baseCap, 0.26, 0);
+          widenTimer = setTimeout(() => {
+            animateFabs(showLeft, showRight);
+          }, 160);
+        } else {
+          animateFabs(showLeft, showRight);
+        }
       }
     }
+
+    const syncLayout = () => {
+      const { baseCap, wideCap } = measureWidths();
+      capWSp.snapTo(wideMode ? wideCap : baseCap);
+      renderAll();
+    };
+
+    requestAnimationFrame(syncLayout);
+    global.addEventListener("resize", syncLayout);
+    document.addEventListener("coui-theme-change", renderAll);
 
     paintSelection();
     return {
@@ -1180,12 +1592,13 @@
         paintSelection();
       },
       setFabVisibility,
-      capsuleTouch,
+      renderAll,
     };
   }
 
   global.CouiWeb = {
     CouiSpring,
+    createTouchMotion,
     attachCouiTouch,
     enhanceCouiSwitch,
     enhanceCouiSegmented,
