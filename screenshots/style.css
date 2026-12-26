@@ -850,7 +850,7 @@ html[data-theme="night"] .cnb-fab-ui {
 
 .stop-check-box svg { width: 12px; height: 12px; }
 
-/* ==================== Hero 区块：左侧介绍 + 右侧 OPPO Find X9 外观框交互演示 ==================== */
+/* ==================== Hero 区块：左侧介绍 + 右侧 OPPO Find X10 外观框交互演示 ==================== */
 .hero {
   display: grid;
   grid-template-columns: 1.05fr 0.95fr;
@@ -951,7 +951,7 @@ html[data-theme="night"] .cnb-fab-ui {
 .hero-quick-guide strong { font-size: 0.85rem; color: var(--text-primary); }
 .hero-quick-guide > span { font-size: 0.81rem; color: var(--text-secondary); line-height: 1.55; }
 
-/* ==================== OPPO Find X9 外观框（非 1:1，仅供参考基本功能及布局） ==================== */
+/* ==================== OPPO Find X10 示意外观框（非 1:1，仅供参考基本功能及布局） ==================== */
 .phone-stage {
   position: relative;
   display: flex;
@@ -977,104 +977,104 @@ html[data-theme="night"] .cnb-fab-ui {
   pointer-events: none;
 }
 
-/* OPPO Find X9 钛银直边金属中框 + 四等边超窄黑边（比例对齐 1256 × 2760） */
-.phone-bezel.fx9-chassis {
+/* OPPO Find X10 风格直边拉丝钛银金属中框 + 更窄四等边对称黑边（外观示意，保留内部展示比例） */
+.phone-bezel.fx10-chassis {
   position: relative;
-  width: 363px;
+  width: 361px;
   max-width: 100%;
-  height: 779px;
-  border-radius: 50px;
-  padding: 4px; /* 超窄黑边区外层钛银金属边框厚度 */
+  height: 777px;
+  border-radius: 52px;
+  padding: 3.5px;
   background:
     linear-gradient(90deg,
-      #8e949d 0%,
-      #d8dce2 12%,
-      #f2f4f7 22%,
-      #bfc5cd 50%,
-      #eaedf1 78%,
-      #cfd4db 89%,
-      #868c95 100%);
+      #8b919b 0%,
+      #d7dce3 11%,
+      #f3f5f8 21%,
+      #bcc2cb 50%,
+      #ebedf2 79%,
+      #cfd4dc 89%,
+      #848a94 100%);
   box-shadow:
-    0 30px 72px rgba(15, 23, 42, 0.26),
+    0 32px 74px rgba(15, 23, 42, 0.26),
     0 8px 22px rgba(15, 23, 42, 0.12),
-    inset 0 0 0 0.8px rgba(255, 255, 255, 0.88),
-    inset 0 0 2px rgba(0, 0, 0, 0.35);
+    inset 0 0 0 0.8px rgba(255, 255, 255, 0.9),
+    inset 0 0 2px rgba(0, 0, 0, 0.34);
   display: flex;
 }
 
-.phone-bezel.fx9-chassis::before {
+.phone-bezel.fx10-chassis::before {
   content: "";
   position: absolute;
-  inset: 3.5px;
-  border-radius: 46.5px;
-  background: #07080a; /* OPPO Find X9 超窄对称黑边玻璃垫层 */
+  inset: 3px;
+  border-radius: 49px;
+  background: #060709;
   box-shadow: inset 0 0 0 0.6px rgba(255, 255, 255, 0.14);
   pointer-events: none;
 }
 
-html[data-theme="night"] .phone-bezel.fx9-chassis {
+html[data-theme="night"] .phone-bezel.fx10-chassis {
   background:
     linear-gradient(90deg,
-      #4a4f57 0%,
-      #8d939d 14%,
-      #b7bcc4 24%,
-      #6a707a 50%,
-      #a8aeb7 78%,
-      #7c828b 90%,
-      #454a52 100%);
+      #474c54 0%,
+      #8b919b 14%,
+      #b9bfc8 24%,
+      #686e78 50%,
+      #a9afb8 78%,
+      #7c828c 90%,
+      #434850 100%);
   box-shadow:
-    0 34px 80px rgba(0, 0, 0, 0.82),
+    0 36px 82px rgba(0, 0, 0, 0.84),
     0 8px 24px rgba(0, 0, 0, 0.56),
-    inset 0 0 0 0.8px rgba(255, 255, 255, 0.36),
-    inset 0 0 2px rgba(0, 0, 0, 0.7);
+    inset 0 0 0 0.8px rgba(255, 255, 255, 0.38),
+    inset 0 0 2px rgba(0, 0, 0, 0.72);
 }
 
-/* OPPO Find X9 物理侧键（左 Snap Key，右 音量键 + 电源键） */
-.fx9-btn {
+/* 侧边物理按键（左快捷键 / 右音量键 + 电源键，外观示意） */
+.fx10-btn {
   position: absolute;
   width: 3.5px;
   border-radius: 2px;
   pointer-events: none;
   z-index: 0;
-  background: linear-gradient(180deg, #9aa0a8 0%, #eff1f4 26%, #b2b8c0 54%, #e5e8ec 82%, #7f858e 100%);
-  box-shadow: inset 0 0 0 0.4px rgba(255, 255, 255, 0.72), 0 1px 2px rgba(0, 0, 0, 0.25);
+  background: linear-gradient(180deg, #989fa8 0%, #f0f2f5 26%, #b0b6bf 54%, #e5e8ed 82%, #7d838d 100%);
+  box-shadow: inset 0 0 0 0.4px rgba(255, 255, 255, 0.74), 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
-html[data-theme="night"] .fx9-btn {
-  background: linear-gradient(180deg, #52575f 0%, #9fa5ae 28%, #636972 58%, #8f959e 84%, #43474f 100%);
+html[data-theme="night"] .fx10-btn {
+  background: linear-gradient(180deg, #50555d 0%, #a0a6af 28%, #616770 58%, #90969f 84%, #41454d 100%);
   box-shadow: inset 0 0 0 0.4px rgba(255, 255, 255, 0.24), 0 1px 2px rgba(0, 0, 0, 0.65);
 }
 
-.fx9-btn-snap { left: -3px; top: 146px; height: 34px; border-radius: 2px 0 0 2px; }
-.fx9-btn-vol { right: -3px; top: 158px; height: 84px; border-radius: 0 2px 2px 0; }
-.fx9-btn-pwr { right: -3px; top: 266px; height: 46px; border-radius: 0 2px 2px 0; }
+.fx10-btn-snap { left: -3px; top: 146px; height: 34px; border-radius: 2px 0 0 2px; }
+.fx10-btn-vol { right: -3px; top: 158px; height: 84px; border-radius: 0 2px 2px 0; }
+.fx10-btn-pwr { right: -3px; top: 266px; height: 46px; border-radius: 0 2px 2px 0; }
 
 /* 中框 RF 天线断点 */
-.fx9-antenna {
+.fx10-antenna {
   position: absolute;
-  background: rgba(88, 94, 102, 0.55);
+  background: rgba(88, 94, 102, 0.52);
   pointer-events: none;
   z-index: 2;
 }
 
-html[data-theme="night"] .fx9-antenna { background: rgba(24, 26, 30, 0.78); }
-.fx9-ant-tl { top: 0; left: 54px; width: 2.5px; height: 3.5px; }
-.fx9-ant-tr { top: 0; right: 54px; width: 2.5px; height: 3.5px; }
-.fx9-ant-bl { bottom: 0; left: 54px; width: 2.5px; height: 3.5px; }
-.fx9-ant-br { bottom: 0; right: 54px; width: 2.5px; height: 3.5px; }
-.fx9-ant-lu { left: 0; top: 76px; width: 3.5px; height: 2.5px; }
-.fx9-ant-rl { right: 0; bottom: 86px; width: 3.5px; height: 2.5px; }
+html[data-theme="night"] .fx10-antenna { background: rgba(24, 26, 30, 0.8); }
+.fx10-ant-tl { top: 0; left: 56px; width: 2.5px; height: 3px; }
+.fx10-ant-tr { top: 0; right: 56px; width: 2.5px; height: 3px; }
+.fx10-ant-bl { bottom: 0; left: 56px; width: 2.5px; height: 3px; }
+.fx10-ant-br { bottom: 0; right: 56px; width: 2.5px; height: 3px; }
+.fx10-ant-lu { left: 0; top: 76px; width: 3px; height: 2.5px; }
+.fx10-ant-rl { right: 0; bottom: 86px; width: 3px; height: 2.5px; }
 
 /* 顶部超窄黑边微缝听筒 */
-.fx9-speaker {
+.fx10-speaker {
   position: absolute;
-  top: 4.5px;
+  top: 4px;
   left: 50%;
   transform: translateX(-50%);
-  width: 56px;
-  height: 2.5px;
+  width: 58px;
+  height: 2px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #101216 0%, #262930 50%, #101216 100%);
+  background: linear-gradient(90deg, #101216 0%, #262a31 50%, #101216 100%);
   box-shadow: inset 0 0.5px 0.5px rgba(0, 0, 0, 0.9), 0 0.5px 0 rgba(255, 255, 255, 0.14);
   z-index: 5;
   pointer-events: none;
@@ -1083,10 +1083,10 @@ html[data-theme="night"] .fx9-antenna { background: rgba(24, 26, 30, 0.78); }
 .phone-screen {
   position: relative;
   z-index: 3;
-  margin: 4px;
+  margin: 3.5px;
   width: 100%;
-  height: calc(100% - 8px);
-  border-radius: 42px;
+  height: calc(100% - 7px);
+  border-radius: 45.5px;
   background-color: var(--bg-page);
   overflow: hidden;
   display: flex;
@@ -1195,24 +1195,26 @@ html[data-theme="night"] .fx9-antenna { background: rgba(24, 26, 30, 0.78); }
   pointer-events: none;
 }
 
-/* ColorOS 流体云胶囊：左侧图标紧贴同心左边缘（4px），向右自适应文字，挖孔始终锁定屏幕正中（50%） */
+/* ColorOS 流体云胶囊：以居中前置摄像头挖孔为轴严格左右对称（左图标贴左端、右短文贴右端） */
 .fc-capsule {
   position: absolute;
   top: 8px;
-  left: calc(50% - 31.25px);
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 45;
   appearance: none;
   border: 0;
   height: 24px;
-  max-width: 148px;
-  padding: 0 9px 0 4px;
+  max-width: 172px;
+  padding: 0 4px;
   border-radius: 999px;
   background: #090a0d;
   color: #ffffff;
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: 1fr 12.5px 1fr;
   align-items: center;
   cursor: pointer;
-  transform-origin: 31.25px 50%;
+  transform-origin: 50% 50%;
   box-shadow:
     0 4px 14px rgba(0, 0, 0, 0.28),
     inset 0 0 0 0.6px rgba(255, 255, 255, 0.16);
@@ -1226,27 +1228,29 @@ html[data-theme="night"] .fx9-antenna { background: rgba(24, 26, 30, 0.78); }
     inset 0 0 0 0.8px rgba(255, 255, 255, 0.26);
 }
 
-.fc-capsule:active { transform: scale(0.94); }
+.fc-capsule:active { transform: translateX(-50%) scale(0.94); }
 .fc-capsule[hidden] { display: none; }
 
 .fc-wing-left {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: flex-start;
   padding-right: 5px;
-  flex-shrink: 0;
+  min-width: 0;
 }
 
 .fc-camera-spacer {
   width: 12.5px;
   height: 12.5px;
   display: block;
-  flex-shrink: 0;
 }
 
 .fc-wing-right {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: flex-end;
   padding-left: 5px;
+  padding-right: 4px;
   min-width: 0;
 }
 
@@ -3001,10 +3005,10 @@ code {
 
 @media (max-width: 400px) {
   .brand-sub { display: none; }
-  .phone-bezel.fx9-chassis { width: min(352px, calc(100% - 10px)); height: auto; aspect-ratio: 1256 / 2760; border-radius: 44px; padding: 3.5px; }
-  .phone-bezel.fx9-chassis::before { inset: 3px; border-radius: 41px; }
-  .phone-screen { margin: 3.5px; flex: 1; height: auto; border-radius: 37px; }
-  .fx9-btn-snap { top: 126px; height: 28px; }
-  .fx9-btn-vol { top: 136px; height: 70px; }
-  .fx9-btn-pwr { top: 224px; height: 40px; }
+  .phone-bezel.fx10-chassis { width: min(350px, calc(100% - 10px)); height: auto; aspect-ratio: 1256 / 2760; border-radius: 46px; padding: 3px; }
+  .phone-bezel.fx10-chassis::before { inset: 2.5px; border-radius: 43.5px; }
+  .phone-screen { margin: 3px; flex: 1; height: auto; border-radius: 40.5px; }
+  .fx10-btn-snap { top: 126px; height: 28px; }
+  .fx10-btn-vol { top: 136px; height: 70px; }
+  .fx10-btn-pwr { top: 224px; height: 40px; }
 }

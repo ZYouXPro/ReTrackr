@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="乐追（ReTrackr）—— 开源、零广告的 Android 实时公交到站追踪应用。基于 COUI-Kit 17 与 Kotlin Multiplatform 构建，页面内嵌网页演示仅供参考基本功能及布局，具体体验请实机安装。">
   <title>乐追 · ReTrackr — Android 实时公交到站追踪</title>
-  <link rel="icon" href="./retrackr-logo.svg?v=6" type="image/svg+xml">
-  <script src="./theme.js?v=6"></script>
-  <link rel="stylesheet" href="./style.css?v=6">
-  <script src="./coui-kit-web.js?v=6" defer></script>
-  <script src="./app.js?v=6" defer></script>
+  <link rel="icon" href="./retrackr-logo.svg?v=7" type="image/svg+xml">
+  <script src="./theme.js?v=7"></script>
+  <link rel="stylesheet" href="./style.css?v=7">
+  <script src="./coui-kit-web.js?v=7" defer></script>
+  <script src="./app.js?v=7" defer></script>
 </head>
 <body>
 <!-- COUI 6 层渐进顶栏模糊 -->
@@ -21,7 +21,7 @@
     <!-- COUI 悬浮胶囊顶部导航 -->
     <header class="top-nav" aria-label="顶部导航">
       <a class="brand" href="#top" aria-label="乐追 ReTrackr 首页">
-        <img class="brand-icon" src="./retrackr-logo.svg?v=6" alt="" width="34" height="34">
+        <img class="brand-icon" src="./retrackr-logo.svg?v=7" alt="" width="34" height="34">
         <span class="brand-text">
           <span class="brand-name">乐追</span>
           <span class="brand-sub">ReTrackr</span>
@@ -66,7 +66,7 @@
     </nav>
 
     <main id="top">
-      <!-- ==================== Hero：左侧介绍 + 右侧 OPPO Find X9 外观框交互演示 ==================== -->
+      <!-- ==================== Hero：左侧介绍 + 右侧 OPPO Find X10 外观框交互演示 ==================== -->
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
           <a class="hero-eyebrow" href="#coui-lab">
@@ -119,26 +119,26 @@
               <span class="coui-pill coui-pill-orange">非 1:1 效果</span>
             </div>
             <p class="hero-guide-disclaimer">本网页展示并非 1:1 实机效果，仅供参考基本功能及布局，具体体验请实机安装。</p>
-            <span>1. 追踪时黑色<strong>流体云胶囊</strong>从居中前置摄像头两侧展开，点击可展开/收起进度卡片；<br>2. 底栏采用 <strong>WebGL SDF 融球着色器</strong>模拟粘连动画，按住胶囊横拖切页或拖拉圆球体验交互；<br>3. 首页点搜索栏分裂「取消」并收起左侧搜索融球，点「文灶站」查看多选一起等，任意下拉菜单可拖动回弹。</span>
+            <span>1. 追踪时黑色<strong>流体云胶囊</strong>以居中前置摄像头为轴左右对称展开（左图标、右短文），点击可展开/收起进度卡片；<br>2. 底栏采用 <strong>WebGL SDF 融球着色器</strong>模拟粘连动画，按住胶囊横拖切页或拖拉圆球体验交互；<br>3. 首页点搜索栏分裂「取消」并收起左侧搜索融球，点「文灶站」查看多选一起等，任意下拉菜单可拖动回弹。</span>
           </div>
         </div>
 
-        <!-- 右侧：OPPO Find X9 外观框交互演示（非 1:1 效果，仅供参考基本功能及布局） -->
+        <!-- 右侧：OPPO Find X10 外观框交互演示（非 1:1 效果，仅供参考基本功能及布局） -->
         <div class="phone-stage">
-          <div class="phone-bezel fx9-chassis" aria-label="OPPO Find X9 外观框（交互演示，非 1:1 效果）">
-            <!-- OPPO Find X9 侧边物理按键（左 Snap Key / 右 音量键 + 电源键） -->
-            <span class="fx9-btn fx9-btn-snap" aria-hidden="true"></span>
-            <span class="fx9-btn fx9-btn-vol" aria-hidden="true"></span>
-            <span class="fx9-btn fx9-btn-pwr" aria-hidden="true"></span>
+          <div class="phone-bezel fx10-chassis" aria-label="OPPO Find X10 外观框（交互演示，非 1:1 效果）">
+            <!-- 侧边物理按键（左快捷键 / 右音量键 + 电源键，仅外观示意） -->
+            <span class="fx10-btn fx10-btn-snap" aria-hidden="true"></span>
+            <span class="fx10-btn fx10-btn-vol" aria-hidden="true"></span>
+            <span class="fx10-btn fx10-btn-pwr" aria-hidden="true"></span>
             <!-- 中框天线断点 -->
-            <span class="fx9-antenna fx9-ant-tl" aria-hidden="true"></span>
-            <span class="fx9-antenna fx9-ant-tr" aria-hidden="true"></span>
-            <span class="fx9-antenna fx9-ant-bl" aria-hidden="true"></span>
-            <span class="fx9-antenna fx9-ant-br" aria-hidden="true"></span>
-            <span class="fx9-antenna fx9-ant-lu" aria-hidden="true"></span>
-            <span class="fx9-antenna fx9-ant-rl" aria-hidden="true"></span>
+            <span class="fx10-antenna fx10-ant-tl" aria-hidden="true"></span>
+            <span class="fx10-antenna fx10-ant-tr" aria-hidden="true"></span>
+            <span class="fx10-antenna fx10-ant-bl" aria-hidden="true"></span>
+            <span class="fx10-antenna fx10-ant-br" aria-hidden="true"></span>
+            <span class="fx10-antenna fx10-ant-lu" aria-hidden="true"></span>
+            <span class="fx10-antenna fx10-ant-rl" aria-hidden="true"></span>
             <!-- 顶部黑边超窄听筒微缝 -->
-            <span class="fx9-speaker" aria-hidden="true"></span>
+            <span class="fx10-speaker" aria-hidden="true"></span>
 
             <div id="phone-screen" class="phone-screen">
               <!-- ColorOS 状态栏（时间 / 信号 / 电池） -->
@@ -151,7 +151,7 @@
                 </div>
               </div>
 
-              <!-- 流体云胶囊：严格居中包裹在前置摄像头挖孔上 -->
+              <!-- 流体云胶囊：以居中前置摄像头挖孔为轴严格左右对称 -->
               <button type="button" id="phone-fc-capsule" class="fc-capsule" aria-expanded="false" aria-controls="phone-fc-card" title="点击展开流体云进度卡">
                 <span class="fc-wing-left">
                   <span class="fc-capsule-dot"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6 2 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 6h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="m22 7-2-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 6 3 h 12 a 2 2 0 0 1 2 2 v 12 a 2 2 0 0 1 -2 2 h -12 a 2 2 0 0 1 -2 -2 v -12 a 2 2 0 0 1 2 -2 z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 11h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 15h.01" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 15h.01" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 19v2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 21v-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -626,7 +626,7 @@
             </div>
           </div>
           <p class="phone-caption-hint">
-            <span class="phone-model-tag">OPPO Find X9 外观框</span>
+            <span class="phone-model-tag">OPPO Find X10 示意外观框</span>
             <span>本演示非 1:1 效果，仅供参考基本功能及布局，具体体验请实机安装</span>
           </p>
         </div>

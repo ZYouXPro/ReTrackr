@@ -797,7 +797,7 @@
         openPhoneSheet("关于乐追", (body) => {
           body.innerHTML =
             '<div style="text-align:center;padding:6px 0 8px">' +
-            '<img src="./retrackr-logo.svg?v=6" width="60" height="60" alt="" style="filter:drop-shadow(0 4px 10px rgba(15,23,42,.15))">' +
+            '<img src="./retrackr-logo.svg?v=7" width="60" height="60" alt="" style="filter:drop-shadow(0 4px 10px rgba(15,23,42,.15))">' +
             '<div style="font-size:1.05rem;font-weight:700;margin-top:6px">乐追 · ReTrackr</div>' +
             "</div>" +
             '<div class="app-card-group" style="margin:0">' +
