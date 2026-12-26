@@ -396,54 +396,91 @@ html[data-theme="night"] .coui-segmented-thumb {
 .coui-segmented-btn:hover { color: var(--text-primary); }
 .coui-segmented-btn.is-active { color: var(--text-primary); font-weight: 700; }
 
-/* 原厂 COUI Menu / OverlayDropdownPreference 磨砂浮层菜单 */
+/* 原厂 COUI Menu（Menu.kt / CouiMenuStyle.kt / CouiMenuMaterial.kt 精确对齐）：
+ * 28dp 连续大圆角 + Fast Kawase 磨砂玻璃 + 1px 轮廓高光 + 共享滑动按压遮罩 + 12% 强调色选中胶囊（无勾） */
 .coui-popup-menu {
   z-index: 90;
-  min-width: 186px;
-  max-width: 260px;
-  padding: 6px;
-  border-radius: 22px;
-  background: var(--bg-menu-glass);
-  -webkit-backdrop-filter: blur(28px) saturate(1.65);
-  backdrop-filter: blur(28px) saturate(1.65);
-  border: 1px solid var(--border-glass);
-  box-shadow: var(--shadow-menu);
+  min-width: 160px;
+  max-width: 248px;
+  padding: 8px 0;
+  border-radius: 28px;
+  background: rgba(252, 252, 253, 0.84);
+  -webkit-backdrop-filter: blur(36px) saturate(1.7);
+  backdrop-filter: blur(36px) saturate(1.7);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.86),
+    0 16px 40px rgba(15, 23, 42, 0.14),
+    0 2px 8px rgba(15, 23, 42, 0.05);
   display: flex;
   flex-direction: column;
-  gap: 2px;
   will-change: transform, opacity;
   user-select: none;
   -webkit-user-select: none;
 }
 
+html[data-theme="night"] .coui-popup-menu {
+  background: rgba(38, 38, 40, 0.86);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 18px 46px rgba(0, 0, 0, 0.62);
+}
+
 .coui-popup-header {
-  padding: 7px 14px 4px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--text-muted);
+  padding: 4px 20px 8px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.54);
+  text-align: center;
+  line-height: 1.3;
+}
+
+html[data-theme="night"] .coui-popup-header {
+  color: rgba(255, 255, 255, 0.54);
+}
+
+.coui-popup-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  touch-action: none;
+}
+
+/* CouiMenuPressedIndicator：按下或跨项滑动时以 response=0.15 无弹跳弹簧垂直跟随 */
+.coui-popup-pressed-mask {
+  position: absolute;
+  top: 0;
+  left: 8px;
+  right: 8px;
+  height: 37px;
+  margin-top: 1.5px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.06);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+html[data-theme="night"] .coui-popup-pressed-mask {
+  background: rgba(255, 255, 255, 0.11);
 }
 
 .coui-popup-item {
+  position: relative;
+  z-index: 1;
   appearance: none;
   border: 0;
   background: transparent;
-  width: 100%;
-  min-height: 42px;
-  padding: 8px 12px;
-  border-radius: 15px;
+  width: calc(100% - 16px);
+  height: 37px;
+  margin: 1.5px 8px;
+  padding: 0 12px;
+  border-radius: 999px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  justify-content: flex-start;
   color: var(--text-primary);
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.1s ease;
-}
-
-.coui-popup-item:hover,
-.coui-popup-item.is-hover {
-  background-color: var(--bg-hover);
 }
 
 .coui-popup-item.is-selected {
@@ -451,35 +488,21 @@ html[data-theme="night"] .coui-segmented-thumb {
   background-color: var(--accent-soft);
 }
 
-.coui-popup-label-wrap {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
 .coui-popup-label {
-  font-size: 0.87rem;
-  font-weight: 600;
-  line-height: 1.3;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.coui-popup-summary {
-  font-size: 0.72rem;
-  color: var(--text-secondary);
-  margin-top: 1px;
+.coui-popup-divider {
+  height: 1px;
+  margin: 4px 20px;
+  background: var(--divider);
+  opacity: 0.6;
 }
-
-.coui-popup-check {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--accent);
-}
-
-.coui-popup-check svg { width: 16px; height: 16px; }
 
 /* 原厂 COUI WheelPicker 惯性滚轮 */
 .coui-wheel-wrap {
@@ -642,7 +665,30 @@ html[data-theme="night"] .coui-segmented-thumb {
   width: var(--cnb-wide-w, 322px);
 }
 
+.cnb-drag-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 8px;
+  width: calc((100% - 16px) / 4);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.065);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.24s var(--spring), opacity 0.16s ease;
+}
+
+html[data-theme="night"] .cnb-drag-pill {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.cnb-drag-pill.is-visible {
+  opacity: 1;
+}
+
 .cnb-tab {
+  position: relative;
+  z-index: 1;
   appearance: none;
   border: 0;
   background: transparent;
@@ -1090,22 +1136,48 @@ html[data-theme="night"] .phone-bezel {
 .app-city-btn.is-open .app-city-chevrons .chev-top { transform: translateY(-2.2px); }
 .app-city-btn.is-open .app-city-chevrons .chev-bot { transform: translateY(2.2px); transition-delay: 26ms; }
 
-/* 手机内部 COUI SearchBar 胶囊 */
+/* 手机内部 COUI SearchBar 胶囊（含分裂取消按钮与内联搜索结果） */
+.app-search-row {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin-bottom: 12px;
+}
+
+.app-search-row.is-expanded {
+  gap: 8px;
+}
+
 .app-search-bar {
+  flex: 1;
+  min-width: 0;
   height: 38px;
   border-radius: 999px;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
-  padding: 0 13px;
+  padding: 0 12px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 7px;
   color: var(--text-muted);
   font-size: 0.82rem;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.app-search-bar:focus-within {
+  border-color: rgba(0, 128, 255, 0.35);
+}
+
+.app-search-bar svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
 }
 
 .app-search-bar input {
+  flex: 1;
+  min-width: 0;
   width: 100%;
   border: 0;
   background: transparent;
@@ -1116,6 +1188,345 @@ html[data-theme="night"] .phone-bezel {
 }
 
 .app-search-bar input::placeholder { color: var(--text-muted); }
+
+.app-search-cancel {
+  appearance: none;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  animation: fc-pop 0.24s var(--spring);
+}
+
+.app-search-cancel[hidden] { display: none; }
+
+.app-search-results {
+  margin-bottom: 12px;
+}
+
+.app-search-results[hidden] { display: none; }
+
+.app-home-content.is-dimmed {
+  display: none;
+}
+
+/* 手机内部 1:1 真实 RoutePlanScreen（全屏地图 + 顶部 SearchConsole 岛 + 底部方案面板） */
+.app-page-route {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.rp-map-bg {
+  position: absolute;
+  inset: 0;
+  background: #edf1f6;
+  overflow: hidden;
+}
+
+html[data-theme="night"] .rp-map-bg {
+  background: #141820;
+}
+
+.rp-map-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.rp-map-road { stroke: #ffffff; stroke-linecap: round; fill: none; }
+.rp-map-road-sub { stroke: rgba(255, 255, 255, 0.72); stroke-linecap: round; fill: none; }
+.rp-map-park { fill: #d7ecd9; }
+.rp-map-water { fill: #c6e0f8; }
+html[data-theme="night"] .rp-map-road { stroke: #252d3b; }
+html[data-theme="night"] .rp-map-road-sub { stroke: #1d2430; }
+html[data-theme="night"] .rp-map-park { fill: #192b22; }
+html[data-theme="night"] .rp-map-water { fill: #162638; }
+
+.rp-console-card {
+  position: relative;
+  z-index: 4;
+  margin: 6px 12px 0;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 22px;
+  padding: 10px 12px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rp-inputs-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.rp-input-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  min-height: 26px;
+}
+
+.rp-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.rp-dot-origin { background: var(--coui-green); }
+.rp-dot-dest { background: var(--coui-red); }
+.rp-input-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-primary); }
+.rp-input-text.is-my-loc { color: var(--accent); }
+.rp-input-divider { height: 0.5px; margin-left: 16px; background: var(--divider); }
+
+.rp-btns-col {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.rp-mini-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--bg-subtle);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.rp-mini-btn.is-primary {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.rp-mini-btn svg { width: 14px; height: 14px; }
+
+/* RoutePlanScreen 底部方案面板（SchemeTabs + SegmentBar + 候选线 + 收藏/开始追踪） */
+.rp-bottom-card {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 82px;
+  z-index: 6;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 26px;
+  padding: 8px 12px 12px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.rp-handle {
+  width: 34px;
+  height: 3.5px;
+  border-radius: 999px;
+  background: var(--divider);
+  margin: 0 auto 2px;
+}
+
+.rp-scheme-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.rp-scheme-tab {
+  appearance: none;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  border-radius: 12px;
+  padding: 5px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  cursor: pointer;
+  color: var(--text-primary);
+}
+
+.rp-scheme-tab.is-selected {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.rp-st-label { font-size: 0.68rem; font-weight: 700; color: var(--accent); }
+.rp-st-min { font-size: 0.78rem; font-weight: 800; }
+.rp-st-sub { font-size: 0.62rem; color: var(--text-secondary); }
+.rp-scheme-tab.is-selected .rp-st-sub { color: var(--accent); opacity: 0.8; }
+
+.rp-segment-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+}
+
+.rp-seg {
+  height: 18px;
+  border-radius: 6px;
+  font-size: 0.63rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.rp-seg-walk { background: var(--bg-subtle); color: var(--text-secondary); flex: 1; }
+.rp-seg-bus { background: var(--accent); color: #ffffff; flex: 3; }
+.rp-seg-bus-alt { background: #14a8c4; color: #ffffff; flex: 2; }
+
+.rp-leg-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.rp-line-chip {
+  appearance: none;
+  border: 0;
+  border-radius: 8px;
+  padding: 3px 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rp-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.rp-btn-fav {
+  flex: 1;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.rp-btn-fav svg { width: 14px; height: 14px; }
+
+.rp-btn-go {
+  flex: 2;
+  height: 38px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.rp-btn-go svg { width: 14px; height: 14px; }
+
+/* 手机内部 1:1 RemindersScreen 卡片 */
+.rm-hero-card {
+  background: var(--bg-card);
+  border-radius: 24px;
+  padding: 14px 15px;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rm-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.rm-hero-top-left { display: inline-flex; align-items: center; gap: 5px; }
+.rm-hero-top-left svg { width: 14px; height: 14px; }
+.rm-hero-time { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+.rm-hero-sub { font-size: 0.76rem; color: var(--text-secondary); }
+
+.rm-card {
+  background: var(--bg-card);
+  border-radius: 24px;
+  padding: 12px 14px;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rm-card-left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; transition: opacity 0.2s ease; }
+.rm-card.is-off .rm-card-left { opacity: 0.52; }
+.rm-time-row { display: flex; align-items: center; gap: 7px; }
+.rm-time { font-size: 1.38rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.rm-line-title { font-size: 0.84rem; font-weight: 600; color: var(--text-primary); }
+.rm-meta-row { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: 0.72rem; color: var(--text-secondary); }
+
+/* 手机内部附近站卡片头 */
+.nearby-stop-head {
+  padding: 11px 14px 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  font-weight: 700;
+  border-bottom: 0.5px solid var(--divider);
+}
+
+.nearby-stop-dist { font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); }
+
+.phone-caption-hint {
+  margin: 12px 0 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-align: center;
+}
 
 /* 手机内部 TrackingCard（真实 ExpressiveCard：标题 + 红色结束胶囊 + 大字 HeroNumeral） */
 .app-tracking-card {

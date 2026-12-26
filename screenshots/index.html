@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="乐追（ReTrackr）—— 开源、零广告的 Android 实时公交到站追踪应用。基于 COUI-Kit 17 与 Kotlin Multiplatform 构建，在浏览器内即可 1:1 体验真实界面与 COUI 物理交互。">
   <title>乐追 · ReTrackr — Android 实时公交到站追踪</title>
-  <link rel="icon" href="./retrackr-logo.svg?v=3" type="image/svg+xml">
-  <script src="./theme.js?v=3"></script>
-  <link rel="stylesheet" href="./style.css?v=3">
-  <script src="./coui-kit-web.js?v=3" defer></script>
-  <script src="./app.js?v=3" defer></script>
+  <link rel="icon" href="./retrackr-logo.svg?v=4" type="image/svg+xml">
+  <script src="./theme.js?v=4"></script>
+  <link rel="stylesheet" href="./style.css?v=4">
+  <script src="./coui-kit-web.js?v=4" defer></script>
+  <script src="./app.js?v=4" defer></script>
 </head>
 <body>
   <!-- COUI 融球液态 SVG 滤镜 -->
@@ -127,7 +127,7 @@
 
           <div class="hero-quick-guide">
             <strong>右侧就是可操作的 1:1 乐追演示机（非静态图）：</strong>
-            <span>1. 按住底栏胶囊<strong>左右滑动</strong>可跨页签预选，切换至「路线/设置」观察两侧融球融合收起与底栏自动拉宽；<br>2. 点击状态栏黑色<strong>流体云胶囊</strong>可展开 ProgressStyle 进度卡；点击首页卡片进入真实<strong>线路详情页</strong>；<br>3. 在「设置」页可真实<strong>拖拽 COUI Switch</strong>、弹出 <strong>OverlayDropdown 磨砂下拉菜单</strong>，并在「定时」页点黄色 + 号拖动惯性滚轮。</span>
+            <span>1. 按住底栏胶囊<strong>左右滑动</strong>跨页签预选，切至「路线」体验全屏地图 + 起终点算路方案与无 FAB 宽底栏；<br>2. 点击状态栏黑色<strong>流体云胶囊</strong>展开 ProgressStyle 进度卡，或点击首页卡片进入真实<strong>线路详情页</strong>；<br>3. 点击搜索栏体验分裂「取消」胶囊与即时检索，在「设置」体验<strong>拖拽 Switch</strong> 与 <strong>28dp 重力弧线 COUI 菜单</strong>。</span>
           </div>
         </div>
 
@@ -184,148 +184,212 @@
                   <div class="app-city-bar">
                     <button type="button" id="phone-city-btn" class="app-city-btn" title="切换城市">
                       <span id="phone-city-name" class="app-city-name">厦门</span>
-                      <svg class="app-city-chevrons" viewBox="0 0 14 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <svg class="app-city-chevrons" width="14" height="22" viewBox="0 0 14 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path class="chev-top" d="M4.199,10L8.328,5.413C8.526,5.192 8.872,5.192 9.071,5.413L13.199,10"/>
                         <path class="chev-bot" d="M13.199,14L9.071,18.587C8.872,18.808 8.526,18.808 8.328,18.587L4.199,14"/>
                       </svg>
                     </button>
-                    <span class="coui-pill">展示</span>
                   </div>
 
-                  <div class="app-search-bar">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                    <input id="phone-search-input" type="text" placeholder="搜索厦门线路、站点" aria-label="搜索线路或站点">
-                  </div>
-
-                  <!-- 真实 TrackingCard -->
-                  <div id="home-tracking-card" class="app-tracking-card" title="点击进入线路详情">
-                    <div class="app-tc-top">
-                      <span id="home-tc-title" class="app-tc-title">1路 · 文灶站</span>
-                      <button type="button" id="home-tc-stop" class="app-tc-stop-btn">结束</button>
+                  <div id="phone-search-row" class="app-search-row">
+                    <div class="app-search-bar">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                      <input id="phone-search-input" type="text" placeholder="搜索厦门线路、站点" aria-label="搜索线路或站点">
                     </div>
-                    <div id="home-tc-numeral" class="app-tc-numeral">3<small>分钟</small></div>
-                    <p id="home-tc-detail" class="app-tc-detail">还有 2 站 · 开往 厦大（南普陀）站</p>
+                    <button type="button" id="phone-search-cancel" class="app-search-cancel" hidden>取消</button>
                   </div>
 
-                  <!-- 真实 FavoritesSection -->
-                  <div class="app-sec-header">
-                    <span class="app-sec-title">收藏</span>
-                    <div class="app-sec-actions">
-                      <button type="button" class="app-mini-pill" data-open-line-detail>新建路线</button>
-                      <button type="button" id="phone-fav-limit-btn" class="app-mini-pill is-accent">
-                        <span>4条</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                  <div id="phone-search-results" class="app-search-results" hidden></div>
+
+                  <div id="phone-home-content" class="app-home-content">
+                    <!-- 真实 TrackingCard -->
+                    <div id="home-tracking-card" class="app-tracking-card" title="点击进入线路详情">
+                      <div class="app-tc-top">
+                        <span id="home-tc-title" class="app-tc-title">1路 · 文灶站</span>
+                        <button type="button" id="home-tc-stop" class="app-tc-stop-btn">结束</button>
+                      </div>
+                      <div id="home-tc-numeral" class="app-tc-numeral">3<small>分钟</small></div>
+                      <p id="home-tc-detail" class="app-tc-detail">还有 2 站 · 开往 厦大（南普陀）站</p>
+                    </div>
+
+                    <!-- 真实 FavoritesSection -->
+                    <div class="app-sec-header">
+                      <span class="app-sec-title">收藏</span>
+                      <div class="app-sec-actions">
+                        <button type="button" class="app-mini-pill" data-open-line-detail>新建路线</button>
+                        <button type="button" id="phone-fav-limit-btn" class="app-mini-pill is-accent">
+                          <span>4条</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="app-card-group">
+                      <button type="button" class="app-fav-row" data-open-line-detail>
+                        <span class="app-line-badge">1路</span>
+                        <span class="app-row-mid">
+                          <span class="app-row-title">文灶站 · 往厦大（南普陀）</span>
+                          <span class="app-row-sub">9168D · 无障碍 · 舒适</span>
+                        </span>
+                        <span class="app-row-eta">
+                          <span class="app-row-eta-main">3 分钟</span>
+                          <span class="app-row-eta-sub">2 站</span>
+                        </span>
+                      </button>
+                      <button type="button" class="app-fav-row" data-open-line-detail>
+                        <span class="app-line-badge">21路</span>
+                        <span class="app-row-mid">
+                          <span class="app-row-title">文灶站 · 往厦大西村</span>
+                          <span class="app-row-sub">下一辆 11 分钟</span>
+                        </span>
+                        <span class="app-row-eta">
+                          <span class="app-row-eta-main is-normal">6 分钟</span>
+                          <span class="app-row-eta-sub">4 站</span>
+                        </span>
+                      </button>
+                      <button type="button" class="app-fav-row" data-open-line-detail>
+                        <span class="app-line-badge is-station">站</span>
+                        <span class="app-row-mid">
+                          <span class="app-row-title">文灶站 · 同站一起等</span>
+                          <span class="app-row-sub">1路 3分 · 45路 2分 · 21路 6分</span>
+                        </span>
+                        <span class="app-row-eta">
+                          <span class="app-row-eta-main">2 分钟</span>
+                          <span class="app-row-eta-sub">最快</span>
+                        </span>
+                      </button>
+                    </div>
+
+                    <!-- 真实 NearbySection -->
+                    <div class="app-sec-header">
+                      <span class="app-sec-title">附近</span>
+                    </div>
+                    <div class="app-card-group">
+                      <div class="nearby-stop-head">
+                        <span>文灶站</span>
+                        <span class="nearby-stop-dist">约 140m ›</span>
+                      </div>
+                      <button type="button" class="app-fav-row" data-open-line-detail>
+                        <span class="app-line-badge">45路</span>
+                        <span class="app-row-mid">
+                          <span class="app-row-title">开往 演武大桥</span>
+                          <span class="app-row-sub">距本站 1 站 · 即将进站</span>
+                        </span>
+                        <span class="app-row-eta">
+                          <span class="app-row-eta-main">即将进站</span>
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Page 1: 1:1 真实 RoutePlanScreen（全屏地图 + 顶部 SearchConsole 岛 + 底部 SchemePanel） -->
+                <div class="app-page app-page-route" data-tab-page="1" hidden>
+                  <div class="rp-map-bg" aria-hidden="true">
+                    <svg class="rp-map-svg" viewBox="0 0 360 660" preserveAspectRatio="xMidYMid slice">
+                      <rect class="rp-map-water" x="0" y="390" width="360" height="270"/>
+                      <rect class="rp-map-park" x="18" y="132" width="88" height="72" rx="18"/>
+                      <rect class="rp-map-park" x="228" y="196" width="96" height="68" rx="16"/>
+                      <path class="rp-map-road" stroke-width="14" d="M 0 185 L 360 185 M 0 288 L 360 288 M 122 0 L 122 410 M 246 0 L 246 410"/>
+                      <path class="rp-map-road-sub" stroke-width="7" d="M 0 252 L 360 252 M 0 340 L 360 340 M 64 90 L 64 380 M 182 90 L 182 380 M 296 90 L 296 380"/>
+                      <path id="rp-map-route-path" d="M 64 185 L 122 185 L 122 252 L 246 252 L 246 340 L 296 340" fill="none" stroke="#0080ff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                      <circle cx="64" cy="185" r="8" fill="#00bd13" stroke="#ffffff" stroke-width="3"/>
+                      <circle cx="296" cy="340" r="8" fill="#eb3b2f" stroke="#ffffff" stroke-width="3"/>
+                    </svg>
+                  </div>
+
+                  <!-- 顶部悬浮 SearchConsole 卡片 -->
+                  <div class="rp-console-card">
+                    <div class="rp-inputs-col">
+                      <div class="rp-input-line">
+                        <span class="rp-dot rp-dot-origin"></span>
+                        <span id="rp-origin-text" class="rp-input-text is-my-loc">我的位置</span>
+                      </div>
+                      <div class="rp-input-divider"></div>
+                      <div class="rp-input-line">
+                        <span class="rp-dot rp-dot-dest"></span>
+                        <span id="rp-dest-text" class="rp-input-text">厦大（南普陀）</span>
+                      </div>
+                    </div>
+                    <div class="rp-btns-col">
+                      <button type="button" id="rp-swap-btn" class="rp-mini-btn" aria-label="互换起终点" title="互换起终点">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg>
+                      </button>
+                      <button type="button" id="rp-go-btn" class="rp-mini-btn is-primary" aria-label="规划公交方案" title="规划公交方案">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                       </button>
                     </div>
                   </div>
 
-                  <div class="app-card-group">
-                    <button type="button" class="app-fav-row" data-open-line-detail>
-                      <span class="app-line-badge">1路</span>
-                      <span class="app-row-mid">
-                        <span class="app-row-title">文灶站 · 往厦大（南普陀）</span>
-                        <span class="app-row-sub">9168D · 无障碍 · 舒适</span>
-                      </span>
-                      <span class="app-row-eta">
-                        <span class="app-row-eta-main">3 分钟</span>
-                        <span class="app-row-eta-sub">2 站</span>
-                      </span>
-                    </button>
-                    <button type="button" class="app-fav-row" data-open-line-detail>
-                      <span class="app-line-badge">21路</span>
-                      <span class="app-row-mid">
-                        <span class="app-row-title">文灶站 · 往厦大西村</span>
-                        <span class="app-row-sub">下一辆 11 分钟</span>
-                      </span>
-                      <span class="app-row-eta">
-                        <span class="app-row-eta-main is-normal">6 分钟</span>
-                        <span class="app-row-eta-sub">4 站</span>
-                      </span>
-                    </button>
-                    <button type="button" class="app-fav-row" data-open-line-detail>
-                      <span class="app-line-badge is-station">站</span>
-                      <span class="app-row-mid">
-                        <span class="app-row-title">文灶站 · 同站一起等</span>
-                        <span class="app-row-sub">1路 3分 · 45路 2分 · 21路 6分</span>
-                      </span>
-                      <span class="app-row-eta">
-                        <span class="app-row-eta-main">2 分钟</span>
-                        <span class="app-row-eta-sub">最快</span>
-                      </span>
-                    </button>
-                  </div>
-
-                  <!-- 真实 NearbySection -->
-                  <div class="app-sec-header">
-                    <span class="app-sec-title">附近</span>
-                    <span class="app-sec-title">文灶站 · 140m</span>
-                  </div>
-                  <div class="app-card-group">
-                    <button type="button" class="app-fav-row" data-open-line-detail>
-                      <span class="app-line-badge">45路</span>
-                      <span class="app-row-mid">
-                        <span class="app-row-title">开往 演武大桥</span>
-                        <span class="app-row-sub">距本站 1 站 · 即将进站</span>
-                      </span>
-                      <span class="app-row-eta">
-                        <span class="app-row-eta-main">即将进站</span>
-                      </span>
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Page 1: RouteScreen（无 FAB -> 自动拉宽胶囊底栏） -->
-                <div class="app-page" data-tab-page="1" hidden>
-                  <div class="app-city-bar">
-                    <span class="app-city-name">路线</span>
-                    <span class="coui-pill coui-pill-neutral">无 FAB 自动拉宽</span>
-                  </div>
-                  <div class="app-card-group">
-                    <div class="app-pref-row">
-                      <div>
-                        <div class="app-pref-title">家 → 公司（自建 2 程换乘）</div>
-                        <div class="app-pref-sub">1路 / 21路 → 文灶站换乘 → 45路</div>
-                      </div>
-                      <span class="coui-pill coui-pill-green">约 24 分</span>
-                    </div>
-                    <div class="app-pref-row" data-open-line-detail>
-                      <div>
-                        <div class="app-pref-title">第 1 程 · 火车站南 → 文灶站</div>
-                        <div class="app-pref-sub">共同下游换乘站已自动交集匹配</div>
-                      </div>
-                      <span class="app-pref-val is-accent">查看 ›</span>
-                    </div>
-                    <div class="app-pref-row">
-                      <div>
-                        <div class="app-pref-title">第 2 程 · 文灶站 → 演武大桥</div>
-                        <div class="app-pref-sub">到换乘站节拍震动后无缝衔接</div>
-                      </div>
-                      <span class="app-pref-val">待衔接</span>
+                  <!-- 底部 SchemePanel 方案面板 -->
+                  <div class="rp-bottom-card">
+                    <div class="rp-handle" aria-hidden="true"></div>
+                    <div id="rp-scheme-tabs" class="rp-scheme-tabs"></div>
+                    <div id="rp-segment-bar" class="rp-segment-bar"></div>
+                    <div id="rp-legs-wrap"></div>
+                    <div class="rp-actions">
+                      <button type="button" id="rp-btn-fav" class="rp-btn-fav">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                        收藏
+                      </button>
+                      <button type="button" id="rp-btn-go" class="rp-btn-go">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>
+                        开始追踪
+                      </button>
                     </div>
                   </div>
                 </div>
 
-                <!-- Page 2: RemindersScreen（右侧 Notes 黄色 + 号融球） -->
+                <!-- Page 2: 1:1 真实 RemindersScreen（NextTriggerHeroCard + ReminderCard + 右下角黄色 + 融球） -->
                 <div class="app-page" data-tab-page="2" hidden>
                   <div class="app-city-bar">
-                    <span class="app-city-name">定时</span>
-                    <span class="coui-pill">点右下角 + 新建</span>
+                    <div style="display:flex;align-items:center;gap:8px">
+                      <span class="app-city-name">定时</span>
+                      <span id="phone-rm-count" class="coui-pill">1 条生效</span>
+                    </div>
                   </div>
-                  <div class="app-group-label">通勤自动追踪</div>
-                  <div class="app-card-group">
-                    <div class="app-pref-row">
-                      <div>
-                        <div class="app-pref-title" style="font-size:1.15rem;font-weight:800">07:30</div>
-                        <div class="app-pref-sub">1路 · 文灶站 · 工作日 · 自动追踪</div>
-                      </div>
-                      <button type="button" class="coui-switch phone-reminder-sw" role="switch" aria-checked="true" aria-label="07:30 提醒"><span class="coui-switch-thumb"></span></button>
+
+                  <div class="rm-hero-card">
+                    <div class="rm-hero-top">
+                      <span class="rm-hero-top-left">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        <span>下一次提醒</span>
+                      </span>
+                      <span class="coui-pill">10 小时后</span>
                     </div>
-                    <div class="app-pref-row">
-                      <div>
-                        <div class="app-pref-title" style="font-size:1.15rem;font-weight:800">18:15</div>
-                        <div class="app-pref-sub">下班回家 · 2 程换乘 · 工作日</div>
+                    <div class="rm-hero-time">明天 07:30</div>
+                    <div class="rm-hero-sub">1路 · 文灶站 上车 · 自动追踪</div>
+                  </div>
+
+                  <div class="app-group-label">全部定时</div>
+
+                  <div class="rm-card">
+                    <div class="rm-card-left">
+                      <div class="rm-time-row">
+                        <span class="rm-time">07:30</span>
+                        <span class="coui-pill">工作日</span>
                       </div>
-                      <button type="button" class="coui-switch phone-reminder-sw" role="switch" aria-checked="false" aria-label="18:15 提醒"><span class="coui-switch-thumb"></span></button>
+                      <div class="rm-line-title">1路 · 开往 厦大（南普陀）</div>
+                      <div class="rm-meta-row">
+                        <span>文灶站 上车</span>
+                        <span class="coui-pill coui-pill-green">自动追踪</span>
+                      </div>
                     </div>
+                    <button type="button" class="coui-switch phone-reminder-sw" role="switch" aria-checked="true" aria-label="07:30 提醒"><span class="coui-switch-thumb"></span></button>
+                  </div>
+
+                  <div class="rm-card is-off">
+                    <div class="rm-card-left">
+                      <div class="rm-time-row">
+                        <span class="rm-time">18:15</span>
+                        <span class="coui-pill coui-pill-neutral">工作日</span>
+                      </div>
+                      <div class="rm-line-title">下班回家 · 2 程换乘</div>
+                      <div class="rm-meta-row">
+                        <span>厦大西村 候车</span>
+                        <span class="coui-pill coui-pill-neutral">仅提醒</span>
+                      </div>
+                    </div>
+                    <button type="button" class="coui-switch phone-reminder-sw" role="switch" aria-checked="false" aria-label="18:15 提醒"><span class="coui-switch-thumb"></span></button>
                   </div>
                 </div>
 
@@ -333,7 +397,6 @@
                 <div class="app-page" data-tab-page="3" hidden>
                   <div class="app-city-bar">
                     <span class="app-city-name">设置</span>
-                    <span class="coui-pill coui-pill-neutral">COUI-Kit</span>
                   </div>
 
                   <div class="app-group-label">显示</div>
@@ -489,6 +552,7 @@
               <div id="phone-toast" class="phone-toast" role="status" aria-live="polite"></div>
             </div>
           </div>
+          <p class="phone-caption-hint">界面数据仅供展示 · 点击内部组件即可体验真实交互</p>
         </div>
       </section>
 
@@ -506,10 +570,10 @@
           <!-- Lab 1: OverlayDropdownPreference / CouiMenu -->
           <article class="lab-card">
             <div class="lab-head">
-              <h3>OverlayDropdownPreference · 磨砂下拉菜单</h3>
-              <span class="coui-pill">锚点三通道弹簧</span>
+              <h3>COUI Menu · 锚点重力弧线磨砂菜单</h3>
+              <span class="coui-pill">28dp 圆角 · 共享滑选遮罩</span>
             </div>
-            <p class="lab-desc">点击下方设置项，磨砂玻璃菜单从锚点弹性展开；支持按住菜单纵向滑动切换高亮项与勾选态。</p>
+            <p class="lab-desc">点击下方设置项，28dp 磨砂菜单按 COUI <code>Menu.kt</code> 重力弧线三通道弹簧展开；选中项以 12% 强调色胶囊标识（无勾），支持按住纵向滑选。</p>
             <div class="coui-group" style="box-shadow:none;background:var(--bg-page)">
               <button type="button" id="lab-drop-rail" class="coui-item">
                 <span class="coui-item-main">

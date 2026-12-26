@@ -1,7 +1,13 @@
 /**
  * COUI-Kit 17 Web Physics & Interactive Component Runtime
- * 参数与交互模型对齐 ItosEO/COUI-Kit 17.0.2（CouiSpring / CouiPressMotion / CouiTouchMotion /
- * Switch / SegmentedControl / Menu(OverlayDropdown) / NavigationBar / WheelPicker / BottomSheet）。
+ * 参数与交互模型严格对齐 ItosEO/COUI-Kit 17.0.2 源码：
+ * - CouiSpring（阻尼谐振子，支持运行中保留初速重定向）
+ * - CouiPressMotion / CouiTouchMotion（跟手橡皮筋位移 + 体积守恒形变）
+ * - Switch（44x24px，可拖拽、速度拉伸、过半/速度回弹吸附）
+ * - SegmentedControl（可拖拽白胶囊切项 + 越界橡皮筋）
+ * - Menu / OverlayDropdownPreference（28px 连续圆角磨砂玻璃、重力弧线三通道弹簧、共享滑动按压遮罩、12% 强调色选中胶囊无勾）
+ * - NavigationBar（透明玻璃胶囊 + 左侧无色搜索融球 + 右侧 Notes 琥珀黄融球 + 横拖跨项预选 + 无 FAB 自动拉宽）
+ * - WheelPicker（惯性甩动 + 3D 景深 + 磁吸回正） & BottomSheet（手势下拉关闭）
  */
 (function (global) {
   "use strict";
@@ -10,7 +16,7 @@
   const reducedMotion =
     global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* ==================== 1. CouiSpring（真实阻尼谐振子，支持运行中保留速度重定向） ==================== */
+  /* ==================== 1. CouiSpring ==================== */
   const activeSprings = new Set();
   let springRaf = 0;
   let lastSpringTs = 0;
@@ -20,7 +26,6 @@
     const rawDt = Math.min((now - lastSpringTs) / 1000, 0.05);
     lastSpringTs = now;
 
-    // 4ms 子步长保证高刚度弹簧（如 response=0.15）在 60Hz 屏幕下也绝对稳定
     const subSteps = Math.max(1, Math.ceil(rawDt / 0.004));
     const dt = rawDt / subSteps;
 
@@ -145,7 +150,7 @@
     }
   }
 
-  /* ==================== 2. CouiTouchMotion + CouiPressMotion（跟手橡皮筋位移 + 体积守恒形变） ==================== */
+  /* ==================== 2. CouiTouchMotion + CouiPressMotion ==================== */
   function rubber(distance, ratio, maximum) {
     if (maximum <= 0) return 0;
     const sign = distance < 0 ? -1 : 1;
@@ -182,26 +187,17 @@
     return Math.max(1.03, 1.03 + (1.14 - 1.03) * (1 - decay));
   }
 
-  /**
-   * 为 COUI 浮动组件挂载真实 CouiPressMotion + CouiTouchMotion（跟手橡皮筋与按压缩放）
-   */
   function attachCouiTouch(el, opts = {}) {
     if (!el) return null;
     const {
       deform = true,
-      stretchDistance = 24,
+      stretchDistance = 22,
       deformDistance = 140,
       onTransform = null,
       allowDrag = true,
     } = opts;
 
-    const state = {
-      tx: 0,
-      ty: 0,
-      sx: 1,
-      sy: 1,
-      press: 1,
-    };
+    const state = { tx: 0, ty: 0, sx: 1, sy: 1, press: 1 };
 
     const apply = () => {
       const fx = state.sx + state.press - 1;
@@ -312,7 +308,7 @@
     };
   }
 
-  /* ==================== 3. CouiSwitch（44x24px，真实拖拽 + 滑块横向拉伸 + 速度吸附弹跳） ==================== */
+  /* ==================== 3. CouiSwitch（44x24px 精确原厂尺寸 + 速度拉伸） ==================== */
   function lerpRgb(c1, c2, t) {
     const r = Math.round(c1[0] + (c2[0] - c1[0]) * t);
     const g = Math.round(c1[1] + (c2[1] - c1[1]) * t);
@@ -326,7 +322,7 @@
     const thumb = btn.querySelector(".coui-switch-thumb");
     if (!thumb) return null;
 
-    const TRAVEL = 20; // 44 - 3*2 - 18
+    const TRAVEL = 20;
     const THUMB_BASE = 18;
     let checked = btn.getAttribute("aria-checked") === "true";
     let pos = checked ? TRAVEL : 0;
@@ -352,7 +348,6 @@
       const pal = getTrackPalette();
       btn.style.backgroundColor = lerpRgb(pal.off, pal.on, frac);
       const w = THUMB_BASE * stretch;
-      // 拉伸时保持靠边锚定不溢出轨道
       const extra = w - THUMB_BASE;
       const drawX = Math.max(0, Math.min(TRAVEL - extra, pos - extra * frac));
       thumb.style.width = `${w.toFixed(2)}px`;
@@ -368,7 +363,7 @@
       checked = next;
       btn.setAttribute("aria-checked", String(checked));
       if (animate) {
-        posSpring.animateTo(checked ? TRAVEL : 0, 0.38, 0.28, { velocity: initVel });
+        posSpring.animateTo(checked ? TRAVEL : 0, 0.4, 0.3, { velocity: initVel });
         stretchSpring.animateTo(1, 0.34, 0.2);
       } else {
         posSpring.snapTo(checked ? TRAVEL : 0);
@@ -438,15 +433,12 @@
     document.addEventListener("coui-theme-change", render);
 
     render();
-    const api = {
-      get checked() { return checked; },
-      setChecked,
-    };
+    const api = { get checked() { return checked; }, setChecked };
     btn._couiSwitch = api;
     return api;
   }
 
-  /* ==================== 4. CouiSegmentedControl（支持拖动指示器切项 + 整条橡皮筋） ==================== */
+  /* ==================== 4. CouiSegmentedControl ==================== */
   function enhanceCouiSegmented(group) {
     if (!group || group._couiSeg) return group && group._couiSeg;
     const thumb = group.querySelector(".coui-segmented-thumb");
@@ -497,9 +489,7 @@
       selectedIdx = clamped;
       sync(true);
       if (changed && emit) {
-        group.dispatchEvent(new CustomEvent("coui-segment-change", {
-          detail: buttons[selectedIdx].dataset.value,
-        }));
+        group.dispatchEvent(new CustomEvent("coui-segment-change", { detail: buttons[selectedIdx].dataset.value }));
       }
     }
 
@@ -513,7 +503,6 @@
       return localX < 0 ? 0 : buttons.length - 1;
     }
 
-    // 整条 SegmentedControl 轻度跟手橡皮筋
     attachCouiTouch(group, { deform: false, stretchDistance: 10 });
 
     let pointerId = null;
@@ -539,12 +528,10 @@
       const dx = e.clientX - startX;
       const first = metricOf(0);
       const last = metricOf(buttons.length - 1);
-      const minX = first.x;
-      const maxX = last.x;
       const raw = startThumbX + dx;
       let clamped = raw;
-      if (raw < minX) clamped = minX + rubber(raw - minX, 0.28, 12);
-      else if (raw > maxX) clamped = maxX + rubber(raw - maxX, 0.28, 12);
+      if (raw < first.x) clamped = first.x + rubber(raw - first.x, 0.28, 12);
+      else if (raw > last.x) clamped = last.x + rubber(raw - last.x, 0.28, 12);
       xSpring.animateTo(clamped, 0.14, 0);
 
       const hoverIdx = hitIndex(e.clientX);
@@ -556,9 +543,7 @@
           b.classList.toggle("is-active", active);
           b.setAttribute("aria-selected", String(active));
         });
-        group.dispatchEvent(new CustomEvent("coui-segment-change", {
-          detail: buttons[selectedIdx].dataset.value,
-        }));
+        group.dispatchEvent(new CustomEvent("coui-segment-change", { detail: buttons[selectedIdx].dataset.value }));
       }
     });
 
@@ -568,11 +553,8 @@
       pointerId = null;
       draggingThumb = false;
       sSpring.animateTo(1, 0.34, 0.25);
-      if (!wasDragging && e) {
-        selectIndex(hitIndex(e.clientX), true);
-      } else {
-        sync(true);
-      }
+      if (!wasDragging && e) selectIndex(hitIndex(e.clientX), true);
+      else sync(true);
     }
 
     group.addEventListener("pointerup", endPointer);
@@ -591,9 +573,7 @@
     });
 
     requestAnimationFrame(() => sync(false));
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => sync(false));
-    }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => sync(false));
     global.addEventListener("resize", () => sync(false));
 
     const api = { selectIndex, sync };
@@ -601,19 +581,50 @@
     return api;
   }
 
-  /* ==================== 5. CouiMenu / OverlayDropdownPreference（锚点三通道弹簧浮层菜单 + 滑动高亮） ==================== */
+  /* ==================== 5. Real COUI Menu（28dp 圆角 + 重力弧线三通道弹簧 + 滑动共享按压遮罩 + 无勾 12% 强调胶囊） ==================== */
   let activeMenuCloser = null;
+
+  function buildGravityArc(startX, startY) {
+    const dx = -startX;
+    const dy = -startY;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 1) {
+      return () => ({ x: 0, y: 0 });
+    }
+    const distWeight = Math.max(0, Math.min(1, (dist - 24) / 280));
+    const dirWeight = Math.min(Math.abs(dx), Math.abs(dy)) / (Math.max(Math.abs(dx), Math.abs(dy)) + 0.0001);
+    const arc = 56 * distWeight * dirWeight;
+    let nx = -dy / dist;
+    let ny = dx / dist;
+    if (ny < 0) { nx = -nx; ny = -ny; }
+    if (Math.abs(ny) < 0.001) { nx = 0; ny = 1; }
+    const gx = nx * arc;
+    const gy = ny * arc;
+    const c1x = startX + dx * 0.35 + gx;
+    const c1y = startY + dy * 0.35 + gy;
+    const c2x = startX + dx * 0.65 + gx;
+    const c2y = startY + dy * 0.65 + gy;
+    return (t) => {
+      const r = 1 - t;
+      return {
+        x: startX * r * r * r + c1x * 3 * r * r * t + c2x * 3 * r * t * t,
+        y: startY * r * r * r + c1y * 3 * r * r * t + c2y * 3 * r * t * t,
+      };
+    };
+  }
 
   function openCouiMenu(anchorEl, options, onSelect, opts = {}) {
     if (activeMenuCloser) {
       const prevAnchor = activeMenuCloser._anchor;
-      activeMenuCloser(true);
+      activeMenuCloser(false);
       if (prevAnchor === anchorEl) return;
     }
 
-    const { align = "right", title = null, container = document.body } = opts;
+    const { align = "right", title = null, container = document.body, clientEvent = null } = opts;
     const isFixed = container === document.body;
-    const hostRect = isFixed ? { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight } : container.getBoundingClientRect();
+    const hostRect = isFixed
+      ? { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight }
+      : container.getBoundingClientRect();
     const aRect = anchorEl.getBoundingClientRect();
 
     const menu = document.createElement("div");
@@ -628,8 +639,21 @@
       menu.appendChild(hdr);
     }
 
+    const listWrap = document.createElement("div");
+    listWrap.className = "coui-popup-list";
+
+    // COUI Menu.kt: 共享滑动按压遮罩（CouiMenuPressedIndicator）
+    const pressedMask = document.createElement("div");
+    pressedMask.className = "coui-popup-pressed-mask";
+    listWrap.appendChild(pressedMask);
+
     const itemEls = [];
     options.forEach((opt, idx) => {
+      if (opt.dividerBefore) {
+        const div = document.createElement("div");
+        div.className = "coui-popup-divider";
+        listWrap.appendChild(div);
+      }
       const row = document.createElement("button");
       row.type = "button";
       row.className = "coui-popup-item" + (opt.selected ? " is-selected" : "");
@@ -637,74 +661,110 @@
       row.setAttribute("aria-checked", String(Boolean(opt.selected)));
       row.dataset.index = String(idx);
 
-      const labelWrap = document.createElement("span");
-      labelWrap.className = "coui-popup-label-wrap";
-      const mainText = document.createElement("span");
-      mainText.className = "coui-popup-label";
-      mainText.textContent = opt.label;
-      labelWrap.appendChild(mainText);
-      if (opt.summary) {
-        const sub = document.createElement("span");
-        sub.className = "coui-popup-summary";
-        sub.textContent = opt.summary;
-        labelWrap.appendChild(sub);
-      }
-      row.appendChild(labelWrap);
+      const textSpan = document.createElement("span");
+      textSpan.className = "coui-popup-label";
+      textSpan.textContent = opt.label;
+      row.appendChild(textSpan);
 
-      const check = document.createElement("span");
-      check.className = "coui-popup-check";
-      check.innerHTML = opt.selected
-        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>'
-        : "";
-      row.appendChild(check);
-
-      menu.appendChild(row);
+      listWrap.appendChild(row);
       itemEls.push(row);
     });
 
+    menu.appendChild(listWrap);
     container.appendChild(menu);
 
-    // 计算相对锚点位置，防越界
+    // 精确对齐锚点（对齐 COUI PopupPositionProvider）
     const mRect = menu.getBoundingClientRect();
     const pad = 10;
-    let left =
-      align === "right"
-        ? aRect.right - hostRect.left - mRect.width
-        : aRect.left - hostRect.left;
+    const anchorRightX = aRect.right - hostRect.left;
+    const anchorLeftX = aRect.left - hostRect.left;
+    let left = align === "right" ? anchorRightX - mRect.width : anchorLeftX;
     left = Math.max(pad, Math.min(hostRect.width - mRect.width - pad, left));
 
     const spaceBelow = hostRect.height - (aRect.bottom - hostRect.top);
-    const openUpward = spaceBelow < mRect.height + 16 && aRect.top - hostRect.top > mRect.height + 16;
+    const openUpward = spaceBelow < mRect.height + 14 && aRect.top - hostRect.top > mRect.height + 14;
     let top = openUpward
-      ? aRect.top - hostRect.top - mRect.height - 6
-      : aRect.bottom - hostRect.top + 6;
+      ? aRect.top - hostRect.top - mRect.height - 4
+      : aRect.bottom - hostRect.top + 4;
     top = Math.max(pad, Math.min(hostRect.height - mRect.height - pad, top));
 
     menu.style.left = `${left}px`;
     menu.style.top = `${top}px`;
-    const originX = align === "right" ? "88%" : "14%";
-    const originY = openUpward ? "100%" : "0%";
-    menu.style.transformOrigin = `${originX} ${originY}`;
+    menu.style.transformOrigin = "50% 50%";
 
-    // COUI 三通道弹簧（scale + opacity + translateY）
-    let scaleVal = 0.72;
-    let opacityVal = 0;
-    let shiftVal = openUpward ? 10 : -10;
+    // 计算真实重力弧线起点（触点或锚点边沿相对菜单中心的向量）
+    const menuCx = left + mRect.width / 2;
+    const menuCy = top + mRect.height / 2;
+    const anchorX = clientEvent
+      ? clientEvent.clientX - hostRect.left
+      : align === "right"
+      ? anchorRightX - 18
+      : anchorLeftX + 18;
+    const anchorY = clientEvent
+      ? clientEvent.clientY - hostRect.top
+      : openUpward
+      ? aRect.top - hostRect.top
+      : aRect.bottom - hostRect.top;
+
+    const evalPath = buildGravityArc(anchorX - menuCx, anchorY - menuCy);
+
+    // COUI MenuMotion.kt 精确三通道弹簧参数
+    let pathP = 0;
+    let scaleP = 0.22;
+    let alphaP = 0;
     const renderFrame = () => {
-      menu.style.opacity = `${Math.max(0, Math.min(1, opacityVal)).toFixed(3)}`;
-      menu.style.transform = `translate3d(0, ${shiftVal.toFixed(2)}px, 0) scale(${Math.max(0.01, scaleVal).toFixed(4)})`;
+      const pos = evalPath(pathP);
+      const s = Math.max(0.01, scaleP);
+      menu.style.opacity = `${Math.max(0, Math.min(1, alphaP)).toFixed(3)}`;
+      menu.style.transform = `translate3d(${pos.x.toFixed(2)}px, ${pos.y.toFixed(2)}px, 0) scale(${s.toFixed(4)})`;
     };
-    const scaleSp = new CouiSpring(scaleVal, 0.002, (v) => { scaleVal = v; renderFrame(); });
-    const alphaSp = new CouiSpring(opacityVal, 0.005, (v) => { opacityVal = v; renderFrame(); });
-    const shiftSp = new CouiSpring(shiftVal, 0.1, (v) => { shiftVal = v; renderFrame(); });
+
+    const pathSp = new CouiSpring(pathP, 0.001, (v) => { pathP = v; renderFrame(); });
+    const scaleSp = new CouiSpring(scaleP, 0.001, (v) => { scaleP = v; renderFrame(); });
+    const alphaSp = new CouiSpring(alphaP, 0.004, (v) => { alphaP = v; renderFrame(); });
 
     renderFrame();
-    scaleSp.animateTo(1, 0.34, 0.16);
-    alphaSp.animateTo(1, 0.22, 0);
-    shiftSp.animateTo(0, 0.32, 0.12);
+    pathSp.animateTo(1, 0.29, 0.13);
+    scaleSp.animateTo(1, 0.4, 0.2);
+    alphaSp.animateTo(1, 0.27, 0);
+
+    // 共享滑动按压遮罩弹簧（Menu.kt: response = 0.15, bounce = 0）
+    let maskY = 0;
+    let maskAlpha = 0;
+    const renderMask = () => {
+      pressedMask.style.opacity = maskAlpha.toFixed(3);
+      pressedMask.style.transform = `translate3d(0, ${maskY.toFixed(2)}px, 0)`;
+    };
+    const maskYSp = new CouiSpring(0, 0.15, (v) => { maskY = v; renderMask(); });
+    const maskASp = new CouiSpring(0, 0.01, (v) => { maskAlpha = v; renderMask(); });
 
     let closed = false;
-    let draggingMenu = false;
+    let pointerDown = false;
+    let activeIdx = null;
+
+    function rowIndexAt(clientY, clientX) {
+      const mr = menu.getBoundingClientRect();
+      if (clientX < mr.left || clientX > mr.right) return null;
+      for (let i = 0; i < itemEls.length; i++) {
+        const r = itemEls[i].getBoundingClientRect();
+        if (clientY >= r.top && clientY <= r.bottom) return i;
+      }
+      return null;
+    }
+
+    function moveMaskTo(idx, snap = false) {
+      if (idx === null || !itemEls[idx]) {
+        maskASp.animateTo(0, 0.18, 0);
+        return;
+      }
+      const targetY = itemEls[idx].offsetTop;
+      if (snap || maskAlpha < 0.05) {
+        maskYSp.snapTo(targetY);
+      } else {
+        maskYSp.animateTo(targetY, 0.15, 0);
+      }
+      maskASp.animateTo(1, 0.12, 0);
+    }
 
     function close(immediate = false) {
       if (closed) return;
@@ -717,46 +777,65 @@
         return;
       }
       menu.style.pointerEvents = "none";
-      scaleSp.animateTo(0.76, 0.24, 0);
-      shiftSp.animateTo(openUpward ? 8 : -8, 0.24, 0);
-      alphaSp.animateTo(0, 0.18, 0, { onEnd: () => menu.remove() });
+      pathSp.animateTo(0, 0.26, 0);
+      scaleSp.animateTo(0.28, 0.21, 0);
+      alphaSp.animateTo(0, 0.23, 0, { onEnd: () => menu.remove() });
     }
     close._anchor = anchorEl;
     activeMenuCloser = close;
 
-    function highlightAt(clientY) {
-      let hit = null;
-      itemEls.forEach((el) => {
-        const r = el.getBoundingClientRect();
-        const inside = clientY >= r.top && clientY <= r.bottom;
-        el.classList.toggle("is-hover", inside);
-        if (inside) hit = el;
-      });
-      return hit;
-    }
+    listWrap.addEventListener("pointerdown", (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      pointerDown = true;
+      activeIdx = rowIndexAt(e.clientY, e.clientX);
+      moveMaskTo(activeIdx, true);
+      listWrap.setPointerCapture(e.pointerId);
+    });
 
-    menu.addEventListener("pointerdown", (e) => {
-      draggingMenu = true;
-      highlightAt(e.clientY);
-    });
-    menu.addEventListener("pointermove", (e) => {
-      if (draggingMenu) highlightAt(e.clientY);
-    });
-    menu.addEventListener("pointerup", (e) => {
-      const hit = highlightAt(e.clientY) || e.target.closest(".coui-popup-item");
-      draggingMenu = false;
-      if (hit) {
-        const idx = Number(hit.dataset.index);
-        const picked = options[idx];
-        close(false);
-        if (picked && onSelect) onSelect(picked.value, picked);
+    listWrap.addEventListener("pointermove", (e) => {
+      if (!pointerDown) {
+        // 桌面悬停也有轻柔滑动预览
+        const hoverIdx = rowIndexAt(e.clientY, e.clientX);
+        if (hoverIdx !== activeIdx) {
+          activeIdx = hoverIdx;
+          moveMaskTo(activeIdx, false);
+        }
+        return;
       }
+      const nextIdx = rowIndexAt(e.clientY, e.clientX);
+      if (nextIdx !== activeIdx) {
+        activeIdx = nextIdx;
+        moveMaskTo(activeIdx, false);
+      }
+    });
+
+    listWrap.addEventListener("pointerleave", () => {
+      if (!pointerDown) {
+        activeIdx = null;
+        moveMaskTo(null);
+      }
+    });
+
+    listWrap.addEventListener("pointerup", (e) => {
+      if (!pointerDown) return;
+      pointerDown = false;
+      const finalIdx = rowIndexAt(e.clientY, e.clientX);
+      moveMaskTo(null);
+      if (finalIdx !== null && options[finalIdx]) {
+        const picked = options[finalIdx];
+        close(false);
+        if (onSelect) onSelect(picked.value, picked);
+      }
+    });
+
+    listWrap.addEventListener("pointercancel", () => {
+      pointerDown = false;
+      activeIdx = null;
+      moveMaskTo(null);
     });
 
     function onOutside(e) {
-      if (!menu.contains(e.target) && !anchorEl.contains(e.target)) {
-        close(false);
-      }
+      if (!menu.contains(e.target) && !anchorEl.contains(e.target)) close(false);
     }
     function onKey(e) {
       if (e.key === "Escape") close(false);
@@ -770,7 +849,7 @@
     return close;
   }
 
-  /* ==================== 6. CouiWheelPicker（惯性拖拽 + 滚轮 + 3D 景深磁吸） ==================== */
+  /* ==================== 6. CouiWheelPicker ==================== */
   function enhanceCouiWheel(el, config) {
     if (!el) return null;
     const { min = 0, max = 23, step = 1, value = 7, pad = 2, onChange = null } = config;
@@ -814,11 +893,8 @@
       const changed = clamped !== index;
       index = clamped;
       const targetY = index * ITEM_H;
-      if (animate) {
-        scrollSp.animateTo(targetY, 0.36, 0.1, { velocity: vel });
-      } else {
-        scrollSp.snapTo(targetY);
-      }
+      if (animate) scrollSp.animateTo(targetY, 0.36, 0.1, { velocity: vel });
+      else scrollSp.snapTo(targetY);
       if (changed && onChange) onChange(values[index]);
     }
 
@@ -860,8 +936,7 @@
       if (!dragging) return;
       dragging = false;
       const projected = scrollY + vy * 0.14;
-      const nearest = Math.round(projected / ITEM_H);
-      commitIndex(nearest, true, Math.max(-700, Math.min(700, vy * 0.45)));
+      commitIndex(Math.round(projected / ITEM_H), true, Math.max(-700, Math.min(700, vy * 0.45)));
     }
 
     el.addEventListener("pointerup", endDrag);
@@ -874,14 +949,11 @@
     requestAnimationFrame(render);
     return {
       get value() { return values[index]; },
-      setValue(v) {
-        const i = values.indexOf(v);
-        if (i >= 0) commitIndex(i, true);
-      },
+      setValue(v) { const i = values.indexOf(v); if (i >= 0) commitIndex(i, true); },
     };
   }
 
-  /* ==================== 7. CouiBottomSheet（支持手势下拉关闭 + 上拉橡皮筋阻尼） ==================== */
+  /* ==================== 7. CouiBottomSheet（手势下拉关闭 + 上拉阻尼） ==================== */
   function enhanceDraggableSheet(backdrop, sheet, onDismiss) {
     if (!backdrop || !sheet) return;
     const handleArea = sheet.querySelector(".coui-sheet-drag-zone") || sheet.querySelector(".coui-sheet-toolbar");
@@ -951,7 +1023,7 @@
     handleArea.addEventListener("pointercancel", finish);
   }
 
-  /* ==================== 8. CouiNavigationBar（横拖跨项预选 + 整栏橡皮筋 + 真实融球 + 无 FAB 拉宽） ==================== */
+  /* ==================== 8. CouiNavigationBar ==================== */
   function createCouiNavBar(rootEl, opts = {}) {
     if (!rootEl) return null;
     const capsule = rootEl.querySelector(".cnb-capsule-ui");
@@ -961,15 +1033,20 @@
     const gooLayer = rootEl.querySelector(".cnb-goo-layer");
     const { onSelect = null, onLeftClick = null, onRightClick = null } = opts;
 
+    // 仅在按下/拖拽时浮现的滑动跟手柔光胶囊（松手淡出，对齐 showSelectionIndicator = false）
+    const dragPill = document.createElement("span");
+    dragPill.className = "cnb-drag-pill";
+    dragPill.setAttribute("aria-hidden", "true");
+    capsule.insertBefore(dragPill, capsule.firstChild);
+
     let selected = 0;
     let pending = null;
     let draggingCapsule = false;
     let pointerId = null;
 
-    // 真实跟手橡皮筋（中间胶囊 + 左右融球各自独立）
     const capsuleTouch = attachCouiTouch(capsule, {
       deform: true,
-      stretchDistance: 16,
+      stretchDistance: 14,
       deformDistance: 150,
       onTransform: (tx, ty, sx, sy) => {
         capsule.style.transform = `translate3d(calc(-50% + ${tx.toFixed(2)}px), ${ty.toFixed(2)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
@@ -983,7 +1060,7 @@
     if (leftFab) {
       attachCouiTouch(leftFab, {
         deform: true,
-        stretchDistance: 18,
+        stretchDistance: 16,
         onTransform: (tx, ty, sx, sy) => {
           leftFab.style.setProperty("--fab-tx", `${tx.toFixed(2)}px`);
           leftFab.style.setProperty("--fab-ty", `${ty.toFixed(2)}px`);
@@ -1002,7 +1079,7 @@
     if (rightFab) {
       attachCouiTouch(rightFab, {
         deform: true,
-        stretchDistance: 18,
+        stretchDistance: 16,
         onTransform: (tx, ty, sx, sy) => {
           rightFab.style.setProperty("--fab-tx", `${tx.toFixed(2)}px`);
           rightFab.style.setProperty("--fab-ty", `${ty.toFixed(2)}px`);
@@ -1021,10 +1098,11 @@
     function paintSelection() {
       const preview = pending !== null ? pending : selected;
       tabs.forEach((btn, idx) => {
-        const active = idx === preview;
-        btn.classList.toggle("is-active", active);
+        btn.classList.toggle("is-active", idx === preview);
         btn.setAttribute("aria-selected", String(idx === selected));
       });
+      dragPill.style.transform = `translate3d(${preview * 100}%, 0, 0)`;
+      dragPill.classList.toggle("is-visible", draggingCapsule);
     }
 
     function hitTab(clientX) {
@@ -1033,7 +1111,6 @@
       return Math.max(0, Math.min(tabs.length - 1, Math.floor(frac * tabs.length)));
     }
 
-    // 原厂 NavigationBar 拖拽跨项预选（松手时提交 onSelection）
     capsule.addEventListener("pointerdown", (e) => {
       if (e.button !== undefined && e.button !== 0) return;
       pointerId = e.pointerId;
@@ -1075,16 +1152,13 @@
       paintSelection();
     });
 
-    // 严格复现 MaterialAppTabBar.kt 的融球收拢 -> 拉宽 / 收窄 -> 融出时序
     let widenTimer = 0;
     function setFabVisibility(showLeft, showRight) {
       clearTimeout(widenTimer);
       const wantWide = !showLeft && !showRight;
       if (wantWide) {
         rootEl.classList.add("no-left", "no-right");
-        widenTimer = setTimeout(() => {
-          rootEl.classList.add("is-wide");
-        }, 240);
+        widenTimer = setTimeout(() => { rootEl.classList.add("is-wide"); }, 240);
       } else {
         const wasWide = rootEl.classList.contains("is-wide");
         rootEl.classList.remove("is-wide");
@@ -1092,11 +1166,8 @@
           rootEl.classList.toggle("no-left", !showLeft);
           rootEl.classList.toggle("no-right", !showRight);
         };
-        if (wasWide) {
-          widenTimer = setTimeout(applyFabs, 180);
-        } else {
-          applyFabs();
-        }
+        if (wasWide) widenTimer = setTimeout(applyFabs, 180);
+        else applyFabs();
       }
     }
 
