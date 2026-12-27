@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="乐追（ReTrackr）—— 开源、零广告的 Android 实时公交到站追踪应用。基于 COUI-Kit 17 与 Kotlin Multiplatform 构建，页面内嵌网页演示仅供参考基本功能及布局，具体体验请实机安装。">
+  <meta name="description" content="乐追（ReTrackr）—— 开源、零广告的 Android 实时公交到站追踪应用。基于 COUI-Kit 与 Kotlin Multiplatform 构建，页面内嵌网页演示仅供参考基本功能及布局，具体体验请实机安装。">
   <title>乐追 · ReTrackr — Android 实时公交到站追踪</title>
-  <link rel="icon" href="./retrackr-logo.svg?v=7" type="image/svg+xml">
-  <script src="./theme.js?v=7"></script>
-  <link rel="stylesheet" href="./style.css?v=7">
-  <script src="./coui-kit-web.js?v=7" defer></script>
-  <script src="./app.js?v=7" defer></script>
+  <link rel="icon" href="./retrackr-logo.svg?v=8" type="image/svg+xml">
+  <script src="./theme.js?v=8"></script>
+  <link rel="stylesheet" href="./style.css?v=8">
+  <script src="./coui-kit-web.js?v=8" defer></script>
+  <script src="./app.js?v=8" defer></script>
 </head>
 <body>
 <!-- COUI 6 层渐进顶栏模糊 -->
@@ -21,7 +21,7 @@
     <!-- COUI 悬浮胶囊顶部导航 -->
     <header class="top-nav" aria-label="顶部导航">
       <a class="brand" href="#top" aria-label="乐追 ReTrackr 首页">
-        <img class="brand-icon" src="./retrackr-logo.svg?v=7" alt="" width="34" height="34">
+        <img class="brand-icon" src="./retrackr-logo.svg?v=8" alt="" width="34" height="34">
         <span class="brand-text">
           <span class="brand-name">乐追</span>
           <span class="brand-sub">ReTrackr</span>
@@ -29,7 +29,7 @@
       </a>
 
       <nav class="nav-links" aria-label="主导航">
-        <a class="nav-link" href="#coui-lab">COUI 17 组件体验</a>
+        <a class="nav-link" href="#coui-lab">COUI-Kit 组件体验</a>
         <a class="nav-link" href="#features">核心特性</a>
         <a class="nav-link" href="#experience">设计架构</a>
         <a class="nav-link" href="#download">版本与下载</a>
@@ -43,6 +43,16 @@
             <path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56v-2.02c-3.2.7-3.88-1.38-3.88-1.38-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 12 .5Z"/>
           </svg>
         </a>
+        <div class="theme-color-wrap">
+          <button type="button" id="theme-color-btn" class="icon-circle-btn theme-color-btn" aria-label="切换主题预制色" aria-haspopup="true" aria-expanded="false" aria-controls="theme-color-popover" title="切换主题预制色" hidden></button>
+          <div id="theme-color-popover" class="theme-color-popover" role="dialog" aria-label="选择主题预制色" hidden>
+            <div class="theme-popover-head">
+              <span class="theme-popover-title">主题预制色</span>
+              <span id="theme-color-current" class="coui-pill">COUI 默认</span>
+            </div>
+            <div id="theme-swatch-grid" class="theme-swatch-grid" role="radiogroup" aria-label="主题预制色列表"></div>
+          </div>
+        </div>
         <button type="button" id="theme-toggle-btn" class="icon-circle-btn theme-toggle-btn" aria-label="切换到夜间模式" aria-pressed="false" title="切换到夜间模式" hidden></button>
         <button type="button" id="mobile-menu-btn" class="icon-circle-btn mobile-menu-btn" aria-label="打开导航菜单" aria-expanded="false" aria-controls="mobile-nav-sheet">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -55,7 +65,7 @@
 
     <!-- 移动端折叠导航弹层 -->
     <nav id="mobile-nav-sheet" class="mobile-nav-sheet" aria-label="移动端导航" hidden>
-      <a href="#coui-lab">COUI 17 组件体验 <span aria-hidden="true">›</span></a>
+      <a href="#coui-lab">COUI-Kit 组件体验 <span aria-hidden="true">›</span></a>
       <a href="#features">核心特性 <span aria-hidden="true">›</span></a>
       <a href="#experience">设计架构 <span aria-hidden="true">›</span></a>
       <a href="#download">版本与下载 <span aria-hidden="true">›</span></a>
@@ -70,7 +80,7 @@
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
           <a class="hero-eyebrow" href="#coui-lab">
-            <span class="hero-eyebrow-ver">COUI-Kit 17</span>
+            <span class="hero-eyebrow-ver">COUI-Kit</span>
             <span>基本功能与布局演示（非 1:1 效果）</span>
             <span aria-hidden="true">›</span>
           </a>
@@ -311,7 +321,7 @@
                       <rect class="rp-map-park" x="228" y="196" width="96" height="68" rx="16"/>
                       <path class="rp-map-road" stroke-width="14" d="M 0 185 L 360 185 M 0 288 L 360 288 M 122 0 L 122 410 M 246 0 L 246 410"/>
                       <path class="rp-map-road-sub" stroke-width="7" d="M 0 252 L 360 252 M 0 340 L 360 340 M 64 90 L 64 380 M 182 90 L 182 380 M 296 90 L 296 380"/>
-                      <path id="rp-map-route-path" d="M 64 185 L 122 185 L 122 252 L 246 252 L 246 340 L 296 340" fill="none" stroke="#0080ff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                      <path id="rp-map-route-path" d="M 64 185 L 122 185 L 122 252 L 246 252 L 246 340 L 296 340" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
                       <circle cx="64" cy="185" r="8" fill="#00bd13" stroke="#ffffff" stroke-width="3"/>
                       <circle cx="296" cy="340" r="8" fill="#eb3b2f" stroke="#ffffff" stroke-width="3"/>
                     </svg>
@@ -441,6 +451,13 @@
                         <span class="app-pref-sub">同步控制整站日夜模式</span>
                       </span>
                       <span class="app-pref-val is-accent"><span id="phone-pref-theme-val">浅色</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+                    </button>
+                    <button type="button" id="phone-pref-color" class="app-pref-row">
+                      <span>
+                        <span class="app-pref-title">主题配色</span>
+                        <span class="app-pref-sub">COUI 默认与 6 款 App 预制色</span>
+                      </span>
+                      <span class="app-pref-val is-accent"><span id="phone-pref-color-dot" class="app-pref-color-dot" aria-hidden="true"></span><span id="phone-pref-color-val">COUI 默认</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
                     </button>
                   </div>
 
@@ -632,11 +649,11 @@
         </div>
       </section>
 
-      <!-- ==================== COUI-Kit 17 交互组件实验室（Web 模拟演示） ==================== -->
+      <!-- ==================== COUI-Kit 交互组件实验室（Web 模拟演示） ==================== -->
       <section id="coui-lab" class="section reveal" aria-labelledby="lab-title">
         <div class="section-header">
           <div>
-            <h2 id="lab-title" class="section-title">COUI-Kit 17 交互组件演示</h2>
+            <h2 id="lab-title" class="section-title">COUI-Kit 交互组件演示</h2>
             <p class="section-subtitle">参考 COUI-Kit 交互逻辑构建的 Web 模拟演示（非 1:1 效果，仅供参考基本功能及布局，具体体验请实机安装）。</p>
           </div>
           <span class="coui-pill">Web 交互示意</span>
@@ -848,7 +865,7 @@
             <div>
               <span class="coui-pill">ColorOS 17 设计标准</span>
               <h3>全链路接入 COUI-Kit 与 Lucide Icons</h3>
-              <p>主线版全面采用 <strong>COUI-Kit 17.0.2</strong> 体系，对齐 ColorOS 17 原厂的连续曲率圆角、渐进模糊顶栏、悬浮玻璃胶囊底栏与物理弹簧曲线；图标遵循 COUI-Kit 官方规范，通用图标全面迁移至 24×24、2dp 圆头描边的 Lucide Icons。</p>
+              <p>主线版全面采用 <strong>COUI-Kit</strong> 体系，对齐 ColorOS 17 原厂的连续曲率圆角、渐进模糊顶栏、悬浮玻璃胶囊底栏与物理弹簧曲线；图标遵循 COUI-Kit 官方规范，通用图标全面迁移至 24×24、2dp 圆头描边的 Lucide Icons。</p>
               <ul class="deep-points">
                 <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><strong>无 FAB 自适应宽底栏</strong>：左右无悬浮圆钮时先完成融球融合，再平滑拉宽底栏胶囊。</span></li>
                 <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><strong>原厂级触感与微动效</strong>：切换城市双箭头错拍呼吸弹性动画、底栏页签横拖预选、原生边缘侧滑预测性返回。</span></li>
@@ -863,7 +880,7 @@
           <div class="coui-group-wrap">
             <h4 class="coui-group-title">视觉与交互规格</h4>
             <div class="coui-group">
-              <div class="coui-item"><div class="coui-item-main"><div class="coui-item-title">UI 组件库</div><div class="coui-item-summary">大标题折叠顶栏、悬浮胶囊底栏、磨砂弹层、内联滚轮</div></div><div class="coui-item-value is-accent">COUI-Kit 17.0.2</div></div>
+              <div class="coui-item"><div class="coui-item-main"><div class="coui-item-title">UI 组件库</div><div class="coui-item-summary">大标题折叠顶栏、悬浮胶囊底栏、磨砂弹层、内联滚轮</div></div><div class="coui-item-value is-accent">COUI-Kit</div></div>
               <div class="coui-item"><div class="coui-item-main"><div class="coui-item-title">图标体系</div><div class="coui-item-summary">彻底清零 Material Icons，按规范混用 COUI 专属图标</div></div><div class="coui-item-value">Lucide + COUI</div></div>
               <div class="coui-item"><div class="coui-item-main"><div class="coui-item-title">主题配色</div><div class="coui-item-summary">COUI 原生蓝与多套 HCT 主题色板，支持原样跟随系统</div></div><div class="coui-item-value">浅色 / OLED 深色</div></div>
               <div class="coui-item"><div class="coui-item-main"><div class="coui-item-title">二级页转场</div><div class="coui-item-summary">支持独立 Activity 与系统原生边缘侧滑预测性返回</div></div><div class="coui-item-value">Navigation 3</div></div>
@@ -963,7 +980,7 @@
               <h3 class="branch-name">COUI-Kit 主线版</h3>
               <span class="coui-pill">推荐 · 主力维护</span>
             </div>
-            <p class="branch-desc">采用 ColorOS 17（COUI-Kit 17.0.2）全新视觉与 Lucide Icons 图标体系，支持悬浮玻璃底栏与液态融球、无 FAB 自动拉宽、无旋转双箭头城市切换与定时内联滚轮。</p>
+            <p class="branch-desc">采用 ColorOS 17 设计语言（COUI-Kit）与 Lucide Icons 图标体系，支持悬浮玻璃底栏与液态融球、无 FAB 自动拉宽、无旋转双箭头城市切换与定时内联滚轮。</p>
             <ul class="branch-specs">
               <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>系统要求：<strong>Android 12（API 31）及以上</strong>（推荐 Android 14+）</span></li>
               <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>架构支持：<code>arm64-v8a</code>（全面通过 16KB 页大小对齐校验）</span></li>
@@ -1055,7 +1072,7 @@
         <div class="coui-group">
           <div class="faq-row is-open">
             <button type="button" class="coui-item faq-item" aria-expanded="true"><span class="coui-item-main"><span class="coui-item-title">为什么 COUI-Kit 主线版最低需要 Android 12，老系统设备怎么办？</span></span><svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
-            <div class="faq-answer"><div class="faq-answer-inner"><p><code>COUI-Kit 17.0.x</code> 依赖 Android 12+ 的图形与窗口接口（Android 13+ AGSL 模糊、Android 14+ 浮动玻璃与融球表面），库基线固定为 <code>minSdk = 31</code>。如果你的设备停留在 Android 8.0–11 或使用 32 位架构，点击「下载地址」选择 <strong>Classic 经典兼容版</strong> 即可，核心公交追踪体验同样完整。</p></div></div>
+            <div class="faq-answer"><div class="faq-answer-inner"><p><code>COUI-Kit</code> 依赖 Android 12+ 的图形与窗口接口（Android 13+ AGSL 模糊、Android 14+ 浮动玻璃与融球表面），库基线固定为 <code>minSdk = 31</code>。如果你的设备停留在 Android 8.0–11 或使用 32 位架构，点击「下载地址」选择 <strong>Classic 经典兼容版</strong> 即可，核心公交追踪体验同样完整。</p></div></div>
           </div>
           <div class="faq-row">
             <button type="button" class="coui-item faq-item" aria-expanded="false"><span class="coui-item-main"><span class="coui-item-title">如何开启 ColorOS 流体云 / 澎湃 OS 焦点通知 / Android 16 实时活动？</span></span><svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>

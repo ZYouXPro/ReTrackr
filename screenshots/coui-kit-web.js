@@ -1,6 +1,6 @@
 /**
- * COUI-Kit 17 Web Physics, SDF Metaball & Interactive Component Runtime
- * 严格对齐 ItosEO/COUI-Kit 17.0.2 源码：
+ * COUI-Kit Web Physics, SDF Metaball & Interactive Component Runtime
+ * 严格对齐 ItosEO/COUI-Kit 源码：
  * 1. CouiSpring（阻尼谐振子，4ms 子步长，重定向保留速度）
  * 2. CouiTouchMotion / CouiPressMotion（橡皮筋位移 + 体积守恒拉伸形变）
  * 3. CouiSwitch（44x24px，可拖拽、速度拉伸、过半/速度回弹吸附）
@@ -339,6 +339,28 @@
     return `rgba(${r}, ${g}, ${b}, ${a})`;
   }
 
+  function readAccentRgb() {
+    const dark = document.documentElement.dataset.theme === "night";
+    const raw = getComputedStyle(document.documentElement).getPropertyValue("--accent-rgb").trim();
+    if (raw) {
+      const nums = raw.split(",").map((s) => Number(s.trim()));
+      if (nums.length === 3 && nums.every((n) => Number.isFinite(n))) {
+        return nums;
+      }
+    }
+    return dark ? [26, 140, 255] : [0, 128, 255];
+  }
+
+  function getRightFabRgb() {
+    const dark = document.documentElement.dataset.theme === "night";
+    const preset = document.documentElement.dataset.preset || "coui";
+    // 对齐 MaterialAppTabBar.kt：COUI 默认配色用 Notes 琥珀黄，切到预制主题色后跟随主题强调色
+    if (preset === "coui") {
+      return dark ? [229, 161, 0] : [255, 178, 0];
+    }
+    return readAccentRgb();
+  }
+
   function enhanceCouiSwitch(btn, onChange) {
     if (!btn || btn._couiSwitch) return btn && btn._couiSwitch;
     const thumb = btn.querySelector(".coui-switch-thumb");
@@ -359,9 +381,10 @@
 
     function getTrackPalette() {
       const dark = document.documentElement.dataset.theme === "night";
+      const accent = readAccentRgb();
       return {
         off: dark ? [255, 255, 255, 0.25] : [0, 0, 0, 0.16],
-        on: dark ? [26, 140, 255, 1] : [0, 128, 255, 1],
+        on: [accent[0], accent[1], accent[2], 1],
       };
     }
 
@@ -1243,7 +1266,8 @@
         gl.useProgram(prog);
 
         const dark = document.documentElement.dataset.theme === "night" ? 1.0 : 0.0;
-        const notesRgb = dark > 0.5 ? [229 / 255, 161 / 255, 0] : [255 / 255, 178 / 255, 0];
+        const fabRgb255 = getRightFabRgb();
+        const notesRgb = [fabRgb255[0] / 255, fabRgb255[1] / 255, fabRgb255[2] / 255];
 
         gl.uniform2f(u.res, pw, ph);
         gl.uniform1f(u.dpr, dpr);
@@ -1285,9 +1309,10 @@
           ctx.restore();
         };
         const neutral = dark ? "rgba(44,44,48,0.9)" : "rgba(255,255,255,0.92)";
+        const fabRgb255 = getRightFabRgb();
         drawPill(state.left, neutral);
         drawPill(state.cap, neutral);
-        drawPill(state.right, dark ? "#e5a100" : "#ffb200");
+        drawPill(state.right, `rgb(${fabRgb255[0]}, ${fabRgb255[1]}, ${fabRgb255[2]})`);
       },
     };
   }

@@ -748,12 +748,34 @@
             { value: "night", label: "深色", selected: isNight },
           ],
           (val) => {
-            document.documentElement.dataset.theme = val;
-            try { localStorage.setItem("retrackr-coui-theme", val); } catch (_) {}
-            document.dispatchEvent(new CustomEvent("coui-theme-change", { detail: val }));
-            document.getElementById("phone-pref-theme-val").textContent = val === "night" ? "深色" : "浅色";
+            if (window.CouiThemeManager) {
+              window.CouiThemeManager.setTheme(val, true);
+            } else {
+              document.documentElement.dataset.theme = val;
+              try { localStorage.setItem("retrackr-coui-theme", val); } catch (_) {}
+              document.dispatchEvent(new CustomEvent("coui-theme-change", { detail: { theme: val } }));
+            }
           },
           { align: "right", container: phoneScreen, clientEvent: e }
+        );
+      });
+    }
+
+    const prefColor = document.getElementById("phone-pref-color");
+    if (prefColor) {
+      prefColor.addEventListener("click", (e) => {
+        const tm = window.CouiThemeManager;
+        const presets = tm ? tm.PRESETS : [];
+        const cur = tm ? tm.getPreset() : (document.documentElement.dataset.preset || "coui");
+        C.openCouiMenu(
+          prefColor,
+          presets.map((p) => ({ value: p.id, label: p.label, selected: p.id === cur })),
+          (val) => {
+            if (tm) tm.setPreset(val, true);
+            const meta = presets.find((p) => p.id === val);
+            if (meta) showToast(`已切换主题配色：${meta.label}`);
+          },
+          { align: "right", title: "主题预制色", container: phoneScreen, clientEvent: e }
         );
       });
     }
@@ -797,7 +819,7 @@
         openPhoneSheet("关于乐追", (body) => {
           body.innerHTML =
             '<div style="text-align:center;padding:6px 0 8px">' +
-            '<img src="./retrackr-logo.svg?v=7" width="60" height="60" alt="" style="filter:drop-shadow(0 4px 10px rgba(15,23,42,.15))">' +
+            '<img src="./retrackr-logo.svg?v=8" width="60" height="60" alt="" style="filter:drop-shadow(0 4px 10px rgba(15,23,42,.15))">' +
             '<div style="font-size:1.05rem;font-weight:700;margin-top:6px">乐追 · ReTrackr</div>' +
             "</div>" +
             '<div class="app-card-group" style="margin:0">' +
@@ -814,6 +836,14 @@
     const syncThemeText = () => {
       const el = document.getElementById("phone-pref-theme-val");
       if (el) el.textContent = document.documentElement.dataset.theme === "night" ? "深色" : "浅色";
+      const tm = window.CouiThemeManager;
+      const meta = tm ? tm.getPresetMeta() : null;
+      const colorVal = document.getElementById("phone-pref-color-val");
+      const colorDot = document.getElementById("phone-pref-color-dot");
+      if (meta) {
+        if (colorVal) colorVal.textContent = meta.label;
+        if (colorDot) colorDot.style.backgroundColor = meta.swatch;
+      }
     };
     document.addEventListener("coui-theme-change", syncThemeText);
     syncThemeText();
@@ -823,7 +853,7 @@
     syncPhoneTabs(true);
   }
 
-  /* ==================== 2. COUI-Kit 17 独立组件交互实验室 ==================== */
+  /* ==================== 2. COUI-Kit 独立组件交互实验室 ==================== */
   function initCouiLab() {
     const dropRail = document.getElementById("lab-drop-rail");
     const dropAlert = document.getElementById("lab-drop-alert");
