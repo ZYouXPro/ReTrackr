@@ -65,10 +65,12 @@ class SharedPrefsTransitStore(private val prefs: SharedPreferences) : TransitLoc
         autoStopAfterBoarding = if (prefs.contains(KEY_AUTO_STOP_AFTER_BOARDING)) prefs.getBoolean(KEY_AUTO_STOP_AFTER_BOARDING, true) else null,
         voiceAlerts = if (prefs.contains(KEY_VOICE_ALERTS)) prefs.getBoolean(KEY_VOICE_ALERTS, false) else null,
         sortLinesByArrival = if (prefs.contains(KEY_SORT_LINES_BY_ARRIVAL)) prefs.getBoolean(KEY_SORT_LINES_BY_ARRIVAL, false) else null,
+        sortFavoritesByArrival = if (prefs.contains(KEY_SORT_FAVORITES_BY_ARRIVAL)) prefs.getBoolean(KEY_SORT_FAVORITES_BY_ARRIVAL, false) else null,
         favoritesCurrentCityOnly = if (prefs.contains(KEY_FAVORITES_CURRENT_CITY_ONLY)) prefs.getBoolean(KEY_FAVORITES_CURRENT_CITY_ONLY, false) else null,
         favoritesExpandLimit = if (prefs.contains(KEY_FAVORITES_EXPAND_LIMIT)) prefs.getInt(KEY_FAVORITES_EXPAND_LIMIT, FavoritesExpandLimit.DEFAULT) else null,
         favoritesHintDismissed = if (prefs.contains(KEY_FAVORITES_HINT_DISMISSED)) prefs.getBoolean(KEY_FAVORITES_HINT_DISMISSED, false) else null,
         autoRefreshLocation = if (prefs.contains(KEY_AUTO_REFRESH_LOCATION)) prefs.getBoolean(KEY_AUTO_REFRESH_LOCATION, true) else null,
+        showLocationStatusHint = if (prefs.contains(KEY_SHOW_LOCATION_STATUS_HINT)) prefs.getBoolean(KEY_SHOW_LOCATION_STATUS_HINT, true) else null,
         nearbyLocationPolicy = prefs.getString(KEY_NEARBY_LOCATION_POLICY, null),
         nearbyStopsCount = if (prefs.contains(KEY_NEARBY_STOPS_COUNT)) prefs.getInt(KEY_NEARBY_STOPS_COUNT, 4) else null,
         liveNotificationEnabled = if (prefs.contains(KEY_LIVE_NOTIFICATION)) prefs.getBoolean(KEY_LIVE_NOTIFICATION, true) else null,
@@ -119,6 +121,10 @@ class SharedPrefsTransitStore(private val prefs: SharedPreferences) : TransitLoc
         prefs.edit { putBoolean(KEY_SORT_LINES_BY_ARRIVAL, enabled) }
     }
 
+    override suspend fun saveSortFavoritesByArrival(enabled: Boolean) {
+        prefs.edit { putBoolean(KEY_SORT_FAVORITES_BY_ARRIVAL, enabled) }
+    }
+
     override suspend fun saveFavoritesCurrentCityOnly(enabled: Boolean) {
         prefs.edit { putBoolean(KEY_FAVORITES_CURRENT_CITY_ONLY, enabled) }
     }
@@ -133,6 +139,10 @@ class SharedPrefsTransitStore(private val prefs: SharedPreferences) : TransitLoc
 
     override suspend fun saveAutoRefreshLocation(enabled: Boolean) {
         prefs.edit { putBoolean(KEY_AUTO_REFRESH_LOCATION, enabled) }
+    }
+
+    override suspend fun saveShowLocationStatusHint(enabled: Boolean) {
+        prefs.edit { putBoolean(KEY_SHOW_LOCATION_STATUS_HINT, enabled) }
     }
 
     override suspend fun saveNearbyLocationPolicy(name: String) {
@@ -200,10 +210,12 @@ class SharedPrefsTransitStore(private val prefs: SharedPreferences) : TransitLoc
         private const val KEY_AUTO_STOP_AFTER_BOARDING = "auto_stop_after_boarding"
         private const val KEY_VOICE_ALERTS = "voice_alerts"
         private const val KEY_SORT_LINES_BY_ARRIVAL = "sort_lines_by_arrival"
+        private const val KEY_SORT_FAVORITES_BY_ARRIVAL = "sort_favorites_by_arrival"
         private const val KEY_FAVORITES_CURRENT_CITY_ONLY = "favorites_current_city_only"
         private const val KEY_FAVORITES_EXPAND_LIMIT = "favorites_expand_limit"
         private const val KEY_FAVORITES_HINT_DISMISSED = "favorites_hint_dismissed"
         private const val KEY_AUTO_REFRESH_LOCATION = "auto_refresh_location"
+        private const val KEY_SHOW_LOCATION_STATUS_HINT = "show_location_status_hint"
         private const val KEY_NEARBY_LOCATION_POLICY = "nearby_location_policy"
         private const val KEY_NEARBY_STOPS_COUNT = "nearby_stops_count"
         private const val KEY_LIVE_NOTIFICATION = "is_live_notification_enabled"

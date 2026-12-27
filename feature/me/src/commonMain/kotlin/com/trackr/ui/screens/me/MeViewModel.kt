@@ -54,6 +54,8 @@ data class MeUiState(
     val nearbyLocationPolicy: NearbyLocationPolicy = NearbyLocationPolicy.DEFAULT,
     /** 后台定位（「始终允许」）：true = 已开启，false = 未开启，null = 不需要显示（未开自动结束或平台不需要） */
     val backgroundLocationGranted: Boolean? = null,
+    /** 首页定位状态提示（未开定位 / 定位不可用 / 城市不符提示条）：默认开 */
+    val showLocationStatusHint: Boolean = true,
     val canExportBoardingTrace: Boolean = false,
     val voiceAlerts: Boolean = false,
     val alertThresholdStops: Int = 2,
@@ -82,6 +84,7 @@ sealed interface MeEvent {
     data class SetShowTransitCodeButton(val visible: Boolean) : MeEvent
     data class SetAutoStopAfterBoarding(val enabled: Boolean) : MeEvent
     data class SetAutoRefreshLocation(val enabled: Boolean) : MeEvent
+    data class SetShowLocationStatusHint(val enabled: Boolean) : MeEvent
     data class SetNearbyLocationPolicy(val policy: NearbyLocationPolicy) : MeEvent
     /** 申请「始终允许」后台定位权限（issue #49） */
     data object RequestBackgroundLocation : MeEvent
@@ -155,6 +158,7 @@ class MeViewModel(
         .combine(settings.railMode) { part, mode -> part.copy(railMode = mode) }
         .combine(settings.themeMode) { part, mode -> part.copy(themeMode = mode) }
         .combine(settings.autoRefreshLocation) { part, enabled -> part.copy(autoRefreshLocation = enabled) }
+        .combine(settings.showLocationStatusHint) { part, enabled -> part.copy(showLocationStatusHint = enabled) }
         .combine(settings.nearbyLocationPolicy) { part, policy -> part.copy(nearbyLocationPolicy = policy) }
         .combine(settings.nativePredictiveBack) { part, enabled -> part.copy(nativePredictiveBack = enabled) }
 
@@ -188,6 +192,7 @@ class MeViewModel(
                 themeMode = settings.themeMode.value,
                 voiceAlerts = settings.voiceAlerts.value,
                 autoRefreshLocation = settings.autoRefreshLocation.value,
+                showLocationStatusHint = settings.showLocationStatusHint.value,
                 nearbyLocationPolicy = settings.nearbyLocationPolicy.value,
                 nativePredictiveBack = settings.nativePredictiveBack.value
             ),
@@ -215,6 +220,7 @@ class MeViewModel(
             is MeEvent.SetShowTransitCodeButton -> settings.setShowTransitCodeButton(event.visible)
             is MeEvent.SetAutoStopAfterBoarding -> settings.setAutoStopAfterBoarding(event.enabled)
             is MeEvent.SetAutoRefreshLocation -> settings.setAutoRefreshLocation(event.enabled)
+            is MeEvent.SetShowLocationStatusHint -> settings.setShowLocationStatusHint(event.enabled)
             is MeEvent.SetNearbyLocationPolicy -> settings.setNearbyLocationPolicy(event.policy)
             MeEvent.ExportBoardingTrace -> viewModelScope.launch {
                 if (boardingTrace?.share() != true) notices.post(NO_BOARDING_TRACE_MESSAGE)
@@ -269,6 +275,7 @@ class MeViewModel(
         autoRefreshLocation = part.autoRefreshLocation,
         nearbyLocationPolicy = part.nearbyLocationPolicy,
         backgroundLocationGranted = platform.backgroundLocationGranted.takeIf { part.autoStopAfterBoarding },
+        showLocationStatusHint = part.showLocationStatusHint,
         canExportBoardingTrace = boardingTrace != null,
         voiceAlerts = part.voiceAlerts,
         alertThresholdStops = part.alertThresholdStops,
@@ -310,6 +317,7 @@ class MeViewModel(
         val themeMode: ThemeMode = ThemeMode.System,
         val voiceAlerts: Boolean = false,
         val autoRefreshLocation: Boolean = true,
+        val showLocationStatusHint: Boolean = true,
         val nearbyLocationPolicy: NearbyLocationPolicy = NearbyLocationPolicy.DEFAULT,
         val nativePredictiveBack: Boolean = true
     )

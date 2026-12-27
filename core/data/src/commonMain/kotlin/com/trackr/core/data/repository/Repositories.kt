@@ -104,6 +104,9 @@ interface SettingsRepository {
      */
     val sortLinesByArrival: StateFlow<Boolean>
 
+    /** 首页收藏栏按到达时间先后排序，默认关（保持原有手动默认排序） */
+    val sortFavoritesByArrival: StateFlow<Boolean>
+
     /** 首页收藏栏仅显示当前城市的收藏（issue #61），默认关（显示全部城市） */
     val favoritesCurrentCityOnly: StateFlow<Boolean>
 
@@ -125,6 +128,9 @@ interface SettingsRepository {
      * 只影响首页的自动刷新；定位本身（权限、系统开关）不受它管。
      */
     val autoRefreshLocation: StateFlow<Boolean>
+
+    /** 首页定位状态提示（未开定位 / 定位不可用 / 城市不符提示条），默认开；关闭后不再展示提示条 */
+    val showLocationStatusHint: StateFlow<Boolean>
 
     /**
      * 附近站查询**发给第三方**的坐标精度（issue #71），默认 [NearbyLocationPolicy.NEIGHBORHOOD]（约百米网格）。
@@ -181,6 +187,7 @@ interface SettingsRepository {
     fun setAutoStopAfterBoarding(enabled: Boolean)
     fun setVoiceAlerts(enabled: Boolean)
     fun setSortLinesByArrival(enabled: Boolean)
+    fun setSortFavoritesByArrival(enabled: Boolean)
     fun setFavoritesCurrentCityOnly(enabled: Boolean)
 
     /** 首页收藏栏默认展开条数，超出 1–18 时夹到范围内 */
@@ -189,6 +196,7 @@ interface SettingsRepository {
     /** 收藏栏提示卡点「知道了」：只写一次，之后不再显示 */
     fun dismissFavoritesHint()
     fun setAutoRefreshLocation(enabled: Boolean)
+    fun setShowLocationStatusHint(enabled: Boolean)
     fun setNearbyLocationPolicy(policy: NearbyLocationPolicy)
 }
 

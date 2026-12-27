@@ -67,6 +67,8 @@
     <string name="me_background_location">后台定位（始终允许）</string>
     <string name="me_background_location_desc_off">设为「始终允许」后，定时提醒在后台启动也能自动判断上车，无需打开 App</string>
     <string name="me_background_location_desc_on">已开启，定时提醒在后台启动也能自动判断上车</string>
+    <string name="me_location_status_hint">定位状态提示</string>
+    <string name="me_location_status_hint_desc">未开启定位或定位城市不符时在首页显示提示条；关掉后不再提示</string>
     <string name="me_export_boarding_trace">导出上车判定记录</string>
     <string name="me_export_boarding_trace_desc">自动结束没生效时发给开发者排查；记录只存在本机，含追踪时的位置</string>
     <string name="me_voice_alerts">语音播报提醒</string>

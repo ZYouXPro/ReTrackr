@@ -71,4 +71,21 @@ class MeSwitchRowTest {
 
         assertEquals(listOf<MeEvent>(MeEvent.SetNativePredictiveBack(false)), events)
     }
+
+    @Test
+    fun tappingLocationStatusHintRow_togglesSetting() {
+        val events = mutableListOf<MeEvent>()
+        composeTestRule.setContent {
+            TrackrTheme {
+                MeScreen(
+                    state = MeUiState(showLocationStatusHint = true),
+                    onEvent = { events += it }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("定位状态提示").performClick()
+
+        assertEquals(listOf<MeEvent>(MeEvent.SetShowLocationStatusHint(false)), events)
+    }
 }

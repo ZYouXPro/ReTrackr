@@ -276,6 +276,13 @@ class BusHomeViewModel(
             }
         }
 
+        // 首页定位状态提示显不显示（「设置」里的开关，默认开）
+        viewModelScope.launch {
+            settings.showLocationStatusHint.collect { visible ->
+                edit { it.copy(showLocationStatusHint = visible) }
+            }
+        }
+
         // 首页右下角的「乘车码」按钮显不显示（「我的」里的开关）
         viewModelScope.launch {
             settings.showTransitCodeButton.collect { visible ->
@@ -301,6 +308,13 @@ class BusHomeViewModel(
         viewModelScope.launch {
             settings.favoritesCurrentCityOnly.collect { enabled ->
                 edit { it.copy(favoritesCurrentCityOnly = enabled) }
+            }
+        }
+
+        // 收藏栏排序顺序（默认排序 ↔ 到达时间先后）
+        viewModelScope.launch {
+            settings.sortFavoritesByArrival.collect { enabled ->
+                edit { it.copy(sortFavoritesByArrival = enabled) }
             }
         }
 
@@ -356,6 +370,7 @@ class BusHomeViewModel(
             BusHomeEvent.RetryLocation -> refreshLocationAndNearby()
             is BusHomeEvent.SetNearbySortByArrival -> settings.setSortLinesByArrival(event.enabled)
             is BusHomeEvent.SetFavoritesCurrentCityOnly -> settings.setFavoritesCurrentCityOnly(event.enabled)
+            is BusHomeEvent.SetFavoritesSortByArrival -> settings.setSortFavoritesByArrival(event.enabled)
             is BusHomeEvent.SetFavoritesExpandLimit -> {
                 settings.setFavoritesExpandLimit(event.limit)
                 edit { it.copy(isFavoritesExpanded = false) }

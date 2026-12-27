@@ -213,16 +213,45 @@ internal object BusHomeMapper {
     fun favoriteRows(state: BusHomeUiState): List<FavoriteRowUi> {
         val groupId = state.selectedGroupId
         val colorOf = state.favoriteGroups.mapNotNull { group -> group.color?.let { group.id to it } }.toMap()
-        return state.favoriteItems
+        val filtered = state.favoriteItems
             .filter { (!state.favoritesCurrentCityOnly || matchesCity(it, state.currentCity)) && (groupId == null || it.groupId == groupId) }
-            .map { item ->
-                val color = item.groupId?.let(colorOf::get)
-                when (item) {
-                    is FavoriteItem.Stop -> stopRow(item, state.favoritesRealtime[item.stop.id]).copy(groupColor = color)
-                    is FavoriteItem.Route -> routeRow(item).copy(groupColor = color)
-                    is FavoriteItem.Station -> stationRow(item, state.favoritesRealtime[item.key]).copy(groupColor = color)
-                }
+        val ordered = if (state.sortFavoritesByArrival) {
+            filtered
+                .withIndex()
+                .sortedWith(compareBy({ favoriteArrivalRank(it.value, state.favoritesRealtime) }, { it.index }))
+                .map { it.value }
+        } else {
+            filtered
+        }
+        return ordered.map { item ->
+            val color = item.groupId?.let(colorOf::get)
+            when (item) {
+                is FavoriteItem.Stop -> stopRow(item, state.favoritesRealtime[item.stop.id]).copy(groupColor = color)
+                is FavoriteItem.Route -> routeRow(item).copy(groupColor = color)
+                is FavoriteItem.Station -> stationRow(item, state.favoritesRealtime[item.key]).copy(groupColor = color)
             }
+        }
+    }
+
+    /** 收藏项按到站先后的排序键（越小越先到）；路线或暂无实时车况的排在后面并保持原有相对顺序 */
+    private fun favoriteArrivalRank(
+        item: FavoriteItem,
+        favoritesRealtime: Map<String, NearbyStop>
+    ): Int = when (item) {
+        is FavoriteItem.Stop -> {
+            val realtime = favoritesRealtime[item.stop.id]
+            val status = realtime?.lines?.firstOrNull { it.line.lineId == item.stop.lineId }
+                ?: realtime?.lines?.firstOrNull()
+            if (status != null) arrivalRank(status) else ArrivalText.RANK_NO_BUS
+        }
+        is FavoriteItem.Station -> {
+            val platform = favoritesRealtime[item.key]
+            platform?.lines
+                ?.filter { it.line.lineId.isNotBlank() || it.line.displayLineName.isNotBlank() }
+                ?.minOfOrNull { arrivalRank(it) }
+                ?: ArrivalText.RANK_NO_BUS
+        }
+        is FavoriteItem.Route -> ArrivalText.RANK_NO_BUS
     }
 
     /** 判断一条收藏是否属于 [currentCity]（兼容车来了 / 掌上公交 / 朗斯跨数据源的城市 ID 与城市名） */

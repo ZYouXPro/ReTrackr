@@ -40,8 +40,11 @@
     <string name="bus_favorites_show_all_cities">显示全部城市</string>
     <string name="bus_favorites_all_cities">全部城市</string>
     <string name="bus_favorites_current_city_only">仅本市</string>
+    <string name="bus_favorites_sort_default">默认排序</string>
+    <string name="bus_favorites_sort_arrival">到达时间先后</string>
+    <string name="bus_favorites_sort_arrival_short">到达时间</string>
+    <string name="bus_favorites_expand_limit_submenu">默认展开数量（%1$d条）</string>
     <string name="bus_favorites_expand_limit_header">默认展开数量</string>
-    <string name="bus_favorites_expand_limit_trigger">%1$d条</string>
     <string name="bus_favorites_expand_limit_item">%1$d 条</string>
     <string name="bus_favorites_expand">展开全部（还有 %1$s 条）</string>
     <string name="bus_favorites_collapse">收起</string>

@@ -43,6 +43,8 @@ data class TransitLocalSnapshot(
     val voiceAlerts: Boolean? = null,
     /** 站点页、首页附近站的线路按到站先后排（issue #56）；没存过为 null，按开（默认顺序） */
     val sortLinesByArrival: Boolean? = null,
+    /** 首页收藏栏按到达时间先后排序；没存过为 null，按关（默认排序） */
+    val sortFavoritesByArrival: Boolean? = null,
     /** 首页收藏栏仅显示当前城市的收藏（issue #61）；没存过为 null，按关（显示全部城市） */
     val favoritesCurrentCityOnly: Boolean? = null,
     /** 首页收藏栏默认展开条数（1–18）；没存过为 null，按 4 */
@@ -51,6 +53,8 @@ data class TransitLocalSnapshot(
     val favoritesHintDismissed: Boolean? = null,
     /** 首页自动刷新定位（issue #71）；没存过为 null，按开 */
     val autoRefreshLocation: Boolean? = null,
+    /** 首页定位状态提示（未开定位 / 定位不可用 / 城市不符提示条）；没存过为 null，按开 */
+    val showLocationStatusHint: Boolean? = null,
     /** 附近站出网坐标的精度档位（`NearbyLocationPolicy` 的名字，issue #71）；没存过为 null，按百米网格 */
     val nearbyLocationPolicy: String? = null,
     val nearbyStopsCount: Int? = null,
@@ -82,10 +86,12 @@ interface TransitLocalStore {
     suspend fun saveAutoStopAfterBoarding(enabled: Boolean)
     suspend fun saveVoiceAlerts(enabled: Boolean)
     suspend fun saveSortLinesByArrival(enabled: Boolean)
+    suspend fun saveSortFavoritesByArrival(enabled: Boolean)
     suspend fun saveFavoritesCurrentCityOnly(enabled: Boolean)
     suspend fun saveFavoritesExpandLimit(limit: Int)
     suspend fun saveFavoritesHintDismissed(dismissed: Boolean)
     suspend fun saveAutoRefreshLocation(enabled: Boolean)
+    suspend fun saveShowLocationStatusHint(enabled: Boolean)
     suspend fun saveNearbyLocationPolicy(name: String)
     suspend fun saveNearbyStopsCount(count: Int)
     suspend fun saveLiveNotificationEnabled(enabled: Boolean)

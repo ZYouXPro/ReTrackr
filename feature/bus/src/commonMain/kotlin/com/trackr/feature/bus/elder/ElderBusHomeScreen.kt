@@ -175,9 +175,11 @@ fun ElderBusHomeScreen(
                 }
             }
 
-            state.locationIssue?.let { issue ->
-                item(key = "location_hint", contentType = "location_hint") {
-                    ElderLocationHint(issue = issue, onEvent = onEvent)
+            if (state.showLocationStatusHint) {
+                state.locationIssue?.let { issue ->
+                    item(key = "location_hint", contentType = "location_hint") {
+                        ElderLocationHint(issue = issue, onEvent = onEvent)
+                    }
                 }
             }
 

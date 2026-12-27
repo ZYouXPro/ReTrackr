@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,10 +37,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.layout.Divider
@@ -142,7 +141,8 @@ fun RemindersScreen(
     }
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val layoutDirection = LocalLayoutDirection.current
+    val density = LocalDensity.current
+    val bottomBarHeight = LocalBottomBarHeight.current
     val pageColors = CouiPageDefaults.themeColors()
 
     Scaffold(
@@ -200,19 +200,37 @@ fun RemindersScreen(
             )
         },
     ) { innerPadding ->
+        val topBarPadding = remember(scrollBehavior, innerPadding, density) {
+            scrollBehavior.contentPadding(innerPadding, density)
+        }
+        val listContentPadding = remember(topBarPadding, bottomBarHeight) {
+            object : PaddingValues {
+                override fun calculateLeftPadding(layoutDirection: LayoutDirection) =
+                    topBarPadding.calculateLeftPadding(layoutDirection)
+
+                override fun calculateTopPadding() =
+                    topBarPadding.calculateTopPadding()
+
+                override fun calculateRightPadding(layoutDirection: LayoutDirection) =
+                    topBarPadding.calculateRightPadding(layoutDirection)
+
+                override fun calculateBottomPadding() =
+                    topBarPadding.calculateBottomPadding() + bottomBarHeight + 24.dp
+            }
+        }
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .consumeWindowInsets(innerPadding)
                 .testTag(RemindersTags.LIST),
-            contentPadding = PaddingValues(
-                start = innerPadding.calculateStartPadding(layoutDirection),
-                top = innerPadding.calculateTopPadding(),
-                end = innerPadding.calculateEndPadding(layoutDirection),
-                bottom = innerPadding.calculateBottomPadding() + LocalBottomBarHeight.current + 24.dp
-            ),
+            contentPadding = listContentPadding,
             verticalArrangement = Arrangement.Top
         ) {
+            // 常驻 index 0 的顶部锚点：权限横幅与下一条提醒卡异步显隐时不偏移列表锚点，且各自保留独立滚动项
+            item(key = "reminders_top_anchor", contentType = "reminders_top_anchor") {
+                Spacer(modifier = Modifier.fillMaxWidth())
+            }
+
             if (!state.notificationsEnabled) {
                 item(key = "notify_permission_banner", contentType = "banner") {
                     WarningBanner(

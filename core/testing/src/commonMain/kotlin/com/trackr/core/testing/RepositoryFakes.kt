@@ -81,6 +81,8 @@ class FakeSettingsRepository(
     override val voiceAlerts: StateFlow<Boolean> = _voiceAlerts.asStateFlow()
     private val _sortLinesByArrival = MutableStateFlow(false)
     override val sortLinesByArrival: StateFlow<Boolean> = _sortLinesByArrival.asStateFlow()
+    private val _sortFavoritesByArrival = MutableStateFlow(false)
+    override val sortFavoritesByArrival: StateFlow<Boolean> = _sortFavoritesByArrival.asStateFlow()
     private val _favoritesCurrentCityOnly = MutableStateFlow(false)
     override val favoritesCurrentCityOnly: StateFlow<Boolean> = _favoritesCurrentCityOnly.asStateFlow()
     private val _favoritesExpandLimit = MutableStateFlow(FavoritesExpandLimit.DEFAULT)
@@ -90,6 +92,9 @@ class FakeSettingsRepository(
 
     private val _autoRefreshLocation = MutableStateFlow(true)
     override val autoRefreshLocation: StateFlow<Boolean> = _autoRefreshLocation.asStateFlow()
+
+    private val _showLocationStatusHint = MutableStateFlow(true)
+    override val showLocationStatusHint: StateFlow<Boolean> = _showLocationStatusHint.asStateFlow()
 
     private val _nearbyLocationPolicy = MutableStateFlow(NearbyLocationPolicy.DEFAULT)
     override val nearbyLocationPolicy: StateFlow<NearbyLocationPolicy> = _nearbyLocationPolicy.asStateFlow()
@@ -184,6 +189,10 @@ class FakeSettingsRepository(
         _sortLinesByArrival.value = enabled
     }
 
+    override fun setSortFavoritesByArrival(enabled: Boolean) {
+        _sortFavoritesByArrival.value = enabled
+    }
+
     override fun setFavoritesCurrentCityOnly(enabled: Boolean) {
         _favoritesCurrentCityOnly.value = enabled
     }
@@ -198,6 +207,10 @@ class FakeSettingsRepository(
 
     override fun setAutoRefreshLocation(enabled: Boolean) {
         _autoRefreshLocation.value = enabled
+    }
+
+    override fun setShowLocationStatusHint(enabled: Boolean) {
+        _showLocationStatusHint.value = enabled
     }
 
     override fun setNearbyLocationPolicy(policy: NearbyLocationPolicy) {

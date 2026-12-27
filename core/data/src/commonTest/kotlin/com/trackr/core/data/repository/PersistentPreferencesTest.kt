@@ -22,8 +22,10 @@ class PersistentPreferencesTest {
         first.setAlertThresholdStops(-5)
         first.setShowBottomSearchButton(false)
         first.setShowTransitCodeButton(false)
+        first.setShowLocationStatusHint(false)
         first.setNativePredictiveBack(false)
         first.setFavoritesCurrentCityOnly(true)
+        first.setSortFavoritesByArrival(true)
         first.setFavoritesExpandLimit(99)
         first.dismissFavoritesHint()
         first.dismissFontScalePrompt()
@@ -37,8 +39,10 @@ class PersistentPreferencesTest {
         assertEquals(AlertThreshold.MIN_STOPS, reopened.alertThresholdStops.value)
         assertFalse(reopened.showBottomSearchButton.value)
         assertFalse(reopened.showTransitCodeButton.value)
+        assertFalse(reopened.showLocationStatusHint.value)
         assertFalse(reopened.nativePredictiveBack.value)
         assertTrue(reopened.favoritesCurrentCityOnly.value)
+        assertTrue(reopened.sortFavoritesByArrival.value)
         assertEquals(FavoritesExpandLimit.MAX, reopened.favoritesExpandLimit.value)
         assertTrue(reopened.favoritesHintDismissed.value)
         assertTrue(reopened.fontScalePromptDismissed.value)
@@ -91,10 +95,12 @@ private class MemoryPreferencesStore(var snapshot: TransitLocalSnapshot = Transi
     override suspend fun saveAutoStopAfterBoarding(enabled: Boolean) { snapshot = snapshot.copy(autoStopAfterBoarding = enabled) }
     override suspend fun saveVoiceAlerts(enabled: Boolean) { snapshot = snapshot.copy(voiceAlerts = enabled) }
     override suspend fun saveSortLinesByArrival(enabled: Boolean) { snapshot = snapshot.copy(sortLinesByArrival = enabled) }
+    override suspend fun saveSortFavoritesByArrival(enabled: Boolean) { snapshot = snapshot.copy(sortFavoritesByArrival = enabled) }
     override suspend fun saveFavoritesCurrentCityOnly(enabled: Boolean) { snapshot = snapshot.copy(favoritesCurrentCityOnly = enabled) }
     override suspend fun saveFavoritesExpandLimit(limit: Int) { snapshot = snapshot.copy(favoritesExpandLimit = limit) }
     override suspend fun saveFavoritesHintDismissed(dismissed: Boolean) { snapshot = snapshot.copy(favoritesHintDismissed = dismissed) }
     override suspend fun saveAutoRefreshLocation(enabled: Boolean) { snapshot = snapshot.copy(autoRefreshLocation = enabled) }
+    override suspend fun saveShowLocationStatusHint(enabled: Boolean) { snapshot = snapshot.copy(showLocationStatusHint = enabled) }
     override suspend fun saveNearbyLocationPolicy(name: String) { snapshot = snapshot.copy(nearbyLocationPolicy = name) }
     override suspend fun saveNearbyStopsCount(count: Int) { snapshot = snapshot.copy(nearbyStopsCount = count) }
     override suspend fun saveLiveNotificationEnabled(enabled: Boolean) { snapshot = snapshot.copy(liveNotificationEnabled = enabled) }

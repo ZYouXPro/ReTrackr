@@ -262,6 +262,38 @@ class BusHomeViewModelTest {
     }
 
     @Test
+    fun testLocationStatusHintVisibility_followsSetting() = runTest(main.dispatcher) {
+        val viewModel = createViewModel()
+        testScheduler.runCurrent()
+        assertTrue(viewModel.uiState.value.showLocationStatusHint)
+
+        fakeRepository.settings.setShowLocationStatusHint(false)
+        testScheduler.runCurrent()
+        assertFalse(viewModel.uiState.value.showLocationStatusHint)
+
+        fakeRepository.settings.setShowLocationStatusHint(true)
+        testScheduler.runCurrent()
+        assertTrue(viewModel.uiState.value.showLocationStatusHint)
+    }
+
+    @Test
+    fun testFavoritesSortByArrival_followsSettingAndEvent() = runTest(main.dispatcher) {
+        val viewModel = createViewModel()
+        testScheduler.runCurrent()
+        assertFalse(viewModel.uiState.value.sortFavoritesByArrival)
+
+        viewModel.onEvent(BusHomeEvent.SetFavoritesSortByArrival(true))
+        testScheduler.runCurrent()
+        assertTrue(fakeRepository.settings.sortFavoritesByArrival.value)
+        assertTrue(viewModel.uiState.value.sortFavoritesByArrival)
+
+        viewModel.onEvent(BusHomeEvent.SetFavoritesSortByArrival(false))
+        testScheduler.runCurrent()
+        assertFalse(fakeRepository.settings.sortFavoritesByArrival.value)
+        assertFalse(viewModel.uiState.value.sortFavoritesByArrival)
+    }
+
+    @Test
     fun testEngineModeSwitching() = runTest(main.dispatcher) {
         val fanxian = TransitCity(cityId = "", cityName = "范县", lenzServerIp = "ip-fan", lenzServerPort = 8619, province = "河南")
         fakeRepository.supportedCitiesResult = Result.success(listOf(shanghai, fanxian))

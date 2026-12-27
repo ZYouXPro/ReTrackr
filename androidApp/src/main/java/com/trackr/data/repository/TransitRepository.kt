@@ -116,6 +116,8 @@ class TransitRepository(
     override val voiceAlerts: StateFlow<Boolean> = _voiceAlerts.asStateFlow()
     private val _sortLinesByArrival = MutableStateFlow(initial.sortLinesByArrival ?: true)
     override val sortLinesByArrival: StateFlow<Boolean> = _sortLinesByArrival.asStateFlow()
+    private val _sortFavoritesByArrival = MutableStateFlow(initial.sortFavoritesByArrival ?: false)
+    override val sortFavoritesByArrival: StateFlow<Boolean> = _sortFavoritesByArrival.asStateFlow()
     private val _favoritesCurrentCityOnly = MutableStateFlow(initial.favoritesCurrentCityOnly ?: false)
     override val favoritesCurrentCityOnly: StateFlow<Boolean> = _favoritesCurrentCityOnly.asStateFlow()
     private val _favoritesExpandLimit = MutableStateFlow(
@@ -127,6 +129,9 @@ class TransitRepository(
 
     private val _autoRefreshLocation = MutableStateFlow(initial.autoRefreshLocation ?: true)
     override val autoRefreshLocation: StateFlow<Boolean> = _autoRefreshLocation.asStateFlow()
+
+    private val _showLocationStatusHint = MutableStateFlow(initial.showLocationStatusHint ?: true)
+    override val showLocationStatusHint: StateFlow<Boolean> = _showLocationStatusHint.asStateFlow()
 
     /** 唯一来源是 [nearbyLocationGate]：ApiClient 读的是同一个对象，改完下一次请求就生效 */
     override val nearbyLocationPolicy: StateFlow<NearbyLocationPolicy> = nearbyLocationGate.policy
@@ -244,6 +249,11 @@ class TransitRepository(
         writer.enqueue { store.saveSortLinesByArrival(enabled) }
     }
 
+    override fun setSortFavoritesByArrival(enabled: Boolean) {
+        _sortFavoritesByArrival.value = enabled
+        writer.enqueue { store.saveSortFavoritesByArrival(enabled) }
+    }
+
     override fun setFavoritesCurrentCityOnly(enabled: Boolean) {
         _favoritesCurrentCityOnly.value = enabled
         writer.enqueue { store.saveFavoritesCurrentCityOnly(enabled) }
@@ -264,6 +274,11 @@ class TransitRepository(
     override fun setAutoRefreshLocation(enabled: Boolean) {
         _autoRefreshLocation.value = enabled
         writer.enqueue { store.saveAutoRefreshLocation(enabled) }
+    }
+
+    override fun setShowLocationStatusHint(enabled: Boolean) {
+        _showLocationStatusHint.value = enabled
+        writer.enqueue { store.saveShowLocationStatusHint(enabled) }
     }
 
     override fun setNearbyLocationPolicy(policy: NearbyLocationPolicy) {

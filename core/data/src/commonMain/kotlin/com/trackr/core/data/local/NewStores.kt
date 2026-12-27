@@ -35,10 +35,12 @@ class RoomDataStoreTransitStore(
             autoStopAfterBoarding = prefs[SettingsKeys.AUTO_STOP_AFTER_BOARDING],
             voiceAlerts = prefs[SettingsKeys.VOICE_ALERTS],
             sortLinesByArrival = prefs[SettingsKeys.SORT_LINES_BY_ARRIVAL],
+            sortFavoritesByArrival = prefs[SettingsKeys.SORT_FAVORITES_BY_ARRIVAL],
             favoritesCurrentCityOnly = prefs[SettingsKeys.FAVORITES_CURRENT_CITY_ONLY],
             favoritesExpandLimit = prefs[SettingsKeys.FAVORITES_EXPAND_LIMIT],
             favoritesHintDismissed = prefs[SettingsKeys.FAVORITES_HINT_DISMISSED],
             autoRefreshLocation = prefs[SettingsKeys.AUTO_REFRESH_LOCATION],
+            showLocationStatusHint = prefs[SettingsKeys.SHOW_LOCATION_STATUS_HINT],
             nearbyLocationPolicy = prefs[SettingsKeys.NEARBY_LOCATION_POLICY],
             nearbyStopsCount = prefs[SettingsKeys.NEARBY_STOPS_COUNT],
             liveNotificationEnabled = prefs[SettingsKeys.LIVE_NOTIFICATION_ENABLED],
@@ -90,6 +92,10 @@ class RoomDataStoreTransitStore(
         settings.edit { it[SettingsKeys.SORT_LINES_BY_ARRIVAL] = enabled }
     }
 
+    override suspend fun saveSortFavoritesByArrival(enabled: Boolean) {
+        settings.edit { it[SettingsKeys.SORT_FAVORITES_BY_ARRIVAL] = enabled }
+    }
+
     override suspend fun saveFavoritesCurrentCityOnly(enabled: Boolean) {
         settings.edit { it[SettingsKeys.FAVORITES_CURRENT_CITY_ONLY] = enabled }
     }
@@ -104,6 +110,10 @@ class RoomDataStoreTransitStore(
 
     override suspend fun saveAutoRefreshLocation(enabled: Boolean) {
         settings.edit { it[SettingsKeys.AUTO_REFRESH_LOCATION] = enabled }
+    }
+
+    override suspend fun saveShowLocationStatusHint(enabled: Boolean) {
+        settings.edit { it[SettingsKeys.SHOW_LOCATION_STATUS_HINT] = enabled }
     }
 
     override suspend fun saveNearbyLocationPolicy(name: String) {

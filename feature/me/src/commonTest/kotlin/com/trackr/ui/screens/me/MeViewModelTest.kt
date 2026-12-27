@@ -228,6 +228,22 @@ class MeViewModelTest {
     }
 
     @Test
+    fun locationStatusHint_switchWritesSetting_andDefaultsOn() = runTest(main.dispatcher) {
+        val viewModel = createViewModel()
+        assertTrue(viewModel.uiState.value.showLocationStatusHint)
+
+        viewModel.onEvent(MeEvent.SetShowLocationStatusHint(false))
+        testScheduler.advanceUntilIdle()
+        assertFalse(settings.showLocationStatusHint.value)
+        assertFalse(viewModel.uiState.value.showLocationStatusHint)
+
+        viewModel.onEvent(MeEvent.SetShowLocationStatusHint(true))
+        testScheduler.advanceUntilIdle()
+        assertTrue(settings.showLocationStatusHint.value)
+        assertTrue(viewModel.uiState.value.showLocationStatusHint)
+    }
+
+    @Test
     fun transitCodeButton_switchWritesSetting_andStateFollows() = runTest(main.dispatcher) {
         val viewModel = createViewModel()
         // 默认显示

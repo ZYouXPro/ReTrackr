@@ -64,6 +64,9 @@ object SettingsKeys {
     val VOICE_ALERTS = booleanPreferencesKey("voice_alerts")
     val SORT_LINES_BY_ARRIVAL = booleanPreferencesKey("sort_lines_by_arrival")
 
+    /** 首页收藏栏按到达时间先后排序；没有 = 关（默认排序） */
+    val SORT_FAVORITES_BY_ARRIVAL = booleanPreferencesKey("sort_favorites_by_arrival")
+
     /** 首页收藏栏仅显示当前城市的收藏（issue #61）；没有 = 关（显示全部城市） */
     val FAVORITES_CURRENT_CITY_ONLY = booleanPreferencesKey("favorites_current_city_only")
 
@@ -78,6 +81,9 @@ object SettingsKeys {
 
     /** 首页自动刷新定位（issue #71）；没有 = 开 */
     val AUTO_REFRESH_LOCATION = booleanPreferencesKey("auto_refresh_location")
+
+    /** 首页定位状态提示（未开定位 / 定位不可用 / 城市不符提示条）；没有 = 开 */
+    val SHOW_LOCATION_STATUS_HINT = booleanPreferencesKey("show_location_status_hint")
 
     /** 附近站出网坐标的精度档位（`NearbyLocationPolicy` 的名字，issue #71）；没有或认不出 = 百米网格 */
     val NEARBY_LOCATION_POLICY = stringPreferencesKey("nearby_location_policy")

@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -66,11 +64,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -117,6 +116,8 @@ import com.trackr.feature.me.resources.me_location_accuracy_desc
 import com.trackr.feature.me.resources.me_background_location
 import com.trackr.feature.me.resources.me_background_location_desc_off
 import com.trackr.feature.me.resources.me_background_location_desc_on
+import com.trackr.feature.me.resources.me_location_status_hint
+import com.trackr.feature.me.resources.me_location_status_hint_desc
 import com.trackr.feature.me.resources.me_export_boarding_trace
 import com.trackr.feature.me.resources.me_export_boarding_trace_desc
 import com.trackr.feature.me.resources.me_voice_alerts
@@ -173,7 +174,8 @@ fun MeScreen(
 
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val layoutDirection = LocalLayoutDirection.current
+    val density = LocalDensity.current
+    val bottomBarHeight = LocalBottomBarHeight.current
     val themeModeLabels = mapOf(
         ThemeMode.System to stringResource(MeRes.string.me_theme_system),
         ThemeMode.Light to stringResource(MeRes.string.me_theme_light),
@@ -204,16 +206,29 @@ fun MeScreen(
             )
         }
     ) { innerPadding ->
+        val topBarPadding = remember(scrollBehavior, innerPadding, density) {
+            scrollBehavior.contentPadding(innerPadding, density)
+        }
+        val listContentPadding = remember(topBarPadding, bottomBarHeight) {
+            object : PaddingValues {
+                override fun calculateLeftPadding(layoutDirection: LayoutDirection) =
+                    topBarPadding.calculateLeftPadding(layoutDirection)
+
+                override fun calculateTopPadding() =
+                    topBarPadding.calculateTopPadding()
+
+                override fun calculateRightPadding(layoutDirection: LayoutDirection) =
+                    topBarPadding.calculateRightPadding(layoutDirection)
+
+                override fun calculateBottomPadding() =
+                    topBarPadding.calculateBottomPadding() + bottomBarHeight + 16.dp
+            }
+        }
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .consumeWindowInsets(innerPadding),
-            contentPadding = PaddingValues(
-                start = innerPadding.calculateStartPadding(layoutDirection),
-                top = innerPadding.calculateTopPadding(),
-                end = innerPadding.calculateEndPadding(layoutDirection),
-                bottom = innerPadding.calculateBottomPadding() + LocalBottomBarHeight.current + 16.dp
-            ),
+            contentPadding = listContentPadding,
             verticalArrangement = Arrangement.Top
         ) {
             // 长辈版开关（SettingsRepository.uiMode）
@@ -350,6 +365,14 @@ fun MeScreen(
                                 onClick = { if (!granted) onEvent(MeEvent.RequestBackgroundLocation) }
                             )
                         }
+                    }
+                    item {
+                        SwitchRow(
+                            title = stringResource(MeRes.string.me_location_status_hint),
+                            subtitle = stringResource(MeRes.string.me_location_status_hint_desc),
+                            checked = state.showLocationStatusHint,
+                            onCheckedChange = { onEvent(MeEvent.SetShowLocationStatusHint(it)) }
+                        )
                     }
                     item(visible = state.canExportBoardingTrace) {
                         SettingRow(

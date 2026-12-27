@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,7 +45,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,6 +58,7 @@ import com.trackr.ui.components.message.UserMessageHost
 import com.trackr.core.designsystem.resources.Res
 import com.trackr.core.designsystem.resources.action_cancel
 import com.trackr.core.designsystem.resources.action_clear
+import com.trackr.core.designsystem.resources.ic_chevron_right
 import com.trackr.core.designsystem.resources.ic_my_location
 import com.trackr.core.designsystem.component.TrackrPullToRefreshIndicator
 import com.trackr.core.designsystem.component.SectionTitle
@@ -71,6 +69,7 @@ import com.trackr.feature.bus.citypicker.CityPickerBottomSheet
 import com.trackr.feature.bus.resources.Res as BusRes
 import com.trackr.feature.bus.resources.bus_home_search_hint
 import com.trackr.feature.bus.resources.bus_home_switch_city
+import com.trackr.feature.bus.resources.bus_nearby_city_mismatch
 import com.trackr.ui.components.transitcode.TransitCodeChooserSheet
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -86,7 +85,10 @@ internal object BusHomeTags {
     const val FAVORITES_CITY_FILTER_TRIGGER = "bus_home_fav_city_filter"
     const val FAVORITES_CITY_FILTER_ALL = "bus_home_fav_city_all"
     const val FAVORITES_CITY_FILTER_CURRENT = "bus_home_fav_city_current"
-    const val FAVORITES_EXPAND_LIMIT_TRIGGER = "bus_home_fav_expand_limit"
+    const val FAVORITES_SORT_TRIGGER = "bus_home_fav_sort"
+    const val FAVORITES_SORT_DEFAULT = "bus_home_fav_sort_default"
+    const val FAVORITES_SORT_ARRIVAL = "bus_home_fav_sort_arrival"
+    const val FAVORITES_EXPAND_LIMIT_SUBMENU = "bus_home_fav_expand_limit_submenu"
     fun favoritesExpandLimitOption(limit: Int) = "bus_home_fav_expand_limit_$limit"
     const val FAVORITES_EXPAND_TOGGLE = "bus_home_fav_expand_toggle"
     const val FAVORITES_SHOW_ALL_CITIES = "bus_home_fav_show_all_cities"
@@ -94,7 +96,7 @@ internal object BusHomeTags {
     /** 收藏栏新手提示卡上的「知道了」 */
     const val FAVORITES_HINT_DISMISS = "bus_home_fav_hint_dismiss"
 
-    /** 「附近」上方「您似乎在 X，点击此处切换城市」那张卡 */
+    /** 搜索栏下方「您似乎在 X，点击此处切换城市」那张卡 */
     const val CITY_MISMATCH_CARD = "bus_home_city_mismatch"
     const val NEARBY_HEADER = "bus_home_nearby_header"
     fun favoriteRow(key: String) = "bus_home_fav_$key"
@@ -139,7 +141,6 @@ fun BusHomeScreen(
     val searchExpanded = inlineSearch?.expanded == true
     val topBarState = rememberCouiCollapsingSearchState(scrollState = listState, expanded = searchExpanded)
     val density = LocalDensity.current
-    val layoutDirection = LocalLayoutDirection.current
     val pageColors = CouiPageDefaults.themeColors()
 
     // 搜索展开时优先由返回键收起顶栏搜索，不直接退出应用
@@ -189,8 +190,33 @@ fun BusHomeScreen(
         }
     ) { innerPadding ->
         val pullState = rememberPullToRefreshState()
+        val bottomBarHeight = LocalBottomBarHeight.current
         val homePadding = remember(topBarState, innerPadding, density) {
             topBarState.contentPadding(innerPadding, density)
+        }
+        val listContentPadding = remember(homePadding, bottomBarHeight) {
+            object : PaddingValues {
+                override fun calculateLeftPadding(layoutDirection: LayoutDirection) =
+                    homePadding.calculateLeftPadding(layoutDirection)
+
+                override fun calculateTopPadding() =
+                    homePadding.calculateTopPadding()
+
+                override fun calculateRightPadding(layoutDirection: LayoutDirection) =
+                    homePadding.calculateRightPadding(layoutDirection)
+
+                // 留出底栏高度，最后一个站不被挡住（乘车码按钮已经移到右侧底栏动作位）
+                override fun calculateBottomPadding() =
+                    homePadding.calculateBottomPadding() + bottomBarHeight + 16.dp
+            }
+        }
+        val indicatorTopPadding = remember(homePadding) {
+            object : PaddingValues {
+                override fun calculateLeftPadding(layoutDirection: LayoutDirection) = 0.dp
+                override fun calculateTopPadding() = homePadding.calculateTopPadding()
+                override fun calculateRightPadding(layoutDirection: LayoutDirection) = 0.dp
+                override fun calculateBottomPadding() = 0.dp
+            }
         }
         val searchActive = topBarState.active && inlineSearch != null
 
@@ -213,7 +239,7 @@ fun BusHomeScreen(
                             isRefreshing = state.isRefreshing && !searchActive,
                             modifier = Modifier
                                 .align(Alignment.TopCenter)
-                                .padding(top = homePadding.calculateTopPadding())
+                                .padding(indicatorTopPadding)
                         )
                     }
                 ) {
@@ -224,15 +250,16 @@ fun BusHomeScreen(
                             .fillMaxSize()
                             .consumeWindowInsets(innerPadding)
                             .testTag(BusHomeTags.LIST),
-                        contentPadding = PaddingValues(
-                            start = homePadding.calculateStartPadding(layoutDirection),
-                            end = homePadding.calculateEndPadding(layoutDirection),
-                            top = homePadding.calculateTopPadding(),
-                            // 留出底栏高度，最后一个站不被挡住（乘车码按钮已经移到右侧底栏动作位）
-                            bottom = homePadding.calculateBottomPadding() + LocalBottomBarHeight.current + 16.dp
-                        ),
+                        contentPadding = listContentPadding,
                         verticalArrangement = Arrangement.spacedBy(TrackrTheme.dimens.spaceS)
                     ) {
+                        // 常驻 index 0 的顶部锚点（0dp + spacedBy 8dp）：锁定 LazyListState 顶部锚点为固定 key，
+                        // 异步出现/消失的追踪卡、定位提示、切换城市卡均插在其后，避免锚点锁在 fav_header 上
+                        // 把新插入的卡片向上顶进悬浮搜索框区域，同时保留各张追踪卡独立懒加载与滚动定位能力。
+                        item(key = "home_top_anchor", contentType = "home_top_anchor") {
+                            Spacer(modifier = Modifier.fillMaxWidth())
+                        }
+
                         // 同时追多项时一项一张卡（一起等的每条线也各一张），各自点进自己的线路页
                         state.trackingCards.forEach { card ->
                             item(key = card.key, contentType = "tracking") {
@@ -244,9 +271,20 @@ fun BusHomeScreen(
                             }
                         }
 
-                        state.locationIssue?.let { issue ->
-                            item(key = "location_hint", contentType = "location_hint") {
-                                LocationHint(issue = issue, onEvent = onEvent)
+                        if (state.showLocationStatusHint) {
+                            state.locationIssue?.let { issue ->
+                                item(key = "location_hint", contentType = "location_hint") {
+                                    LocationHint(issue = issue, onEvent = onEvent)
+                                }
+                            }
+                            // 定位城市与当前查询城市不一致时，紧跟搜索栏下方提醒切换城市
+                            state.cityMismatch?.let { located ->
+                                item(key = "nearby_city_mismatch", contentType = "city_mismatch") {
+                                    CityMismatchCard(
+                                        locatedCityName = located.cityName,
+                                        onClick = { onEvent(BusHomeEvent.SwitchToLocatedCity(located)) }
+                                    )
+                                }
                             }
                         }
 
@@ -267,7 +305,6 @@ fun BusHomeScreen(
                 val keyboardVisible by remember(density) {
                     derivedStateOf { imeInsets.getBottom(density) > navBarInsets.getBottom(density) }
                 }
-                val bottomBarHeight = LocalBottomBarHeight.current
                 val searchPadding = remember(innerPadding, keyboardVisible, bottomBarHeight) {
                     object : PaddingValues {
                         override fun calculateLeftPadding(layoutDirection: LayoutDirection) =
@@ -377,6 +414,59 @@ private fun LocationHint(issue: LocationIssue, onEvent: (BusHomeEvent) -> Unit) 
             TextButton(onClick = { onEvent(issue.actionEvent) }) {
                 Text(stringResource(issue.actionRes), color = TrackrTheme.colors.warn, style = MaterialTheme.typography.labelLarge)
             }
+        }
+    }
+}
+
+/**
+ * 「您似乎在…，点击此处切换城市」：定位城市与当前查询城市不一致时，显示在搜索栏下方、收藏上方。
+ *
+ * 做成整张卡可点（不是只有右边一个按钮）：这句话本身就是一个动作，用户会直接点文字。
+ * 配色走 `primaryContainer` 而不是警示色——人跑到外地是正常事，不是错误。
+ */
+@Composable
+private fun CityMismatchCard(
+    locatedCityName: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val dimens = TrackrTheme.dimens
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = dimens.screenPadding)
+            .testTag(BusHomeTags.CITY_MISMATCH_CARD)
+    ) {
+        Row(
+            modifier = Modifier.padding(
+                start = dimens.spaceL,
+                end = dimens.spaceS,
+                top = dimens.spaceM,
+                bottom = dimens.spaceM
+            ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = vectorResource(Res.drawable.ic_my_location),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(dimens.spaceM))
+            Text(
+                text = stringResource(BusRes.string.bus_nearby_city_mismatch, locatedCityName),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(modifier = Modifier.width(dimens.spaceS))
+            Icon(
+                imageVector = vectorResource(Res.drawable.ic_chevron_right),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 }

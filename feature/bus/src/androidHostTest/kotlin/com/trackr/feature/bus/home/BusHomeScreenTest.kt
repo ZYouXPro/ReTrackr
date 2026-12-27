@@ -1,8 +1,12 @@
 package com.trackr.feature.bus.home
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -12,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.hasText
@@ -132,6 +137,12 @@ class BusHomeScreenTest {
         setContent(BusHomeMapper.derive(BusHomeUiState(), raw))
 
         composeTestRule.onNodeWithTag(BusHomeTags.CITY_MISMATCH_CARD).assertIsDisplayed()
+        // 卡片应紧跟搜索栏下方、排在「收藏」区块上方
+        val searchBounds = composeTestRule.onNodeWithTag(BusHomeTags.SEARCH).getUnclippedBoundsInRoot()
+        val cardBounds = composeTestRule.onNodeWithTag(BusHomeTags.CITY_MISMATCH_CARD).getUnclippedBoundsInRoot()
+        val favoritesBounds = composeTestRule.onNodeWithText("收藏").getUnclippedBoundsInRoot()
+        assertTrue("切换城市提示卡应在搜索栏下方", cardBounds.top >= searchBounds.bottom)
+        assertTrue("切换城市提示卡应在收藏区块上方", cardBounds.bottom <= favoritesBounds.top)
         // 只断言「卡上出现了定位城市的名字」，句子模板不抄进测试：
         // 文案改一个字这里就得跟着改，且不该把某个具体城市名固化进代码
         composeTestRule.onNodeWithText(shenzhen.cityName, substring = true).assertIsDisplayed()
@@ -402,6 +413,21 @@ class BusHomeScreenTest {
     }
 
     @Test
+    fun locationStatusHint_disabled_hidesLocationBannerAndCityMismatchCard() {
+        val raw = BusHomeUiState(
+            currentCity = BusHomeUiState.DEFAULT_CITY,
+            locatedCity = shenzhen,
+            locationIssue = LocationIssue.ServiceDisabled,
+            showLocationStatusHint = false,
+            nearbyStops = emptyList()
+        )
+        setContent(BusHomeMapper.derive(BusHomeUiState(), raw))
+
+        composeTestRule.onAllNodesWithText("手机定位服务未开启，附近用的是上次位置").assertCountEquals(0)
+        composeTestRule.onAllNodesWithTag(BusHomeTags.CITY_MISMATCH_CARD).assertCountEquals(0)
+    }
+
+    @Test
     fun favorites_collapsesOverFourItems_andExpandsOnToggle() {
         val items = (1..6).map { i ->
             val stop = fav.copy(id = "f$i", lineId = "l$i", lineName = "L$i", targetStopName = "站$i")
@@ -580,13 +606,26 @@ class BusHomeScreenTest {
             }
         }
 
-        // 「编辑」右侧显示默认展开数胶囊「4条」，点开菜单包含 1–18 条并选择「2 条」
+        // 「编辑」右侧显示排序胶囊「默认排序」，点开后可切换「到达时间先后」并进入「默认展开数量」可滚动子菜单（1–18 条）
         composeTestRule.onNodeWithTag(BusHomeTags.EDIT_FAVORITES).assertIsDisplayed()
-        composeTestRule.onNodeWithTag(BusHomeTags.FAVORITES_EXPAND_LIMIT_TRIGGER).assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithTag(BusHomeTags.FAVORITES_SORT_TRIGGER).assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithTag(BusHomeTags.FAVORITES_SORT_DEFAULT).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(BusHomeTags.FAVORITES_SORT_ARRIVAL).assertIsDisplayed().performClick()
+        assertEquals(listOf<BusHomeEvent>(BusHomeEvent.SetFavoritesSortByArrival(true)), events)
+
+        // 再次点开排序菜单 → 点击「默认展开数量（4条）」打开可滚动子菜单并选择「2 条」
+        composeTestRule.onNodeWithTag(BusHomeTags.FAVORITES_SORT_TRIGGER).performClick()
+        composeTestRule.onNodeWithTag(BusHomeTags.FAVORITES_EXPAND_LIMIT_SUBMENU).assertIsDisplayed().performClick()
         composeTestRule.onNodeWithTag(BusHomeTags.favoritesExpandLimitOption(1)).assertExists()
         composeTestRule.onNodeWithTag(BusHomeTags.favoritesExpandLimitOption(18)).assertExists()
         composeTestRule.onNodeWithTag(BusHomeTags.favoritesExpandLimitOption(2)).performClick()
-        assertEquals(listOf<BusHomeEvent>(BusHomeEvent.SetFavoritesExpandLimit(2)), events)
+        assertEquals(
+            listOf<BusHomeEvent>(
+                BusHomeEvent.SetFavoritesSortByArrival(true),
+                BusHomeEvent.SetFavoritesExpandLimit(2),
+            ),
+            events
+        )
 
         // 改为 2 条后默认只展示前 2 条，底部提示还有 4 条
         stateHolder.value = initial.copy(favoritesExpandLimit = 2)
@@ -601,6 +640,84 @@ class BusHomeScreenTest {
         assertEquals(0, composeTestRule.onAllNodesWithTag(BusHomeTags.FAVORITES_EXPAND_TOGGLE).fetchSemanticsNodes().size)
         composeTestRule.onNodeWithTag(BusHomeTags.LIST).performScrollToNode(hasText("站6上车"))
         composeTestRule.onNodeWithTag(BusHomeTags.favoriteRow(items[5].key)).assertIsDisplayed()
+    }
+
+    @Test
+    fun topBanners_insertedAsync_stayBelowSearchBarWithoutOverlap() {
+        // 首次组合时没有定位异常与城市不符卡（index 0 横幅槽高度为 0），随后异步出现两张提示卡
+        val initial = BusHomeMapper.derive(
+            BusHomeUiState(),
+            BusHomeUiState(
+                currentCity = BusHomeUiState.DEFAULT_CITY,
+                locatedCity = null,
+                locationIssue = null,
+                favoriteItems = listOf(FavoriteItem.Stop(fav, groupId = null, sortOrder = 0)),
+                nearbyStops = emptyList()
+            )
+        )
+        val stateHolder = mutableStateOf(initial)
+        composeTestRule.setContent {
+            TrackrTheme {
+                BusHomeScreen(state = stateHolder.value, onEvent = { events += it })
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        // 异步定位返回外地城市：切换城市卡必须出现在搜索框下方、收藏区块上方，不能顶进搜索框
+        stateHolder.value = BusHomeMapper.derive(
+            stateHolder.value,
+            stateHolder.value.copy(locatedCity = shenzhen)
+        )
+        composeTestRule.waitForIdle()
+
+        val searchBounds = composeTestRule.onNodeWithTag(BusHomeTags.SEARCH).getUnclippedBoundsInRoot()
+        val cardBounds = composeTestRule.onNodeWithTag(BusHomeTags.CITY_MISMATCH_CARD).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val favBounds = composeTestRule.onNodeWithText("收藏").getUnclippedBoundsInRoot()
+        assertTrue("异步插入的切换城市卡与搜索框重合: cardTop=${cardBounds.top}, searchBottom=${searchBounds.bottom}", cardBounds.top >= searchBounds.bottom + 7.dp)
+        assertTrue("异步插入的切换城市卡应在收藏区块上方: cardBottom=${cardBounds.bottom}, favTop=${favBounds.top}", cardBounds.bottom <= favBounds.top)
+
+        // 再异步插入定位异常黄条：两张卡依次排在搜索框下方，互不重合
+        stateHolder.value = BusHomeMapper.derive(
+            stateHolder.value,
+            stateHolder.value.copy(locationIssue = LocationIssue.ServiceDisabled)
+        )
+        composeTestRule.waitForIdle()
+
+        val hintBounds = composeTestRule.onNodeWithText("手机定位服务未开启，附近用的是上次位置").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val shiftedCardBounds = composeTestRule.onNodeWithTag(BusHomeTags.CITY_MISMATCH_CARD).assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue("异步插入的定位提示黄条与搜索框重合", hintBounds.top >= searchBounds.bottom + 7.dp)
+        assertTrue("切换城市卡应在定位提示黄条下方", shiftedCardBounds.top >= hintBounds.bottom)
+    }
+
+    @Test
+    fun favoritesHeader_narrowWidth_fourPillsDoNotOverlapTitleAndStayScrollable() {
+        val bjFav = fav.copy(id = "f_bj", cityId = "001", cityName = "北京", lineName = "1路")
+        val state = BusHomeMapper.derive(
+            BusHomeUiState(),
+            BusHomeUiState(
+                currentCity = shenzhen,
+                favoriteItems = listOf(
+                    FavoriteItem.Stop(fav, groupId = null, sortOrder = 0),
+                    FavoriteItem.Stop(bjFav, groupId = null, sortOrder = 1)
+                )
+            )
+        )
+        composeTestRule.setContent {
+            TrackrTheme {
+                Box(modifier = Modifier.width(360.dp).fillMaxHeight()) {
+                    BusHomeScreen(state = state, onEvent = { events += it })
+                }
+            }
+        }
+
+        val titleBounds = composeTestRule.onNodeWithText("收藏").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val cityFilterBounds = composeTestRule.onNodeWithTag(BusHomeTags.FAVORITES_CITY_FILTER_TRIGGER).assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue("窄屏下标题「收藏」不应与右侧胶囊重叠", titleBounds.right <= cityFilterBounds.left)
+
+        // 4 颗胶囊同时出现时，最右侧排序胶囊可通过横向滚动完整露出并点击
+        composeTestRule.onNodeWithTag(BusHomeTags.FAVORITES_SORT_TRIGGER).performScrollTo().assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithTag(BusHomeTags.FAVORITES_SORT_ARRIVAL).assertIsDisplayed().performClick()
+        assertEquals(listOf<BusHomeEvent>(BusHomeEvent.SetFavoritesSortByArrival(true)), events)
     }
 
 }

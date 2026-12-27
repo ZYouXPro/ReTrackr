@@ -29,6 +29,7 @@ import com.trackr.core.model.UiMode
 import com.trackr.feature.bus.home.BusHomeEvent
 import com.trackr.feature.bus.home.BusHomeMapper
 import com.trackr.feature.bus.home.BusHomeUiState
+import com.trackr.feature.bus.home.LocationIssue
 import com.trackr.feature.bus.home.UserMessage
 import com.trackr.ui.components.elder.SHOW_TRANSIT_CODE_TAG
 import org.junit.Assert.assertEquals
@@ -320,5 +321,17 @@ class ElderBusHomeScreenTest {
         composeTestRule.onNodeWithText("不再提醒这班车了吗？").assertIsDisplayed()
         tester.emulateSavedInstanceStateRestore()
         composeTestRule.onNodeWithText("不再提醒这班车了吗？").assertIsDisplayed()
+    }
+
+    @Test
+    fun locationStatusHint_disabled_hidesElderLocationBanner() {
+        setContent(
+            stateOf().copy(
+                locationIssue = LocationIssue.ServiceDisabled,
+                showLocationStatusHint = false
+            )
+        )
+
+        composeTestRule.onNodeWithText("手机定位服务未开启，附近用的是上次位置").assertDoesNotExist()
     }
 }

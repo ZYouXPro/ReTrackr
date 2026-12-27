@@ -4,10 +4,12 @@ import com.trackr.core.domain.arrival.ArrivalText
 import com.trackr.core.model.BusLineDirection
 import com.trackr.core.model.DataSourceType
 import com.trackr.core.model.FavoriteItem
+import com.trackr.core.model.FavoriteStation
 import com.trackr.core.model.FavoriteStationLine
 import com.trackr.core.model.LiveBus
 import com.trackr.core.model.NearbyStop
 import com.trackr.core.model.NearbyStopLineStatus
+import com.trackr.core.model.TransitGroup
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -110,5 +112,72 @@ class BusHomeMapperFavoriteArrivalTest {
         val arrival = BusHomeMapper.arrivalFor(status, nextDepartureIsFromStart = false)
 
         assertEquals("5 分钟", arrival.big)
+    }
+
+    @Test
+    fun favoriteRows_sortByArrival_ordersSoonestFirstAndKeepsNoBusAfter() {
+        val slowStop = fav.copy(id = "stop_slow", lineId = "l_slow", lineName = "10路")
+        val fastStop = fav.copy(id = "stop_fast", lineId = "l_fast", lineName = "2路")
+        val station = FavoriteStation(
+            id = "stn_hub",
+            cityId = "034",
+            cityName = "上海",
+            stopName = "人民广场",
+            stopId = "s_hub"
+        )
+        val route = TransitGroup(id = "route_1", name = "通勤路线")
+        val items = listOf(
+            FavoriteItem.Route(route, groupId = null, sortOrder = 0),
+            FavoriteItem.Stop(slowStop, groupId = null, sortOrder = 1),
+            FavoriteItem.Station(station, groupId = null, sortOrder = 2),
+            FavoriteItem.Stop(fastStop, groupId = null, sortOrder = 3),
+        )
+        fun stopRealtime(lineId: String, minutes: Int) = NearbyStop(
+            stopId = "stn_10",
+            name = "西藏中路",
+            lines = listOf(
+                NearbyStopLineStatus(
+                    line = BusLineDirection(
+                        lineId = lineId,
+                        name = lineId,
+                        startStop = "起点",
+                        endStop = "终点",
+                        source = DataSourceType.CHELAILE
+                    ),
+                    targetOrder = 10,
+                    targetStopId = "stn_10",
+                    targetStopName = "西藏中路",
+                    approachingBuses = listOf(
+                        LiveBus(busId = "b_$lineId", plateOrFleetNo = "", order = 8, etaSeconds = minutes * 60)
+                    )
+                )
+            )
+        )
+        val realtime = mapOf(
+            slowStop.id to stopRealtime(slowStop.lineId, 12),
+            FavoriteItem.stationKey(station.id) to stopRealtime("l_hub", 5),
+            fastStop.id to stopRealtime(fastStop.lineId, 2),
+        )
+
+        val defaultState = BusHomeUiState(
+            favoriteItems = items,
+            favoritesRealtime = realtime,
+            sortFavoritesByArrival = false
+        )
+        assertEquals(
+            items.map { it.key },
+            BusHomeMapper.favoriteRows(defaultState).map { it.key }
+        )
+
+        val arrivalState = defaultState.copy(sortFavoritesByArrival = true)
+        assertEquals(
+            listOf(
+                FavoriteItem.stopKey(fastStop.id),
+                FavoriteItem.stationKey(station.id),
+                FavoriteItem.stopKey(slowStop.id),
+                FavoriteItem.routeKey(route.id),
+            ),
+            BusHomeMapper.favoriteRows(arrivalState).map { it.key }
+        )
     }
 }

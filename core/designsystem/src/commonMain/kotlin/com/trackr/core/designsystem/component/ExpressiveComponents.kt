@@ -114,8 +114,18 @@ fun SectionTitle(
             Spacer(Modifier.width(8.dp))
             CountPill(count)
         }
-        Spacer(Modifier.weight(1f))
-        trailing?.invoke(this)
+        if (trailing != null) {
+            Spacer(Modifier.width(8.dp))
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = trailing,
+                )
+            }
+        }
     }
 }
 

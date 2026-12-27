@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -81,11 +82,14 @@ import com.trackr.feature.bus.resources.bus_favorites_empty
 import com.trackr.feature.bus.resources.bus_favorites_expand
 import com.trackr.feature.bus.resources.bus_favorites_expand_limit_header
 import com.trackr.feature.bus.resources.bus_favorites_expand_limit_item
-import com.trackr.feature.bus.resources.bus_favorites_expand_limit_trigger
+import com.trackr.feature.bus.resources.bus_favorites_expand_limit_submenu
 import com.trackr.feature.bus.resources.bus_favorites_group_city_empty
 import com.trackr.feature.bus.resources.bus_favorites_group_empty
 import com.trackr.feature.bus.resources.bus_favorites_hint_dismiss
 import com.trackr.feature.bus.resources.bus_favorites_show_all_cities
+import com.trackr.feature.bus.resources.bus_favorites_sort_arrival
+import com.trackr.feature.bus.resources.bus_favorites_sort_arrival_short
+import com.trackr.feature.bus.resources.bus_favorites_sort_default
 import com.trackr.feature.bus.resources.bus_favorites_new_route
 import com.trackr.feature.bus.resources.bus_favorites_title
 import com.trackr.feature.bus.resources.bus_station_icon
@@ -116,6 +120,7 @@ internal fun LazyListScope.favoritesSection(state: BusHomeUiState, onEvent: (Bus
             // 「新建路线」一直在（一条收藏都没有时也能起一条自建路线），筛选、「编辑」与默认展开数菜单按需出现
             trailing = {
                 Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
@@ -136,9 +141,11 @@ internal fun LazyListScope.favoritesSection(state: BusHomeUiState, onEvent: (Bus
                             onClick = { onEvent(BusHomeEvent.EditFavorites) },
                             modifier = Modifier.testTag(BusHomeTags.EDIT_FAVORITES),
                         )
-                        FavoritesExpandLimitToggle(
+                        FavoritesSortAndLimitToggle(
+                            sortByArrival = state.sortFavoritesByArrival,
                             currentLimit = state.favoritesExpandLimit,
-                            onChange = { onEvent(BusHomeEvent.SetFavoritesExpandLimit(it)) },
+                            onSortChange = { onEvent(BusHomeEvent.SetFavoritesSortByArrival(it)) },
+                            onLimitChange = { onEvent(BusHomeEvent.SetFavoritesExpandLimit(it)) },
                         )
                     }
                 }
@@ -271,48 +278,117 @@ private fun FavoritesCityFilterToggle(
     }
 }
 
-/** 收藏栏默认展开数量弹出式菜单（GitHub issue #2）：紧邻「编辑」右侧，支持 1–18 条自由选择（默认 4 条） */
+private enum class FavoritesSortMenuAction {
+    SortDefault,
+    SortByArrival,
+    OpenExpandLimit,
+}
+
+/** 收藏栏可滚动长菜单（默认展开数量子菜单）的高度上限，对齐 COUI-Kit 官方 Demo 长菜单规格（240.dp） */
+private val FavoritesExpandLimitMenuMaxHeight = 240.dp
+
+/**
+ * 收藏栏排序与默认展开数量菜单：紧邻「编辑」右侧。
+ * 主菜单切换「默认排序」/「到达时间先后」，下方以分隔线提供「默认展开数量」入口，
+ * 点开后在同一锚点切出限高 240dp 的 COUI 可滚动长菜单（1–18 条）。
+ */
 @Composable
-private fun FavoritesExpandLimitToggle(
+private fun FavoritesSortAndLimitToggle(
+    sortByArrival: Boolean,
     currentLimit: Int,
-    onChange: (Int) -> Unit,
+    onSortChange: (Boolean) -> Unit,
+    onLimitChange: (Int) -> Unit,
 ) {
     val clampedLimit = currentLimit.coerceIn(FavoritesExpandLimit.MIN, FavoritesExpandLimit.MAX)
-    var expanded by remember { mutableStateOf(false) }
+    var sortMenuExpanded by remember { mutableStateOf(false) }
+    var limitMenuExpanded by remember { mutableStateOf(false) }
     val anchor = rememberCouiMenuAnchor()
-    val headerText = stringResource(BusRes.string.bus_favorites_expand_limit_header)
-    val triggerText = stringResource(BusRes.string.bus_favorites_expand_limit_trigger, clampedLimit)
-    val items = (FavoritesExpandLimit.MIN..FavoritesExpandLimit.MAX).map { count ->
+
+    val defaultSortLabel = stringResource(BusRes.string.bus_favorites_sort_default)
+    val arrivalSortLabel = stringResource(BusRes.string.bus_favorites_sort_arrival)
+    val arrivalSortShortLabel = stringResource(BusRes.string.bus_favorites_sort_arrival_short)
+    val limitHeaderText = stringResource(BusRes.string.bus_favorites_expand_limit_header)
+    val limitSubmenuLabel = stringResource(BusRes.string.bus_favorites_expand_limit_submenu, clampedLimit)
+    val triggerText = if (sortByArrival) arrivalSortShortLabel else defaultSortLabel
+
+    val sortMenuItems = listOf(
+        CouiMenuItem(
+            value = FavoritesSortMenuAction.SortDefault,
+            text = defaultSortLabel,
+            selected = !sortByArrival,
+        ),
+        CouiMenuItem(
+            value = FavoritesSortMenuAction.SortByArrival,
+            text = arrivalSortLabel,
+            selected = sortByArrival,
+        ),
+        CouiMenuItem(
+            value = FavoritesSortMenuAction.OpenExpandLimit,
+            text = limitSubmenuLabel,
+            dividerBefore = true,
+        ),
+    )
+    val limitMenuItems = (FavoritesExpandLimit.MIN..FavoritesExpandLimit.MAX).map { count ->
         CouiMenuItem(
             value = count,
             text = stringResource(BusRes.string.bus_favorites_expand_limit_item, count),
             selected = count == clampedLimit,
         )
     }
+
     Box {
         TrackrPillButton(
             text = triggerText,
-            onClick = { anchor.open { expanded = true } },
+            onClick = {
+                anchor.open {
+                    limitMenuExpanded = false
+                    sortMenuExpanded = true
+                }
+            },
             modifier = Modifier
                 .couiMenuAnchor(anchor)
-                .testTag(BusHomeTags.FAVORITES_EXPAND_LIMIT_TRIGGER),
+                .testTag(BusHomeTags.FAVORITES_SORT_TRIGGER),
             trailing = {
                 Icon(
                     imageVector = vectorResource(Res.drawable.ic_arrow_drop_down),
-                    contentDescription = headerText,
+                    contentDescription = triggerText,
                     modifier = Modifier.size(20.dp)
                 )
             },
         )
         CouiMenuHost(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            items = items,
-            headerText = headerText,
+            expanded = sortMenuExpanded,
+            onDismissRequest = { sortMenuExpanded = false },
+            items = sortMenuItems,
             onItemClick = { item ->
-                expanded = false
-                if (item.value != clampedLimit) onChange(item.value)
+                sortMenuExpanded = false
+                when (item.value) {
+                    FavoritesSortMenuAction.SortDefault -> if (sortByArrival) onSortChange(false)
+                    FavoritesSortMenuAction.SortByArrival -> if (!sortByArrival) onSortChange(true)
+                    FavoritesSortMenuAction.OpenExpandLimit -> limitMenuExpanded = true
+                }
             },
+            anchor = anchor,
+            itemModifier = { item ->
+                Modifier.testTag(
+                    when (item.value) {
+                        FavoritesSortMenuAction.SortDefault -> BusHomeTags.FAVORITES_SORT_DEFAULT
+                        FavoritesSortMenuAction.SortByArrival -> BusHomeTags.FAVORITES_SORT_ARRIVAL
+                        FavoritesSortMenuAction.OpenExpandLimit -> BusHomeTags.FAVORITES_EXPAND_LIMIT_SUBMENU
+                    }
+                )
+            },
+        )
+        CouiMenuHost(
+            expanded = limitMenuExpanded,
+            onDismissRequest = { limitMenuExpanded = false },
+            items = limitMenuItems,
+            headerText = limitHeaderText,
+            onItemClick = { item ->
+                limitMenuExpanded = false
+                if (item.value != clampedLimit) onLimitChange(item.value)
+            },
+            modifier = Modifier.heightIn(max = FavoritesExpandLimitMenuMaxHeight),
             anchor = anchor,
             itemModifier = { item ->
                 Modifier.testTag(BusHomeTags.favoritesExpandLimitOption(item.value))

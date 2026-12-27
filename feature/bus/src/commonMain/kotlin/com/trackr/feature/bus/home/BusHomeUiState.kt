@@ -48,6 +48,8 @@ data class BusHomeUiState(
     val isLocating: Boolean = false,
     /** 定位失败的原因；null = 正常或还没定位过。文案和按钮由页面按它决定（[LocationIssue]） */
     val locationIssue: LocationIssue? = null,
+    /** 首页定位状态提示（未开定位 / 定位不可用 / 城市不符提示条），「设置」里可关闭，默认开 */
+    val showLocationStatusHint: Boolean = true,
     val nearbyStops: List<NearbyStop> = emptyList(),
     val isLoadingNearby: Boolean = false,
     /** 最近一次附近站加载失败的原因（附近站为空时显示，避免静默呈现「附近暂无站点」） */
@@ -82,6 +84,8 @@ data class BusHomeUiState(
     val preferredTransitCodeProvider: TransitCodeProvider = TransitCodeProvider.ASK_ALWAYS,
     /** 附近站卡片里的线按到站先后排（issue #56）；关时按线路名大小排。和站点页同一个开关，切了会记住 */
     val sortNearbyByArrival: Boolean = false,
+    /** 收藏栏按到达时间先后排；关时按默认手动排序，切了会记住 */
+    val sortFavoritesByArrival: Boolean = false,
     /** 收藏栏仅显示当前城市的收藏（issue #61）；切了会记住 */
     val favoritesCurrentCityOnly: Boolean = false,
     /** 收藏栏默认展开条数（1–18，默认 4）；切了会记住 */
