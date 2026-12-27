@@ -11,12 +11,15 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.trackr.core.designsystem.theme.TrackrTheme
 import com.trackr.core.model.BusStop
 import com.trackr.core.model.LiveBus
+import com.trackr.core.model.MetroTransfer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -355,5 +358,54 @@ class HorizontalRouteRailUiTest {
 
         composeTestRule.onNodeWithText("响应").assertIsDisplayed()
         composeTestRule.onNodeWithText("不停靠").assertDoesNotExist()
+    }
+
+    @Test
+    fun longMetroTransferName_staysSingleLineForMarqueeWithoutClipOrWrap() {
+        val longMetro = MetroTransfer(name = "地铁2号线（8号线）", colorHex = "C65B12")
+        val shortMetro = MetroTransfer(name = "地铁5号线", colorHex = "9B59B6")
+        val withLongMetro = listOf(
+            BusStop(stopId = "1", name = "广岭", order = 1, metroTransfers = listOf(longMetro)),
+            BusStop(stopId = "2", name = "天井湖", order = 2, metroTransfers = listOf(shortMetro))
+        )
+
+        composeTestRule.setContent {
+            TrackrTheme {
+                HorizontalRouteRail(
+                    stops = withLongMetro,
+                    buses = emptyList(),
+                    selectedStop = withLongMetro[0],
+                    selectedBusId = null,
+                    scrollState = rememberScrollState(),
+                    onSelectStop = {},
+                    onSelectBus = {}
+                )
+            }
+        }
+
+        // 长地铁线路名通过跑马灯完整排版在单行内，不再静态裁切或折行
+        val longNode = composeTestRule.onNodeWithText("2号线（8号线）", useUnmergedTree = true)
+            .fetchSemanticsNode()
+        val results = mutableListOf<TextLayoutResult>()
+        longNode.config.getOrNull(SemanticsActions.GetTextLayoutResult)
+            ?.action
+            ?.invoke(results)
+            .let { }
+
+        val layout = results.single()
+        assertEquals(1, layout.lineCount)
+        assertFalse("地铁线路名被省略号截断", layout.isLineEllipsized(0))
+        assertFalse("地铁线路名纵向溢出裁切", layout.didOverflowHeight)
+        // 验证跑马灯内层文字由 MarqueeModifierNode 以无限宽完整测量，且自然宽度 > 徽章最大宽度（触发滚动），
+        // 同时外层徽章经 clip 后严格收束在单列上限（56dp - 6dp = 50dp）内不挤占邻站
+        assertEquals(Constraints.Infinity, layout.layoutInput.constraints.maxWidth)
+        val maxChipOuterPx = with(composeTestRule.density) { (HorizontalRailColumnWidth - 6.dp).toPx() }
+        val visibleWidthPx = longNode.boundsInRoot.width
+        val naturalWidthPx = layout.getLineRight(0) - layout.getLineLeft(0)
+        assertTrue("地铁徽章可见宽($visibleWidthPx)不应超出列内上限($maxChipOuterPx)", visibleWidthPx <= maxChipOuterPx + 1f)
+        assertTrue("长线名自然宽($naturalWidthPx)应大于徽章上限($maxChipOuterPx)以触发跑马灯", naturalWidthPx > maxChipOuterPx)
+
+        // 短线名装得下，保持单行静态显示
+        composeTestRule.onNodeWithText("5号线", useUnmergedTree = true).assertIsDisplayed()
     }
 }

@@ -17,6 +17,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -69,6 +71,7 @@ import com.trackr.core.model.MetroTransfer
 import com.trackr.core.model.SegmentTrafficLevel
 import com.trackr.core.model.sanitizePlateOrFleetNo
 import com.trackr.ui.components.common.BusCrowdDot
+import com.trackr.ui.screens.linedetail.components.overflowMarquee
 import com.trackr.feature.line.resources.Res as LineRes
 import com.trackr.feature.line.resources.line_arrived
 import com.trackr.feature.line.resources.line_rail_bus
@@ -391,7 +394,8 @@ internal fun metroChipColors(transfer: MetroTransfer): Pair<Color, Color> {
 }
 
 /**
- * 地铁换乘徽章（竖排走向条用）：底色是线路标志色，里面直接写线路名。
+ * 地铁换乘徽章（竖排走向条 / 站点面板用）：底色是线路标志色，里面直接写线路名。
+ * 遇到过长线名或窄容器时保持单行并在徽章内滚动，不换行也不裁掉后半段。
  */
 @Composable
 internal fun MetroTransferChip(transfer: MetroTransfer, modifier: Modifier = Modifier) {
@@ -404,9 +408,14 @@ internal fun MetroTransferChip(transfer: MetroTransfer, modifier: Modifier = Mod
         Text(
             text = transfer.shortName,
             fontSize = 10.sp,
+            lineHeight = 12.sp,
             fontWeight = FontWeight.Medium,
             color = foreground,
-            modifier = Modifier.padding(horizontal = 3.dp, vertical = 1.dp)
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier
+                .padding(horizontal = 4.dp, vertical = 1.dp)
+                .overflowMarquee(velocity = 28.dp, spacing = 16.dp)
         )
     }
 }
@@ -732,12 +741,14 @@ private fun VerticalTimelineRow(
                 }
             }
 
-            // 状态附注（如“响应式停靠”）或地铁换乘
+            // 状态附注（如“响应式停靠”）或地铁换乘：多条或长线名时自动折行，不挤出右侧
             if (!stop.statusNote.isNullOrEmpty() || stop.metroTransfers.isNotEmpty()) {
-                Row(
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(
                     modifier = Modifier.padding(top = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically
                 ) {
                     if (!stop.statusNote.isNullOrEmpty()) {
                         Text(

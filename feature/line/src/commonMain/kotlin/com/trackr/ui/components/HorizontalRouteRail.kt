@@ -71,6 +71,7 @@ import com.trackr.core.model.LiveBus
 import com.trackr.core.model.MetroTransfer
 import com.trackr.core.model.SegmentTrafficLevel
 import com.trackr.ui.components.common.BusCrowdDot
+import com.trackr.ui.screens.linedetail.components.overflowMarquee
 import com.trackr.feature.line.resources.Res as LineRes
 import com.trackr.feature.line.resources.line_rail_arrived
 import com.trackr.feature.line.resources.line_rail_condition
@@ -464,7 +465,8 @@ private fun RailStopColumn(
  * 横排走向条上的地铁换乘线路牌：线路标志色打底 + 线路名。
  *
  * 只画一块 4dp 宽的色条在 56dp 的列里根本认不出是几号线，所以这里直接把线路名写在色块上，
- * 一条线一行，从上到下排。
+ * 一条线一行，从上到下排。遇到「2号线（8号线）」这类超出列宽的长线名时，在色块内原地跑马灯滚动，
+ * 不直接裁切也不折行。
  */
 @Composable
 private fun RailMetroChip(transfer: MetroTransfer, height: Dp) {
@@ -481,11 +483,12 @@ private fun RailMetroChip(transfer: MetroTransfer, height: Dp) {
         Text(
             text = transfer.shortName,
             fontSize = 9.sp,
-            lineHeight = 9.sp,
+            lineHeight = 11.sp,
             fontWeight = FontWeight.Medium,
             color = foreground,
             maxLines = 1,
-            overflow = TextOverflow.Clip
+            softWrap = false,
+            modifier = Modifier.overflowMarquee(velocity = 24.dp, spacing = 12.dp)
         )
     }
 }
