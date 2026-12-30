@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
@@ -26,7 +27,7 @@ import java.util.Locale
  * - 懒初始化：第一次 [speak] 才创建引擎（不在 `Application.onCreate` 里建，构造是异步回调，不挡主线程）。
  *   初始化失败、不支持中文或 [initTimeoutMillis] 内没回调，就当读不了，[speak] 返回 false，引擎随即释放；
  *   下次再点会重新试（用户可能刚装了朗读引擎）。
- * - 音频焦点：读之前申请 `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK`（音乐压低不暂停），读完、出错或 [stop] 时归还。
+ * - 音频焦点：读之前申请 `AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE`（播报时暂停音乐与其他音频并抑制杂音干扰），读完、出错或 [stop] 时归还让音乐恢复。
  * - 释放：最后一次读完 [idleShutdownMillis]（5 分钟）没再用就 `shutdown()`；Koin 关闭时调 [shutdown]。
  *
  * 引擎和焦点只在 [mainDispatcher] 上读写；[stop]、[shutdown] 要在主线程调（ViewModel.onCleared、Koin 关闭都在主线程）。
@@ -58,12 +59,19 @@ class AndroidTtsAnnouncer(
     /** 当前引擎已经设好中文、挂好进度回调与音频属性 */
     private var languageReady = false
 
-    /** 语音导航提示音属性：TTS 输出与焦点申请共用同一份属性，播报时压低背景音乐而非强行暂停 */
+    /** 语音导航提示音属性：TTS 输出与独占短暂焦点申请共用同一份属性，播报时暂停音乐/视频确保清晰可听 */
     private val speechAudioAttributes: AudioAttributes by lazy {
         AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
             .build()
+    }
+
+    /** 显式满音量输出（相对当前媒体/导航音量），避免部分引擎默认偏小声 */
+    private val speechParams: Bundle by lazy {
+        Bundle().apply {
+            putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
+        }
     }
 
     /** 当前引擎（测试用）；没建或已释放为 null */
@@ -81,7 +89,7 @@ class AndroidTtsAnnouncer(
         requestFocus()
         val id = "trackr_say_${++utteranceSeq}"
         activeUtteranceId = id
-        if (tts.speak(sentence, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) {
+        if (tts.speak(sentence, TextToSpeech.QUEUE_FLUSH, speechParams, id) != TextToSpeech.SUCCESS) {
             Log.w(TAG, "TextToSpeech.speak failed for utterance=$id")
             activeUtteranceId = null
             abandonFocus()
@@ -167,9 +175,8 @@ class AndroidTtsAnnouncer(
 
     private fun requestFocus() {
         val manager = audioManager ?: return
-        val request = focusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+        val request = focusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
             .setAudioAttributes(speechAudioAttributes)
-            .setWillPauseWhenDucked(false)
             .build()
             .also { focusRequest = it }
         manager.requestAudioFocus(request)

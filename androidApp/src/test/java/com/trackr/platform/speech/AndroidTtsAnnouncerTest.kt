@@ -79,7 +79,7 @@ class AndroidTtsAnnouncerTest {
     }
 
     @Test
-    fun initSuccess_speaksChineseWithTransientDuckFocus_thenReleasesFocus() = runTest {
+    fun initSuccess_speaksChineseWithTransientExclusiveFocus_thenReleasesFocus() = runTest {
         ShadowTextToSpeech.addLanguageAvailability(Locale.CHINA)
         val announcer = newAnnouncer()
 
@@ -89,7 +89,7 @@ class AndroidTtsAnnouncerTest {
         assertEquals("325路，还有 2 站，大约 4 分钟到科技园站", engine.lastSpokenText)
         assertEquals(TextToSpeech.QUEUE_FLUSH, engine.queueMode)
         assertEquals(Locale.CHINA, engine.currentLanguage)
-        assertEquals(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK, audio.lastAudioFocusRequest.durationHint)
+        assertEquals(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE, audio.lastAudioFocusRequest.durationHint)
         val attrs = audio.lastAudioFocusRequest.audioFocusRequest.audioAttributes
         assertEquals(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE, attrs.usage)
         assertEquals(AudioAttributes.CONTENT_TYPE_SPEECH, attrs.contentType)
