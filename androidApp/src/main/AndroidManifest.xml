@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -15,6 +16,10 @@
          不再像 Android 14+ 默认拒绝 SCHEDULE_EXACT_ALARM 那样退化成不准时的普通闹钟 -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission
+        android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
+        tools:ignore="BatteryLife" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
@@ -43,6 +48,11 @@
         <!-- 系统语音输入（长辈版搜索的话筒）：查手机上有没有识别界面，没有就不显示话筒。不要录音权限 -->
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+
+        <!-- 系统语音合成（语音播报提醒 / 长辈版「读给我听」）：Android 11+ 必须显式声明包可见性，否则 TextToSpeech 无法绑定系统引擎 -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
 
         <!-- 外部地图（站点页「导航到此站」）：查装没装高德 / 百度 / 腾讯，并按 scheme 跳路线页 -->

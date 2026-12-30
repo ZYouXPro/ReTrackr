@@ -13,6 +13,8 @@ import com.trackr.data.repository.ITransitRepository
 import com.trackr.di.AppScopeQualifier
 import com.trackr.di.appModules
 import com.trackr.receiver.ScheduledReminderReceiver
+import com.trackr.service.ArrivalAlertNotifier
+import com.trackr.service.LiveProgressNotifier
 import com.trackr.util.ReminderAlarmScheduler
 import com.trackr.widget.FavoritesShortcutWidgetSync
 import kotlinx.coroutines.CancellationException
@@ -41,8 +43,10 @@ class TrackrApp : Application() {
         // 纯内存记录构建时 Key，不触碰高德 SDK；隐私说明同意后按需初始化。
         get<MapSdkInitializer>().configureBuiltInKeys(BuildConfig.AMAP_ANDROID_KEY, BuildConfig.AMAP_WEB_KEY)
 
-        // 定时提醒通知渠道在启动时就建好，系统通知设置里能直接看到并检查开关
+        // 全部通知渠道在启动时就建好，系统通知设置里能直接看到并检查声音/横幅开关
         ScheduledReminderReceiver.ensureChannel(this)
+        ArrivalAlertNotifier.ensureChannel(this)
+        LiveProgressNotifier.ensureChannel(this)
 
         // 避免在 Application.onCreate 主线程串行 runBlocking 读盘：
         // 在后台 IO 线程池并行预热存储与核心仓库，与 MainActivity / DecorView / Compose 创建重叠执行；

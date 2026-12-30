@@ -6,7 +6,9 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.util.Log
 import com.trackr.core.domain.platform.Announcer
+import com.trackr.core.domain.platform.ignoreFailure
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -49,10 +51,20 @@ class AndroidTtsAnnouncer(
     private var ready: CompletableDeferred<Boolean>? = null
     private var focusRequest: AudioFocusRequest? = null
     private var idleJob: Job? = null
+    private var focusTimeoutJob: Job? = null
     private var utteranceSeq = 0
+    private var activeUtteranceId: String? = null
 
-    /** 当前引擎已经设好中文、挂好进度回调 */
+    /** 当前引擎已经设好中文、挂好进度回调与音频属性 */
     private var languageReady = false
+
+    /** 语音导航提示音属性：TTS 输出与焦点申请共用同一份属性，播报时压低背景音乐而非强行暂停 */
+    private val speechAudioAttributes: AudioAttributes by lazy {
+        AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .build()
+    }
 
     /** 当前引擎（测试用）；没建或已释放为 null */
     internal val currentEngine: TextToSpeech? get() = engine
@@ -68,15 +80,20 @@ class AndroidTtsAnnouncer(
         }
         requestFocus()
         val id = "trackr_say_${++utteranceSeq}"
+        activeUtteranceId = id
         if (tts.speak(sentence, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) {
+            Log.w(TAG, "TextToSpeech.speak failed for utterance=$id")
+            activeUtteranceId = null
             abandonFocus()
             scheduleIdleShutdown()
             return@withContext false
         }
+        scheduleFocusTimeout(id)
         true
     }
 
     override fun stop() {
+        activeUtteranceId = null
         engine?.stop()
         abandonFocus()
         if (engine != null) scheduleIdleShutdown()
@@ -98,10 +115,20 @@ class AndroidTtsAnnouncer(
         }
         val initialized = withTimeoutOrNull(initTimeoutMillis) { pending.await() } ?: false
         val tts = engine ?: return null
-        if (!initialized) return null
+        if (!initialized) {
+            Log.w(TAG, "TextToSpeech initialization failed or timed out")
+            return null
+        }
         if (!languageReady) {
-            val result = tts.setLanguage(Locale.CHINA)
-            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) return null
+            val supported = CHINESE_LOCALES.any { locale ->
+                val result = tts.setLanguage(locale)
+                result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
+            }
+            if (!supported) {
+                Log.w(TAG, "TextToSpeech does not support Chinese locales")
+                return null
+            }
+            ignoreFailure { tts.setAudioAttributes(speechAudioAttributes) }
             tts.setOnUtteranceProgressListener(progressListener)
             languageReady = true
         }
@@ -112,19 +139,27 @@ class AndroidTtsAnnouncer(
     private val progressListener = object : UtteranceProgressListener() {
         override fun onStart(utteranceId: String?) = Unit
 
-        override fun onDone(utteranceId: String?) = onUtteranceFinished()
+        override fun onDone(utteranceId: String?) = onUtteranceFinished(utteranceId)
 
         @Deprecated("Deprecated in Java")
-        override fun onError(utteranceId: String?) = onUtteranceFinished()
+        override fun onError(utteranceId: String?) = onUtteranceFinished(utteranceId)
 
-        override fun onError(utteranceId: String?, errorCode: Int) = onUtteranceFinished()
+        override fun onError(utteranceId: String?, errorCode: Int) {
+            Log.w(TAG, "TextToSpeech utterance error id=$utteranceId code=$errorCode")
+            onUtteranceFinished(utteranceId)
+        }
 
         // 被下一句打断（QUEUE_FLUSH）或 stop()：焦点由新的一句或 stop() 处理
         override fun onStop(utteranceId: String?, interrupted: Boolean) = Unit
     }
 
-    private fun onUtteranceFinished() {
+    private fun onUtteranceFinished(utteranceId: String?) {
         scope.launch(mainDispatcher) {
+            // 已经被新的一句顶掉：旧句子的晚到回调不能把新句子的音频焦点撤掉
+            if (utteranceId != null && activeUtteranceId != null && utteranceId != activeUtteranceId) {
+                return@launch
+            }
+            activeUtteranceId = null
             abandonFocus()
             scheduleIdleShutdown()
         }
@@ -133,18 +168,29 @@ class AndroidTtsAnnouncer(
     private fun requestFocus() {
         val manager = audioManager ?: return
         val request = focusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                    .build()
-            )
+            .setAudioAttributes(speechAudioAttributes)
+            .setWillPauseWhenDucked(false)
             .build()
             .also { focusRequest = it }
         manager.requestAudioFocus(request)
     }
 
+    private fun scheduleFocusTimeout(utteranceId: String) {
+        focusTimeoutJob?.cancel()
+        focusTimeoutJob = scope.launch(mainDispatcher) {
+            delay(FOCUS_TIMEOUT_MILLIS)
+            if (activeUtteranceId == utteranceId) {
+                Log.w(TAG, "TextToSpeech utterance timed out without callback, releasing focus: $utteranceId")
+                activeUtteranceId = null
+                abandonFocus()
+                scheduleIdleShutdown()
+            }
+        }
+    }
+
     private fun abandonFocus() {
+        focusTimeoutJob?.cancel()
+        focusTimeoutJob = null
         val request = focusRequest ?: return
         focusRequest = null
         audioManager?.abandonAudioFocusRequest(request)
@@ -160,6 +206,7 @@ class AndroidTtsAnnouncer(
     }
 
     private fun release() {
+        activeUtteranceId = null
         abandonFocus()
         engine?.let { tts ->
             tts.stop()
@@ -171,8 +218,16 @@ class AndroidTtsAnnouncer(
     }
 
     companion object {
+        private const val TAG = "AndroidTtsAnnouncer"
+
+        /** 按优先级尝试的中文 Locale：兼容只声明 zh 或 zh_CN 的不同厂商 TTS 引擎 */
+        private val CHINESE_LOCALES = listOf(Locale.CHINA, Locale.SIMPLIFIED_CHINESE, Locale.CHINESE)
+
         /** 等引擎初始化回调最多这么久 */
         const val INIT_TIMEOUT_MILLIS: Long = 5_000L
+
+        /** 兜底归还音频焦点的最长等待时间（防引擎在后台卡死不回调 onDone，导致背景音乐一直被占住） */
+        const val FOCUS_TIMEOUT_MILLIS: Long = 15_000L
 
         /** 读完后这么久没再用就释放引擎 */
         const val IDLE_SHUTDOWN_MILLIS: Long = 5 * 60_000L

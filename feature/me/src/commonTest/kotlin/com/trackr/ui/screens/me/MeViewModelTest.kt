@@ -1,6 +1,7 @@
 package com.trackr.ui.screens.me
 
 import com.trackr.core.domain.math.NearbyLocationPolicy
+import com.trackr.core.domain.platform.Announcer
 import com.trackr.core.domain.platform.BoardingTraceLog
 import com.trackr.core.domain.platform.LocationSource
 import com.trackr.core.model.EngineMode
@@ -10,10 +11,14 @@ import com.trackr.core.model.ScheduledReminder
 import com.trackr.core.model.TransitCodeProvider
 import com.trackr.core.model.UiMode
 import com.trackr.core.testing.FakeAmapKeyRepository
+import com.trackr.core.testing.FakeAnnouncer
 import com.trackr.core.testing.FakeLocationSource
 import com.trackr.core.testing.FakeSettingsRepository
 import com.trackr.core.testing.MainDispatcherHolder
 import com.trackr.data.repository.FakeScheduledReminderRepository
+import com.trackr.ui.platform.BatteryOptimizationAccess
+import com.trackr.ui.platform.BatteryOptimizationMode
+import com.trackr.ui.platform.BatteryOptimizationStatus
 import com.trackr.ui.platform.LiveUpdateAccess
 import com.trackr.ui.platform.LiveUpdateStatus
 import com.trackr.ui.platform.NativePredictiveBackAccess
@@ -58,7 +63,9 @@ class MeViewModelTest {
         versionName: String? = "0.0.3",
         boardingTrace: BoardingTraceLog? = null,
         locationSource: LocationSource? = null,
-        nativePredictiveBackAccess: NativePredictiveBackAccess? = null
+        nativePredictiveBackAccess: NativePredictiveBackAccess? = null,
+        announcer: Announcer? = null,
+        batteryOptimizationAccess: BatteryOptimizationAccess? = null
     ) = MeViewModel(
         settings = settings,
         reminderRepository = reminders,
@@ -68,7 +75,9 @@ class MeViewModelTest {
         versionName = versionName,
         boardingTrace = boardingTrace,
         locationSource = locationSource,
-        nativePredictiveBackAccess = nativePredictiveBackAccess
+        nativePredictiveBackAccess = nativePredictiveBackAccess,
+        announcer = announcer,
+        batteryOptimizationAccess = batteryOptimizationAccess
     )
 
     /** 假的判定记录：[shareResult] 是分享面板开没开成 */
@@ -497,6 +506,55 @@ class MeViewModelTest {
         assertEquals("没填，不显示「路线」页", amapKeyStatusText(hasMapKey = false, canShowMap = false))
         assertEquals("只有 Web 服务 Key：能算路线，不显示地图", amapKeyStatusText(hasMapKey = true, canShowMap = false))
         assertEquals("已填，路线页显示地图", amapKeyStatusText(hasMapKey = true, canShowMap = true))
+    }
+
+    @Test
+    fun voiceAlerts_enablingAndTestingSpeaks_orPostsUnavailableMessage() = runTest(main.dispatcher) {
+        val announcer = FakeAnnouncer(isAvailable = true)
+        val viewModel = createViewModel(announcer = announcer)
+        assertTrue(viewModel.uiState.value.canTestVoiceAlerts)
+
+        viewModel.onEvent(MeEvent.SetVoiceAlerts(true))
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf("语音播报提醒已开启"), announcer.spoken)
+        assertTrue(viewModel.uiState.value.userMessages.isEmpty())
+
+        viewModel.onEvent(MeEvent.TestVoiceAlerts)
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf("语音播报提醒已开启", VOICE_ALERT_TEST_SENTENCE), announcer.spoken)
+
+        announcer.isAvailable = false
+        viewModel.onEvent(MeEvent.TestVoiceAlerts)
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf(VOICE_ALERT_UNAVAILABLE_MESSAGE), viewModel.uiState.value.userMessages.map { it.text })
+    }
+
+    @Test
+    fun batteryOptimization_reflectsAccess_refreshesOnResume_andOpensSettings() = runTest(main.dispatcher) {
+        var current = BatteryOptimizationStatus(mode = BatteryOptimizationMode.STANDARD, ignoring = false)
+        var openCount = 0
+        val access = object : BatteryOptimizationAccess {
+            override fun status(): BatteryOptimizationStatus = current
+            override fun openSettings(): Boolean {
+                openCount++
+                return true
+            }
+        }
+        val viewModel = createViewModel(batteryOptimizationAccess = access)
+        assertEquals(current, viewModel.uiState.value.batteryOptimization)
+
+        viewModel.onEvent(MeEvent.RequestIgnoreBatteryOptimizations)
+        assertEquals(1, openCount)
+
+        current = BatteryOptimizationStatus(mode = BatteryOptimizationMode.STANDARD, ignoring = true)
+        viewModel.onScreenResumed()
+        testScheduler.advanceUntilIdle()
+        assertEquals(current, viewModel.uiState.value.batteryOptimization)
+
+        current = BatteryOptimizationStatus(mode = BatteryOptimizationMode.COLOR_OS, ignoring = null)
+        viewModel.onScreenResumed()
+        testScheduler.advanceUntilIdle()
+        assertEquals(current, viewModel.uiState.value.batteryOptimization)
     }
 
     private fun reminder(id: String, hour: Int, minute: Int, lineName: String) = ScheduledReminder(

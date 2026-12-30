@@ -12,6 +12,7 @@ import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.provider.Settings
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -152,24 +153,7 @@ class ArrivalAlertNotifier(
     /**
      * 确保高优先级预警渠道创建完毕
      */
-    fun ensureNotificationChannel(context: Context) {
-        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-            ?: return
-        val existing = notificationManager.getNotificationChannel(CHANNEL_ID_ALERT)
-        if (existing == null) {
-            val channel = NotificationChannel(
-                CHANNEL_ID_ALERT,
-                CHANNEL_NAME_ALERT,
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "当追踪的公交车即将到站或已经进站时发送高优先级浮动与震动强提醒"
-                enableVibration(true)
-                vibrationPattern = APPROACHING_VIBRATION_PATTERN
-                setShowBadge(true)
-            }
-            notificationManager.createNotificationChannel(channel)
-        }
-    }
+    fun ensureNotificationChannel(context: Context) = ensureChannel(context)
 
     /**
      * 车已经走到候车站这一格、还没停靠（「即将进站」）时发一条，内容就是「车辆即将到站，请准备上车」。
@@ -217,7 +201,8 @@ class ArrivalAlertNotifier(
     }
 
     /**
-     * 当车辆距离目标候车站 stopsRemaining <= state.alertThresholdStops 时触发强提醒通知及三段式节奏震动
+     * 当车辆距离目标候车站 stopsRemaining <= state.alertThresholdStops 时触发强提醒通知及三段式节奏震动。
+     * 一律独立发送高优先级通知：流体云 / 焦点通知运行在低干扰静音渠道，不会响铃也不会弹出横幅。
      */
     fun triggerApproachingAlert(context: Context, state: TrackingSessionState, sessionId: String = "") {
         ensureNotificationChannel(context)
@@ -225,40 +210,38 @@ class ArrivalAlertNotifier(
         cancelNotification(context, alertNotificationId(NOTIFICATION_ID_ARRIVED, sessionId))
 
         var posted = false
-        if (shouldPostStandaloneNotification(context, state)) {
-            val etaText = if (state.etaSeconds > 0) {
-                "（${RouteProjectionMath.formatEtaText(state.etaSeconds)}）"
-            } else {
-                ""
-            }
-            val title = "【即将到站】${state.lineName}"
-            // 剩 0 站 = 车已到这一站区间、只是还没停靠：这时说「还有 0 站」很怪，直接说「即将进站」
-            val where = if (state.stopsRemaining <= 0) "即将进站 ${state.targetStopName}"
-                else "距 ${state.targetStopName} 还有 ${state.stopsRemaining} 站"
-            // 只追一辆车（issue #52）：多半是坐在车上等下车站，写清是哪辆
-            val content = if (state.isPinnedBus) {
-                "${state.pinnedPlate.ifBlank { "所追车辆" }} $where$etaText，请准备下车！"
-            } else {
-                "$where$etaText，请准备上车/下车！"
-            }
+        val etaText = if (state.etaSeconds > 0) {
+            "（${RouteProjectionMath.formatEtaText(state.etaSeconds)}）"
+        } else {
+            ""
+        }
+        val title = "【即将到站】${state.lineName}"
+        // 剩 0 站 = 车已到这一站区间、只是还没停靠：这时说「还有 0 站」很怪，直接说「即将进站」
+        val where = if (state.stopsRemaining <= 0) "即将进站 ${state.targetStopName}"
+            else "距 ${state.targetStopName} 还有 ${state.stopsRemaining} 站"
+        // 只追一辆车（issue #52）：多半是坐在车上等下车站，写清是哪辆
+        val content = if (state.isPinnedBus) {
+            "${state.pinnedPlate.ifBlank { "所追车辆" }} $where$etaText，请准备下车！"
+        } else {
+            "$where$etaText，请准备上车/下车！"
+        }
 
-            val notification = alertNotification(
-                context = context,
-                title = title,
-                content = content,
-                category = NotificationCompat.CATEGORY_REMINDER,
-                requestCode = notificationId,
-                timeoutMillis = TIMEOUT_APPROACHING_MILLIS
-            )
+        val notification = alertNotification(
+            context = context,
+            title = title,
+            content = content,
+            category = NotificationCompat.CATEGORY_REMINDER,
+            requestCode = notificationId,
+            timeoutMillis = TIMEOUT_APPROACHING_MILLIS
+        )
 
-            try {
-                NotificationManagerCompat.from(context).notify(notificationId, notification)
-                posted = areNotificationsEnabled(context)
-            } catch (e: SecurityException) {
-                Log.w(TAG, "Cannot post approaching alert: missing POST_NOTIFICATIONS permission", e)
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to post approaching alert notification", e)
-            }
+        try {
+            NotificationManagerCompat.from(context).notify(notificationId, notification)
+            posted = areNotificationsEnabled(context)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Cannot post approaching alert: missing POST_NOTIFICATIONS permission", e)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to post approaching alert notification", e)
         }
         // 独立通知已由渠道负责振动；只有没发出独立通知时才手动振动，避免振两次
         if (!posted) {
@@ -267,12 +250,13 @@ class ArrivalAlertNotifier(
     }
 
     /**
-     * 当车辆到达目标候车站（stopsRemaining == 0 且 isBusArrivedAtStop 或 etaSeconds <= 45）时触发到站提醒及长震动
+     * 当车辆到达目标候车站（stopsRemaining == 0 且 isBusArrivedAtStop 或 etaSeconds <= 45）时触发到站提醒及长震动。
+     * 一律独立发送高优先级通知，确保有声有横幅。
      */
     fun triggerArrivedAlert(
         context: Context,
         state: TrackingSessionState,
-        forceStandalone: Boolean = false,
+        @Suppress("UNUSED_PARAMETER") forceStandalone: Boolean = true,
         sessionId: String = ""
     ) {
         ensureNotificationChannel(context)
@@ -280,31 +264,29 @@ class ArrivalAlertNotifier(
         cancelNotification(context, alertNotificationId(NOTIFICATION_ID_APPROACHING, sessionId))
 
         var posted = false
-        if (forceStandalone || shouldPostStandaloneNotification(context, state)) {
-            val title = "【车辆已到站】${state.lineName}"
-            val content = if (state.isPinnedBus) {
-                "${state.pinnedPlate.ifBlank { state.lineName }} 已到达 ${state.targetStopName}！请下车，本次追踪结束。"
-            } else {
-                "${state.lineName} 已到达 ${state.targetStopName}！请注意上车/下车。"
-            }
+        val title = "【车辆已到站】${state.lineName}"
+        val content = if (state.isPinnedBus) {
+            "${state.pinnedPlate.ifBlank { state.lineName }} 已到达 ${state.targetStopName}！请下车，本次追踪结束。"
+        } else {
+            "${state.lineName} 已到达 ${state.targetStopName}！请注意上车/下车。"
+        }
 
-            val notification = alertNotification(
-                context = context,
-                title = title,
-                content = content,
-                category = NotificationCompat.CATEGORY_REMINDER,
-                requestCode = notificationId,
-                timeoutMillis = TIMEOUT_ARRIVED_MILLIS
-            )
+        val notification = alertNotification(
+            context = context,
+            title = title,
+            content = content,
+            category = NotificationCompat.CATEGORY_REMINDER,
+            requestCode = notificationId,
+            timeoutMillis = TIMEOUT_ARRIVED_MILLIS
+        )
 
-            try {
-                NotificationManagerCompat.from(context).notify(notificationId, notification)
-                posted = areNotificationsEnabled(context)
-            } catch (e: SecurityException) {
-                Log.w(TAG, "Cannot post arrived alert: missing POST_NOTIFICATIONS permission", e)
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to post arrived alert notification", e)
-            }
+        try {
+            NotificationManagerCompat.from(context).notify(notificationId, notification)
+            posted = areNotificationsEnabled(context)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Cannot post arrived alert: missing POST_NOTIFICATIONS permission", e)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to post arrived alert notification", e)
         }
         // 独立通知已由渠道负责振动；只有没发出独立通知时才手动振动，避免振两次
         if (!posted) {
@@ -434,12 +416,6 @@ class ArrivalAlertNotifier(
         }
     }
 
-    private fun shouldPostStandaloneNotification(context: Context, state: TrackingSessionState): Boolean {
-        if (!state.isActive) return true
-        if (!liveNotificationEnabledProvider()) return true
-        return !liveUpdateActiveChecker(context)
-    }
-
     private fun areNotificationsEnabled(context: Context): Boolean =
         runCatching { NotificationManagerCompat.from(context).areNotificationsEnabled() }.getOrDefault(true)
 
@@ -496,6 +472,29 @@ class ArrivalAlertNotifier(
 
         const val CHANNEL_ID_ALERT = "bus_arrival_alert"
         private const val CHANNEL_NAME_ALERT = "公交到站与进站强提醒"
+
+        /** 预建到站强提醒渠道（无状态入口，供 Application.onCreate 提前创建且不触发 Koin 单例构建） */
+        fun ensureChannel(context: Context) {
+            val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+                ?: return
+            if (notificationManager.getNotificationChannel(CHANNEL_ID_ALERT) != null) return
+            val soundAttributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            val channel = NotificationChannel(
+                CHANNEL_ID_ALERT,
+                CHANNEL_NAME_ALERT,
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "当追踪的公交车即将到站或已经进站时发送高优先级浮动与震动强提醒"
+                setSound(Settings.System.DEFAULT_NOTIFICATION_URI, soundAttributes)
+                enableVibration(true)
+                vibrationPattern = APPROACHING_VIBRATION_PATTERN
+                setShowBadge(true)
+            }
+            notificationManager.createNotificationChannel(channel)
+        }
 
         const val NOTIFICATION_ID_APPROACHING = 10002
         const val NOTIFICATION_ID_ARRIVED = 10003

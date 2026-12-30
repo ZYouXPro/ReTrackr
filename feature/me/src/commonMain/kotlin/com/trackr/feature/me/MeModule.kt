@@ -39,10 +39,11 @@ val meModule = module {
             notices = get(),
             liveUpdateAccess = getOrNull(),
             versionName = getOrNull<AppVersionInfo>()?.name,
-            notificationHealthAccess = getOrNull(),
             boardingTrace = getOrNull(),
             locationSource = getOrNull(),
-            nativePredictiveBackAccess = getOrNull()
+            nativePredictiveBackAccess = getOrNull(),
+            announcer = getOrNull(),
+            batteryOptimizationAccess = getOrNull()
         )
     }
     viewModel { (key: ScreenKey.ReminderEdit) ->

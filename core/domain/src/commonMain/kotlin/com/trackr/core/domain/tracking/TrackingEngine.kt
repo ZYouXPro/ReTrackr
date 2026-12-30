@@ -89,15 +89,12 @@ object TrackingEngine {
             val kind: AlertKind,
             val state: TrackingSessionState,
             /**
-             * 必须发独立通知，不能因为「实时活动 / 焦点通知 / 胶囊已经在展示同一趟车」就省掉。
+             * 必须发独立高优先级通知，不能因为「实时活动 / 流体云 / 焦点通知 / 胶囊已经在展示同一趟车」就省掉。
              *
-             * 到站（上车站、下车站）一律为 true：这一刻只有一次机会，而「胶囊可用」只说明权限给了，
-             * 不代表那条胶囊真的升起来了（issue #27 就是权限给了但没上岛）。赌它可见，输了就是错过一班车；
-             * 多弹一条通知的代价，比错过车小得多。
-             *
-             * 临近提醒（还有 N 站）仍可为 false：后面还有到站那一次兜底。
+             * 流体云和常驻进度通知都在低干扰静音渠道（IMPORTANCE_LOW + setOnlyAlertOnce）上刷新，
+             * 不响铃也不弹横幅；无论是「提前 N 站」还是「即将到站 / 已到站 / 错过」，都需要独立高优先级通知保证有声有横幅。
              */
-            val forceStandalone: Boolean = false
+            val forceStandalone: Boolean = true
         ) : Effect
 
         /** 到换乘站：发换乘提醒（会话已切到下一程，代际号已 +1） */
@@ -438,7 +435,8 @@ object TrackingEngine {
                         // 而这一刻流体云上写的正是「即将到站」，不弹的话用户什么都收不到
                         SingleLegTracker.AlertKind.IMMINENT ->
                             add(Effect.Alert(AlertKind.IMMINENT, alertState, forceStandalone = true))
-                        SingleLegTracker.AlertKind.APPROACHING -> add(Effect.Alert(AlertKind.APPROACHING, alertState))
+                        SingleLegTracker.AlertKind.APPROACHING ->
+                            add(Effect.Alert(AlertKind.APPROACHING, alertState, forceStandalone = true))
                         null -> Unit
                     }
                 }
@@ -481,7 +479,8 @@ object TrackingEngine {
                 GroupLegTracker.AlertKind.BOARD_IMMINENT ->
                     effects += Effect.Alert(AlertKind.IMMINENT, alertState, forceStandalone = true)
                 GroupLegTracker.AlertKind.BOARD_APPROACHING,
-                GroupLegTracker.AlertKind.DROP_APPROACHING -> effects += Effect.Alert(AlertKind.APPROACHING, alertState)
+                GroupLegTracker.AlertKind.DROP_APPROACHING ->
+                    effects += Effect.Alert(AlertKind.APPROACHING, alertState, forceStandalone = true)
                 null -> Unit
             }
         }
@@ -568,7 +567,8 @@ object TrackingEngine {
             when (decision.alert) {
                 GroupLegTracker.AlertKind.DROP_ARRIVED ->
                     effects += Effect.Alert(AlertKind.ARRIVED, alertState, forceStandalone = true)
-                GroupLegTracker.AlertKind.DROP_APPROACHING -> effects += Effect.Alert(AlertKind.APPROACHING, alertState)
+                GroupLegTracker.AlertKind.DROP_APPROACHING ->
+                    effects += Effect.Alert(AlertKind.APPROACHING, alertState, forceStandalone = true)
                 else -> Unit
             }
         }
@@ -707,6 +707,21 @@ object TrackingEngine {
         return session.copy(
             state = state.copy(
                 alertThresholdStops = nextThreshold,
+                hasTriggeredApproachingAlert = resetApproaching,
+                updatedAtMillis = nowMillis
+            )
+        )
+    }
+
+    /** 同步全局「到站前提醒」站数到正在追踪的会话（1–3）；站数调小且车仍在阈值之外时重置临近提醒标志 */
+    fun withAlertThresholdStops(session: TrackingSession, thresholdStops: Int, nowMillis: Long): TrackingSession {
+        val state = session.state
+        val clamped = thresholdStops.coerceIn(1, 3)
+        if (state.alertThresholdStops == clamped) return session
+        val resetApproaching = if (state.stopsRemaining > clamped) false else state.hasTriggeredApproachingAlert
+        return session.copy(
+            state = state.copy(
+                alertThresholdStops = clamped,
                 hasTriggeredApproachingAlert = resetApproaching,
                 updatedAtMillis = nowMillis
             )

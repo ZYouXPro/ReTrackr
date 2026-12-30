@@ -101,6 +101,7 @@ import com.trackr.feature.me.resources.me_theme_dark
 import com.trackr.core.model.ScheduledReminder
 import com.trackr.core.model.TransitCodeProvider
 import com.trackr.ui.icons.TrackrIcons
+import com.trackr.ui.platform.BatteryOptimizationMode
 import com.trackr.feature.me.resources.Res as MeRes
 import com.trackr.feature.me.resources.me_about_app
 import com.trackr.feature.me.resources.me_about_title
@@ -122,6 +123,13 @@ import com.trackr.feature.me.resources.me_export_boarding_trace
 import com.trackr.feature.me.resources.me_export_boarding_trace_desc
 import com.trackr.feature.me.resources.me_voice_alerts
 import com.trackr.feature.me.resources.me_voice_alerts_desc
+import com.trackr.feature.me.resources.me_voice_alerts_test
+import com.trackr.feature.me.resources.me_voice_alerts_test_desc
+import com.trackr.feature.me.resources.me_battery_opt
+import com.trackr.feature.me.resources.me_battery_opt_desc_coloros
+import com.trackr.feature.me.resources.me_battery_opt_desc_off
+import com.trackr.feature.me.resources.me_battery_opt_desc_on
+import com.trackr.feature.me.resources.me_battery_opt_go_settings
 import com.trackr.feature.me.resources.me_data_source
 import com.trackr.feature.me.resources.me_data_source_desc
 import com.trackr.feature.me.resources.me_elder_mode
@@ -139,10 +147,6 @@ import com.trackr.feature.me.resources.me_live_notify_desc
 import com.trackr.feature.me.resources.me_lockscreen
 import com.trackr.feature.me.resources.me_lockscreen_full
 import com.trackr.feature.me.resources.me_lockscreen_hidden
-import com.trackr.feature.me.resources.me_notify_broken
-import com.trackr.feature.me.resources.me_notify_broken_channel
-import com.trackr.feature.me.resources.me_notify_broken_live
-import com.trackr.feature.me.resources.me_notify_broken_permission
 import com.trackr.feature.me.resources.me_notify_fix
 import com.trackr.feature.me.resources.me_live_update_desc
 import com.trackr.feature.me.resources.me_live_update_name
@@ -389,6 +393,13 @@ fun MeScreen(
                             onCheckedChange = { onEvent(MeEvent.SetVoiceAlerts(it)) }
                         )
                     }
+                    item(visible = state.voiceAlerts && state.canTestVoiceAlerts) {
+                        SettingRow(
+                            title = stringResource(MeRes.string.me_voice_alerts_test),
+                            subtitle = stringResource(MeRes.string.me_voice_alerts_test_desc),
+                            onClick = { onEvent(MeEvent.TestVoiceAlerts) }
+                        )
+                    }
                 }
             }
 
@@ -414,21 +425,28 @@ fun MeScreen(
                             onCheckedChange = { onEvent(MeEvent.SetShowOnLockScreen(it)) }
                         )
                     }
-                    // 系统那边把提醒关了 / 降级了：说清楚是哪一项，点一下直达对应设置页
-                    item(visible = state.notificationHealth != null) {
-                        state.notificationHealth?.let { health ->
+                    item(visible = state.batteryOptimization != null) {
+                        state.batteryOptimization?.let { batteryOpt ->
+                            val isColorOs = batteryOpt.mode == BatteryOptimizationMode.COLOR_OS
+                            val granted = batteryOpt.ignoring == true
                             SettingRow(
-                                title = stringResource(MeRes.string.me_notify_broken),
-                                subtitle = when {
-                                    !health.notificationsEnabled ->
-                                        stringResource(MeRes.string.me_notify_broken_permission)
-                                    !health.alertChannelAudible ->
-                                        stringResource(MeRes.string.me_notify_broken_channel)
-                                    else -> stringResource(MeRes.string.me_notify_broken_live)
-                                },
-                                value = stringResource(MeRes.string.me_notify_fix),
-                                valueColor = TrackrTheme.colors.warn,
-                                onClick = { onEvent(MeEvent.OpenAlertChannelSettings) }
+                                title = stringResource(MeRes.string.me_battery_opt),
+                                subtitle = stringResource(
+                                    when {
+                                        isColorOs -> MeRes.string.me_battery_opt_desc_coloros
+                                        granted -> MeRes.string.me_battery_opt_desc_on
+                                        else -> MeRes.string.me_battery_opt_desc_off
+                                    }
+                                ),
+                                value = stringResource(
+                                    when {
+                                        isColorOs -> MeRes.string.me_battery_opt_go_settings
+                                        granted -> MeRes.string.me_status_chip_on
+                                        else -> MeRes.string.me_notify_fix
+                                    }
+                                ),
+                                valueColor = if (!isColorOs && !granted) TrackrTheme.colors.warn else null,
+                                onClick = { onEvent(MeEvent.RequestIgnoreBatteryOptimizations) }
                             )
                         }
                     }

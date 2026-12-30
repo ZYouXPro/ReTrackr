@@ -5,11 +5,13 @@ import android.content.Context
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import com.trackr.TrackrApp
+import com.trackr.core.domain.platform.Announcer
 import com.trackr.core.domain.platform.TrackingController
 import com.trackr.core.domain.tracking.WatchTogetherRoute
 import com.trackr.core.model.ScheduledReminder
 import com.trackr.core.model.TrackingTarget
 import com.trackr.core.model.WatchLine
+import com.trackr.core.testing.FakeAnnouncer
 import com.trackr.core.testing.FakeTrackingController
 import com.trackr.data.repository.FakeTransitRepository
 import com.trackr.data.repository.IRouteGroupRepository
@@ -428,5 +430,29 @@ class ScheduledReminderReceiverTest {
 
         val target = ScheduledReminderReceiver.trackingTargetFor(reminder, nowMillis = cal.timeInMillis)
         assertEquals(expectedEnd, target?.autoStopAtMillis)
+    }
+
+    @Test
+    fun handleReminderTrigger_speaksSummaryWhenVoiceAlertsEnabled() = runBlocking {
+        val fakeTransit = FakeTransitRepository().apply {
+            settings.setVoiceAlerts(true)
+        }
+        val fakeAnnouncer = FakeAnnouncer()
+        loadKoinModules(
+            module {
+                single<ITransitRepository> { fakeTransit }
+                single<Announcer> { fakeAnnouncer }
+            }
+        )
+        val reminder = autoStartReminder("voice-rem").copy(autoStartLiveTracking = false)
+        reminderRepository.saveReminder(reminder)
+
+        ScheduledReminderReceiver().handleReminderTrigger(app, reminder.id)
+        val deadline = System.currentTimeMillis() + 2_000
+        while (fakeAnnouncer.spoken.isEmpty() && System.currentTimeMillis() < deadline) {
+            Thread.sleep(20)
+        }
+
+        assertTrue("开启语音播报提醒后，定时提醒应朗读摘要", fakeAnnouncer.spoken.any { it.contains("70路") })
     }
 }

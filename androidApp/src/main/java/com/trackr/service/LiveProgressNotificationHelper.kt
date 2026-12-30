@@ -97,24 +97,7 @@ class LiveProgressNotifier(
     /**
      * 确保常驻低干扰渠道创建
      */
-    fun ensureNotificationChannel(context: Context) {
-        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-            ?: return
-        val existing = notificationManager.getNotificationChannel(CHANNEL_ID_LIVE_PROGRESS)
-        if (existing == null) {
-            val channel = NotificationChannel(
-                CHANNEL_ID_LIVE_PROGRESS,
-                CHANNEL_NAME_LIVE_PROGRESS,
-                NotificationManager.IMPORTANCE_LOW
-            ).apply {
-                description = "常驻显示当前正在追踪公交的站间进度、剩余站数与预估时间"
-                setShowBadge(false)
-                enableLights(false)
-                enableVibration(false)
-            }
-            notificationManager.createNotificationChannel(channel)
-        }
-    }
+    fun ensureNotificationChannel(context: Context) = ensureChannel(context)
 
     /**
      * 计算进度标尺：以「追踪起始站 → 目标候车站」的追踪区间为基准，
@@ -830,6 +813,24 @@ class LiveProgressNotifier(
 
         const val CHANNEL_ID_LIVE_PROGRESS = "bus_live_progress"
         private const val CHANNEL_NAME_LIVE_PROGRESS = "实时在途追踪与进度"
+
+        /** 预建常驻实时进度渠道（无状态入口，供 Application.onCreate 提前创建且不触发 Koin 单例构建） */
+        fun ensureChannel(context: Context) {
+            val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+                ?: return
+            if (notificationManager.getNotificationChannel(CHANNEL_ID_LIVE_PROGRESS) != null) return
+            val channel = NotificationChannel(
+                CHANNEL_ID_LIVE_PROGRESS,
+                CHANNEL_NAME_LIVE_PROGRESS,
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = "常驻显示当前正在追踪公交的站间进度、剩余站数与预估时间"
+                setShowBadge(false)
+                enableLights(false)
+                enableVibration(false)
+            }
+            notificationManager.createNotificationChannel(channel)
+        }
 
         const val NOTIFICATION_ID_LIVE_PROGRESS = 10001
 

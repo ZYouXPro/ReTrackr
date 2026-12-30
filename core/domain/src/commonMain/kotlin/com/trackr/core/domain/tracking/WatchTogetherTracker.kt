@@ -392,7 +392,7 @@ internal object WatchTogetherTracker {
             effects += TrackingEngine.Effect.Alert(
                 TrackingEngine.AlertKind.ARRIVED,
                 alertState(session.state, target, first),
-                forceStandalone = effectiveCtx.isRoute
+                forceStandalone = true
             )
             val ids = newlyArrived.map { it.line.lineId }.toSet()
             lines = lines.map { wl ->
@@ -424,7 +424,11 @@ internal object WatchTogetherTracker {
             if (primary != null && primary.busId != null && !primary.isArrived &&
                 primary.stopsRemaining in 0..threshold && primary.approachAlertedBusId != primary.busId
             ) {
-                effects += TrackingEngine.Effect.Alert(TrackingEngine.AlertKind.APPROACHING, alertState(session.state, target, primary))
+                effects += TrackingEngine.Effect.Alert(
+                    TrackingEngine.AlertKind.APPROACHING,
+                    alertState(session.state, target, primary),
+                    forceStandalone = true
+                )
                 lines = listOf(primary.copy(approachAlertedBusId = primary.busId)) + lines.drop(1)
             }
         }

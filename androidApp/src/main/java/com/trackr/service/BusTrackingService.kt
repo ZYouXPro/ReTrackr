@@ -1,14 +1,24 @@
 package com.trackr.service
 
+import android.app.AlarmManager
 import android.app.Notification
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.location.LocationManager
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.os.Build
+import android.os.PowerManager
 import android.util.Log
 import androidx.annotation.VisibleForTesting
+import androidx.core.app.AlarmManagerCompat
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -35,12 +45,20 @@ import com.trackr.core.model.WatchedLine
 import com.trackr.core.model.UserFix
 import com.trackr.data.repository.ITransitRepository
 import com.trackr.di.AppScopeQualifier
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.android.ext.android.getKoin
 import org.koin.android.ext.android.inject
+import kotlin.math.abs
 import kotlin.time.Clock
 import com.trackr.core.domain.platform.ignoreFailure
 
@@ -123,6 +141,46 @@ class BusTrackingService : LifecycleService() {
         val boardingNotice: String? = null
     )
 
+    /** 外部唤醒流（AlarmManager 定时唤醒 / 网络恢复 / App 回到前台或亮屏），防止息屏休眠时协程 delay 冻结 */
+    private val externalWakes = MutableSharedFlow<TrackingPoller.ExternalWake>(
+        extraBufferCapacity = 8,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
+
+    /** 活跃追踪期间滚动续租的 CPU 唤醒锁：避免 5–20 秒轮询空隙 CPU 休眠导致协程 delay 冻结，无需关闭电池优化 */
+    private val pollWakeLock: PowerManager.WakeLock? by lazy {
+        runCatching {
+            val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
+            pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)?.apply {
+                setReferenceCounted(false)
+            }
+        }.getOrNull()
+    }
+
+    /** 每个活跃会话下一轮兜底闹钟目标时刻（sessionId -> elapsedRealtime millis） */
+    private val workerWakeDeadlines = mutableMapOf<String, Long>()
+
+    /** 已排好的下一次系统唤醒闹钟时刻（单调毫秒）；-1 = 未排 */
+    @VisibleForTesting
+    internal var scheduledWakeAtElapsedMillis: Long = -1L
+        private set
+
+    /** 主动收摊标记：只有用户或引擎正常结束全部会话时为 true；系统回收触发 onDestroy 时为 false（改为 pauseAll 保留续追） */
+    private var shuttingDownGracefully: Boolean = false
+
+    /** 后台网络恢复监听：断网恢复或网络校验恢复可用后立即唤醒轮询 */
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var networkUnavailableObserved: Boolean = false
+
+    /** 亮屏 / 解锁监听：用户点亮屏幕查看实时通知瞬间立即补刷一次 */
+    private var screenWakeReceiver: BroadcastReceiver? = null
+
+    /** 等待本轮闹钟唤醒刷新完成的广播句柄（在 Dispatchers.Main 上读写） */
+    private val wakeRefreshWaiters = mutableListOf<CompletableDeferred<Unit>>()
+
+    /** 最近一次完成轮询刷新（含写仓库与更新通知）的单调时刻；-1 = 尚未完成过 */
+    private var lastPollCompletedElapsedMillis: Long = -1L
+
     /** 一起等的取数（同一个实时仓库，条数不影响请求数） */
     private val poller by lazy {
         TrackingPoller(trackingRepository, repository, settings, clock, monotonicClock,
@@ -133,7 +191,11 @@ class BusTrackingService : LifecycleService() {
                     ?: TrackingEngine.ExpirationReason.DURATION_LIMIT
                 arrivalAlerts.triggerTrackingExpired(this, session.state, reason)
             }, requestDispatcher = Dispatchers.IO,
-            boardingTrace = boardingTrace, locationDiagnostics = ::locationDiagnostics)
+            boardingTrace = boardingTrace, locationDiagnostics = ::locationDiagnostics,
+            externalWakes = externalWakes,
+            scheduleWake = ::scheduleWakeForSession,
+            onPollStart = ::renewPollWakeLockForRequest,
+            onPollEnd = ::onPollCompleted)
     }
 
     /**
@@ -230,6 +292,7 @@ class BusTrackingService : LifecycleService() {
 
     override fun onCreate() {
         super.onCreate()
+        activeInstance = this
         // 用 Dispatchers.Main（不是 lifecycleScope 默认的 Main.immediate）：仓库在锁里发出变化，
         // 这里排到下一轮再处理，不在仓库的锁里跑服务的代码
         lifecycleScope.launch(Dispatchers.Main) {
@@ -239,6 +302,21 @@ class BusTrackingService : LifecycleService() {
         lifecycleScope.launch(Dispatchers.Main) {
             settings.autoStopAfterBoarding.collect { upgradeLocationTypeIfNeeded(force = true) }
         }
+        // 追踪中途在设置页修改「到站前提醒」站数：实时同步到正在追的会话
+        lifecycleScope.launch(Dispatchers.Main) {
+            settings.alertThresholdStops.drop(1).collect { stops ->
+                val now = clock.now().toEpochMilliseconds()
+                trackingRepository.sessions.value
+                    .filter { !it.interrupted && it.state.isActive && it.state.alertThresholdStops != stops }
+                    .forEach { session ->
+                        trackingRepository.update(session.sessionId, session.generation) { latest ->
+                            TrackingEngine.withAlertThresholdStops(latest, stops, now)
+                        }
+                    }
+            }
+        }
+        registerNetworkCallback()
+        registerScreenWakeReceiver()
         ignoreFailure { ProcessLifecycleOwner.get().lifecycle.addObserver(appForegroundObserver) }
     }
 
@@ -261,6 +339,8 @@ class BusTrackingService : LifecycleService() {
         if (foregroundSessionId != focus.sessionId || foregroundAliasKey != null) moveForegroundTo(focus, live)
         // 「自动判上车已暂停」的说明要马上撤掉，不等下一轮轮询
         live.forEach { render(it, force = true) }
+        // 切回前台时立即补刷一次，防止休眠期间漏掉进度刷新
+        externalWakes.tryEmit(TrackingPoller.ExternalWake.FOREGROUND)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -281,8 +361,7 @@ class BusTrackingService : LifecycleService() {
         // 已经在追别的会话时（启动请求过时了），前台通知仍显示最新开始的那一项
         val shown = session ?: sessions.lastOrNull()
         val notification = notificationOf(shown)
-        val wantLocation = sessions.any { TrackingEngine.wantsLocation(it.target, stopAfterBoarding) } &&
-            locationSource.hasPrecisePermission()
+        val wantLocation = wantsForegroundLocation(sessions)
         val previousForegroundId = foregroundNotifyId
         val wasForeground = foregroundSessionId != null
         locationTrackingAllowed = try {
@@ -365,8 +444,7 @@ class BusTrackingService : LifecycleService() {
                 return@launch
             }
             val focus = stored.last()
-            val wantLocation = stored.any { TrackingEngine.wantsLocation(it.target, stopAfterBoarding) } &&
-                locationSource.hasPrecisePermission()
+            val wantLocation = wantsForegroundLocation(stored)
             val notification = notificationOf(focus)
             locationTrackingAllowed = try {
                 enterForeground(notification, wantLocation, notifyIdOf(focus))
@@ -445,6 +523,7 @@ class BusTrackingService : LifecycleService() {
         val gone = workers.keys.filterNot { it in liveIds }
         val endedWorkers = mutableListOf<PollWorker>()
         gone.forEach { sessionId ->
+            workerWakeDeadlines.remove(sessionId)
             workers.remove(sessionId)?.let { worker ->
                 worker.job?.cancel()
                 worker.job = null
@@ -481,6 +560,8 @@ class BusTrackingService : LifecycleService() {
         updateLocationCadence()
         if (live.isEmpty() && sessions.none { it.interrupted }) {
             shutdown()
+        } else if (gone.isNotEmpty()) {
+            rescheduleEarliestWakeAlarm()
         }
     }
 
@@ -510,8 +591,7 @@ class BusTrackingService : LifecycleService() {
      */
     private fun moveForegroundTo(focus: TrackingSession, live: List<TrackingSession>) {
         val targetId = notifyIdOf(focus)
-        val wantLocation = live.any { TrackingEngine.wantsLocation(it.target, stopAfterBoarding) } &&
-            locationSource.hasPrecisePermission()
+        val wantLocation = wantsForegroundLocation(live)
         locationTrackingAllowed = try {
             enterForeground(notificationOf(focus), wantLocation, targetId)
         } catch (e: IllegalStateException) {
@@ -878,14 +958,18 @@ class BusTrackingService : LifecycleService() {
      * 之前只在进前台那一刻决定一次，这一整次追踪都判不了上车。现在会话每次变化时补试（用户回到 App、
      * 或在「我的」里打开开关时就能成功）；不是开关触发的补试最多一分钟一次。
      */
+    /** 只有需要判上车或路线下车辅助时才给前台服务挂 location 类型，其余场景不开定位省电 */
+    private fun wantsForegroundLocation(sessions: List<TrackingSession>): Boolean =
+        sessions.any { TrackingEngine.wantsLocation(it.target, stopAfterBoarding) } &&
+            locationSource.hasPrecisePermission()
+
     private fun upgradeLocationTypeIfNeeded(force: Boolean, inForeground: Boolean = isAppInForeground()) {
         val needBgUpgrade = needsForegroundLocationUpgrade && inForeground
         if (locationTrackingAllowed && !needBgUpgrade) return
         val focusId = foregroundSessionId ?: return
         val live = trackingRepository.sessions.value.filter { !it.interrupted && it.state.isActive }
         val focus = live.firstOrNull { it.sessionId == focusId } ?: return
-        if (live.none { TrackingEngine.wantsLocation(it.target, stopAfterBoarding) }) return
-        if (!locationSource.hasPrecisePermission()) return
+        if (!wantsForegroundLocation(live)) return
         val now = monotonicClock.elapsedMillis()
         if (!force && !needBgUpgrade && lastLocationUpgradeAttemptMillis >= 0L &&
             now - lastLocationUpgradeAttemptMillis < LOCATION_UPGRADE_RETRY_MILLIS
@@ -919,7 +1003,7 @@ class BusTrackingService : LifecycleService() {
         updateLocationCadence()
     }
 
-    /** 按所有会话里最勤的那一档调整定位频率；都不需要时关闭定位 */
+    /** 按所有会话里最勤的那一档调整定位频率；都不需要时关闭定位省电 */
     private fun updateLocationCadence() {
         val tier = if (!locationTrackingAllowed) {
             LocationCadence.Tier.OFF
@@ -971,10 +1055,226 @@ class BusTrackingService : LifecycleService() {
         serviceFix = null
     }
 
+    /** 请求开始前确保 CPU 唤醒锁处于有效持有状态（滚动续租，不阻塞不漏锁） */
+    private fun renewPollWakeLockForRequest() {
+        if (shuttingDownGracefully || workers.isEmpty()) return
+        renewWakeLock(POLL_WAKE_LOCK_TIMEOUT_MS)
+    }
+
+    private fun renewWakeLock(durationMillis: Long) {
+        ignoreFailure {
+            val wl = pollWakeLock ?: return
+            wl.acquire(durationMillis.coerceIn(POLL_WAKE_LOCK_TIMEOUT_MS, MAX_ROLLING_WAKE_LOCK_MS))
+        }
+    }
+
+    private fun forceReleasePollWakeLock() {
+        ignoreFailure {
+            val wl = pollWakeLock ?: return
+            if (wl.isHeld) wl.release()
+        }
+    }
+
+    /** 每轮轮询结束（已完成网络拉取、状态写回、提醒与通知刷新）：唤醒等待中的闹钟广播 */
+    private fun onPollCompleted() {
+        lastPollCompletedElapsedMillis = monotonicClock.elapsedMillis()
+        pollCompletedSignal.tryEmit(Unit)
+        completeWakeRefreshWaiters()
+    }
+
+    private fun completeWakeRefreshWaiters() {
+        if (wakeRefreshWaiters.isEmpty()) return
+        val snapshot = wakeRefreshWaiters.toList()
+        wakeRefreshWaiters.clear()
+        snapshot.forEach { it.complete(Unit) }
+    }
+
+    /**
+     * 每轮等待开始时双保险保活（无需用户关闭电池优化）：
+     * 1. 滚动续租 PARTIAL_WAKE_LOCK 覆盖本轮等待与下次请求窗口，防止短间隔内 CPU 休眠冻死协程 delay；
+     * 2. 安排 ELAPSED_REALTIME_WAKEUP 看门狗闹钟，间隔 >= 55 秒（<= 65 次/小时），严格低于 Android
+     *    allow_while_idle 72 次/小时配额，避免打爆配额被限流；正常未冻结时每轮协程先醒并顺延闹钟（0 消耗），
+     *    一旦无定位权限或极端省电导致进程被冻结，55 秒看门狗必定在 goAsync 窗口内拉醒刷新实时通知。
+     */
+    private fun scheduleWakeForSession(sessionId: String, delayMillis: Long) {
+        if (shuttingDownGracefully || workers.isEmpty()) return
+        val safeDelay = delayMillis.coerceAtLeast(MIN_WAKE_ALARM_DELAY_MS)
+        // 滚动续租唤醒锁：覆盖本次等待 + 下次请求耗时缓冲，全部追踪停止或 onDestroy 时立即释放
+        renewWakeLock(safeDelay + WAKE_LOCK_BUFFER_MS)
+        val watchdogDelay = maxOf(safeDelay + WATCHDOG_ALARM_GRACE_MS, MIN_WATCHDOG_ALARM_DELAY_MS)
+        val triggerAt = monotonicClock.elapsedMillis() + watchdogDelay
+        workerWakeDeadlines[sessionId] = triggerAt
+        rescheduleEarliestWakeAlarm()
+    }
+
+    private fun rescheduleEarliestWakeAlarm() {
+        if (shuttingDownGracefully || workers.isEmpty()) {
+            cancelWakeAlarm()
+            return
+        }
+        val now = monotonicClock.elapsedMillis()
+        // 清理已过期或已结束会话的条目
+        val activeIds = workers.keys
+        workerWakeDeadlines.keys.retainAll(activeIds)
+        val earliest = workerWakeDeadlines.values.filter { it > now }.minOrNull()
+        if (earliest == null) {
+            cancelWakeAlarm()
+            return
+        }
+        // 已有看门狗闹钟仍在有效未来窗口且差值小于 10 秒时，不重复 IPC 覆写 AlarmManager
+        if (scheduledWakeAtElapsedMillis > now &&
+            abs(earliest - scheduledWakeAtElapsedMillis) < WATCHDOG_ALARM_COALESCE_MS
+        ) {
+            return
+        }
+        val alarmManager = getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val pi = wakeAlarmPendingIntent(this)
+        ignoreFailure {
+            if (alarmManager.canScheduleExactAlarms()) {
+                AlarmManagerCompat.setExactAndAllowWhileIdle(
+                    alarmManager,
+                    AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                    earliest,
+                    pi
+                )
+            } else {
+                alarmManager.setAndAllowWhileIdle(
+                    AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                    earliest,
+                    pi
+                )
+            }
+            scheduledWakeAtElapsedMillis = earliest
+        }
+    }
+
+    private fun cancelWakeAlarm() {
+        scheduledWakeAtElapsedMillis = -1L
+        ignoreFailure {
+            val alarmManager = getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            alarmManager.cancel(wakeAlarmPendingIntent(this))
+        }
+    }
+
+    /**
+     * 收到 AlarmManager 看门狗唤醒广播：
+     * 在 TrackingActionReceiver.goAsync() 的临时解冻窗口内同步等待本轮 HTTP 拉取与通知刷新完成，
+     * 防止广播立刻返回导致系统墓碑（如 ColorOS Hans）在网络请求发完前把进程重新冻住。
+     */
+    private suspend fun handleWakeAlarmAndAwait(timeoutMillis: Long): Boolean {
+        val waiter = withContext(Dispatchers.Main.immediate) {
+            scheduledWakeAtElapsedMillis = -1L
+            val now = monotonicClock.elapsedMillis()
+            workerWakeDeadlines.entries.removeAll { it.value <= now + WATCHDOG_ALARM_GRACE_MS }
+            if (workers.isEmpty() || shuttingDownGracefully) return@withContext null
+            renewWakeLock(POLL_WAKE_LOCK_TIMEOUT_MS)
+            // 2 秒内刚完成过一轮刷新，说明进程当前活跃未被冻结，直接顺延下一次看门狗闹钟后返回
+            if (lastPollCompletedElapsedMillis >= 0L &&
+                now - lastPollCompletedElapsedMillis < RECENT_POLL_SKIP_WAKE_MS
+            ) {
+                workers.keys.forEach { id ->
+                    workerWakeDeadlines.putIfAbsent(id, now + MIN_WATCHDOG_ALARM_DELAY_MS)
+                }
+                rescheduleEarliestWakeAlarm()
+                return@withContext ALREADY_FRESH_WAITER
+            }
+            CompletableDeferred<Unit>().also { deferred ->
+                wakeRefreshWaiters += deferred
+                externalWakes.tryEmit(TrackingPoller.ExternalWake.ALARM)
+            }
+        } ?: return false
+        if (waiter === ALREADY_FRESH_WAITER) return true
+        try {
+            withTimeoutOrNull(timeoutMillis) { waiter.await() }
+        } finally {
+            withContext(Dispatchers.Main.immediate) {
+                wakeRefreshWaiters.remove(waiter)
+                if (!shuttingDownGracefully && workers.isNotEmpty() && scheduledWakeAtElapsedMillis < 0L) {
+                    val fallbackAt = monotonicClock.elapsedMillis() + MIN_WATCHDOG_ALARM_DELAY_MS
+                    workers.keys.forEach { id ->
+                        workerWakeDeadlines.putIfAbsent(id, fallbackAt)
+                    }
+                    rescheduleEarliestWakeAlarm()
+                }
+            }
+        }
+        return true
+    }
+
+    private fun registerNetworkCallback() {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                if (networkUnavailableObserved) {
+                    networkUnavailableObserved = false
+                    externalWakes.tryEmit(TrackingPoller.ExternalWake.NETWORK_RECOVERED)
+                }
+            }
+
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                val validated = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                    capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                if (!validated) {
+                    networkUnavailableObserved = true
+                } else if (networkUnavailableObserved) {
+                    networkUnavailableObserved = false
+                    externalWakes.tryEmit(TrackingPoller.ExternalWake.NETWORK_RECOVERED)
+                }
+            }
+
+            override fun onLost(network: Network) {
+                networkUnavailableObserved = true
+            }
+        }
+        ignoreFailure {
+            cm.registerDefaultNetworkCallback(cb)
+            networkCallback = cb
+        }
+    }
+
+    private fun unregisterNetworkCallback() {
+        val cb = networkCallback ?: return
+        networkCallback = null
+        ignoreFailure {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+            cm.unregisterNetworkCallback(cb)
+        }
+    }
+
+    private fun registerScreenWakeReceiver() {
+        if (screenWakeReceiver != null) return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (workers.isEmpty()) return
+                renewWakeLock(POLL_WAKE_LOCK_TIMEOUT_MS)
+                externalWakes.tryEmit(TrackingPoller.ExternalWake.FOREGROUND)
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_USER_PRESENT)
+        }
+        ignoreFailure {
+            ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            screenWakeReceiver = receiver
+        }
+    }
+
+    private fun unregisterScreenWakeReceiver() {
+        val receiver = screenWakeReceiver ?: return
+        screenWakeReceiver = null
+        ignoreFailure { unregisterReceiver(receiver) }
+    }
+
     /** 一项都不剩：停所有轮询、关定位、退出前台、撤所有通知并停止服务 */
     private fun shutdown() {
+        shuttingDownGracefully = true
+        completeWakeRefreshWaiters()
         workers.values.forEach { it.job?.cancel() }
         workers.clear()
+        workerWakeDeadlines.clear()
+        cancelWakeAlarm()
+        forceReleasePollWakeLock()
         foregroundSessionId = null
         foregroundAliasKey = null
         foregroundHasLocation = false
@@ -987,15 +1287,27 @@ class BusTrackingService : LifecycleService() {
     }
 
     override fun onDestroy() {
+        if (activeInstance === this) activeInstance = null
+        completeWakeRefreshWaiters()
+        unregisterScreenWakeReceiver()
+        unregisterNetworkCallback()
+        workerWakeDeadlines.clear()
+        cancelWakeAlarm()
+        forceReleasePollWakeLock()
         ignoreFailure { ProcessLifecycleOwner.get().lifecycle.removeObserver(appForegroundObserver) }
         workers.values.forEach { it.job?.cancel() }
         workers.clear()
         stopLocation()
-        // 服务被销毁（含系统回收）时结束正在追的会话，避免 UI 一直显示“追踪中”
-        val active = trackingRepository.sessions.value.filter { !it.interrupted }
-        active.forEach { ignoreFailure { trackingRepository.stop(it.sessionId) } }
-        // 会话没了，这些追踪留下的到站提醒也跟着撤（#28）
-        active.forEach { ArrivalAlertNotifier.cancelSessionAlerts(this, it.sessionId) }
+        // 服务被系统回收时保留会话并标记为中断（pauseAll），既避免 UI 假显示「追踪中」，
+        // 又保留落盘数据供 START_STICKY 重建或用户重新打开 App 时无缝续追；
+        // 正常结束（shuttingDownGracefully）时仓库里的会话已由调用方清空。
+        if (!shuttingDownGracefully) {
+            val active = trackingRepository.sessions.value.filter { !it.interrupted && it.state.isActive }
+            if (active.isNotEmpty()) {
+                ignoreFailure { trackingRepository.pauseAll() }
+                active.forEach { ArrivalAlertNotifier.cancelSessionAlerts(this, it.sessionId) }
+            }
+        }
         foregroundSessionId = null
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         cancelPostedNotifications()
@@ -1028,6 +1340,52 @@ class BusTrackingService : LifecycleService() {
 
         const val ACTION_START_TRACKING = "com.trackr.action.START_TRACKING"
         const val EXTRA_SESSION_ID = "extra_session_id"
+
+        private const val WAKE_LOCK_TAG = "ReTrackr:BusTrackingPoll"
+        private const val POLL_WAKE_LOCK_TIMEOUT_MS = 30_000L
+        private const val WAKE_LOCK_BUFFER_MS = 45_000L
+        private const val MAX_ROLLING_WAKE_LOCK_MS = 5 * 60_000L
+        private const val MIN_WAKE_ALARM_DELAY_MS = 5_000L
+        /** 看门狗闹钟最小间隔 55 秒（<= 65 次/小时），严格低于系统 allow_while_idle 72 次/小时配额 */
+        internal const val MIN_WATCHDOG_ALARM_DELAY_MS = 55_000L
+        private const val WATCHDOG_ALARM_GRACE_MS = 10_000L
+        private const val WATCHDOG_ALARM_COALESCE_MS = 10_000L
+        private const val RECENT_POLL_SKIP_WAKE_MS = 2_000L
+        private const val WAKE_ALARM_REQUEST_CODE = 19001
+
+        private val ALREADY_FRESH_WAITER = CompletableDeferred(Unit)
+        private val pollCompletedSignal = MutableSharedFlow<Unit>(
+            extraBufferCapacity = 4,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST
+        )
+
+        @Volatile
+        private var activeInstance: BusTrackingService? = null
+
+        /** 由 TrackingActionReceiver 在 goAsync() 窗口内调用，同步等待存活服务完成本轮拉取与通知更新 */
+        internal suspend fun awaitWakeAlarmRefresh(timeoutMillis: Long): Boolean {
+            val instance = activeInstance ?: return false
+            return instance.handleWakeAlarmAndAwait(timeoutMillis)
+        }
+
+        /** 服务刚被闹钟广播重新拉起时，等待首轮拉取完成（超时即放行广播避免 ANR） */
+        internal suspend fun awaitNextPollCompletion(timeoutMillis: Long) {
+            withTimeoutOrNull(timeoutMillis) {
+                pollCompletedSignal.first()
+            }
+        }
+
+        private fun wakeAlarmPendingIntent(context: Context): PendingIntent {
+            val intent = Intent(context, TrackingActionReceiver::class.java).apply {
+                action = TrackingActionReceiver.ACTION_WAKE_POLL
+            }
+            return PendingIntent.getBroadcast(
+                context,
+                WAKE_ALARM_REQUEST_CODE,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
 
         /** 启动服务追踪仓库里的会话 [sessionId]（会话要先由 `TrackingRepository.start` 建好） */
         fun startIntent(context: Context, sessionId: String): Intent =

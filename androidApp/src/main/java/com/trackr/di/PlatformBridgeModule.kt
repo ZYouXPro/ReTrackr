@@ -1,11 +1,13 @@
 package com.trackr.di
 
+import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
@@ -32,6 +34,9 @@ import com.trackr.service.LiveProgressNotifier
 import com.trackr.service.vendor.LiveUpdatePromotion
 import com.trackr.service.vendor.OppoFluidCloudAdapter
 import com.trackr.service.vendor.XiaomiFocusAdapter
+import com.trackr.ui.platform.BatteryOptimizationAccess
+import com.trackr.ui.platform.BatteryOptimizationMode
+import com.trackr.ui.platform.BatteryOptimizationStatus
 import com.trackr.ui.platform.LiveUpdateAccess
 import com.trackr.ui.platform.LiveUpdateSettings
 import com.trackr.ui.platform.LiveUpdateStatus
@@ -66,6 +71,8 @@ val platformBridgeModule: Module = module {
     single<LiveUpdateAccess> { AndroidLiveUpdateAccess(androidContext(), get()) }
     // 「我的」页的通知可靠性体检：通知权限 / 到站强提醒渠道 / 追踪进度渠道
     single<NotificationHealthAccess> { AndroidNotificationHealthAccess(androidContext()) }
+    // 「设置 → 通知」允许后台运行（一键取消电池优化）
+    single<BatteryOptimizationAccess> { AndroidBatteryOptimizationAccess(androidContext()) }
     // 「设置 → 显示」预测性返回动画开关的系统版本门控（Android 14+ 支持）
     single<NativePredictiveBackAccess> { AndroidNativePredictiveBackAccess }
     single<UserLocationStore> { TransitUserLocationStore(get()) }
@@ -211,8 +218,8 @@ class AndroidNotificationHealthAccess(context: Context) : NotificationHealthAcce
         val live = manager?.getNotificationChannel(LiveProgressNotifier.CHANNEL_ID_LIVE_PROGRESS)
         return NotificationHealth(
             notificationsEnabled = enabled,
-            // 没有渠道（还没追过一次）不算异常：第一次追踪时会按 IMPORTANCE_HIGH 建出来
-            alertChannelAudible = alert == null || alert.importance >= NotificationManager.IMPORTANCE_HIGH,
+            // 渠道被降级（低于 IMPORTANCE_HIGH）或被用户调成无声（sound == null）均算无法正常响铃提醒
+            alertChannelAudible = alert == null || (alert.importance >= NotificationManager.IMPORTANCE_HIGH && alert.sound != null),
             liveChannelOff = live != null && live.importance == NotificationManager.IMPORTANCE_NONE
         )
     }
@@ -229,6 +236,60 @@ class AndroidNotificationHealthAccess(context: Context) : NotificationHealthAcce
 
     override fun openAppNotificationSettings(): Boolean =
         LiveUpdatePromotion.openAppNotificationSettings(appContext)
+}
+
+/**
+ * 后台运行 / 电池优化设置入口：
+ * - ColorOS（OPPO / 一加 / 真我）：AOSP 忽略电池优化不阻止日常 Hans 墓碑冻结，需在系统
+ *   「应用详情 → 耗电管理」开启「允许完全后台行为」；由于该开关无公开查询接口且二级页不导出，
+ *   固定返回 [BatteryOptimizationMode.COLOR_OS] 并直达应用详情页。
+ * - 其他 / 类原生 Android：查询 `isIgnoringBatteryOptimizations`，未放行时优先直弹系统一键授权框，
+ *   已放行或受限时回落到系统电池优化设置页 / 应用详情页。
+ */
+class AndroidBatteryOptimizationAccess(
+    context: Context,
+    private val isColorOs: Boolean = OppoFluidCloudAdapter.isColorOs()
+) : BatteryOptimizationAccess {
+    private val appContext: Context = context.applicationContext ?: context
+
+    private fun isIgnoringBatteryOptimizations(): Boolean {
+        val pm = appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return true
+        return runCatching { pm.isIgnoringBatteryOptimizations(appContext.packageName) }.getOrDefault(false)
+    }
+
+    override fun status(): BatteryOptimizationStatus = if (isColorOs) {
+        BatteryOptimizationStatus(mode = BatteryOptimizationMode.COLOR_OS, ignoring = null)
+    } else {
+        BatteryOptimizationStatus(
+            mode = BatteryOptimizationMode.STANDARD,
+            ignoring = isIgnoringBatteryOptimizations()
+        )
+    }
+
+    @SuppressLint("BatteryLife")
+    override fun openSettings(): Boolean {
+        val packageUri = Uri.fromParts("package", appContext.packageName, null)
+        val intents = if (isColorOs) {
+            listOf(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri),
+                Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+            )
+        } else {
+            buildList {
+                if (!isIgnoringBatteryOptimizations()) {
+                    add(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri))
+                }
+                add(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                add(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri))
+            }
+        }
+        return intents.any { intent ->
+            runCatching {
+                appContext.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                true
+            }.getOrDefault(false)
+        }
+    }
 }
 
 /** 首页定位写入的最近坐标：仍存在 [ITransitRepository] 里，这里只是把那两个成员露给功能模块 */

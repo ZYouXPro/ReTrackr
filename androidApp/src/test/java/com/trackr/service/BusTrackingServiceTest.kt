@@ -499,7 +499,7 @@ class BusTrackingServiceTest {
     }
 
     @Test
-    fun destroy_endsTrackedSession() {
+    fun destroy_pausesTrackedSessionForRecovery() {
         transit.realtime.lineDetailResult = Result.success(
             lineDetail("L59", listOf(LiveBus(busId = "b1", plateOrFleetNo = "闽B1", order = 6, segmentProgress = 0.5f)))
         )
@@ -507,10 +507,29 @@ class BusTrackingServiceTest {
         val controller = startService(session.sessionId)
         waitUntil("第一次轮询写回仓库") { trackingRepository.legState.value.currentBusId == "b1" }
 
+        // 系统回收服务触发 onDestroy：改为标记 interrupted 保留会话供 START_STICKY / 重开 App 续追，
+        // 同时 legState.isActive 为 false 避免界面误显示「追踪中」
         controller.destroy()
 
-        assertNull(trackingRepository.session.value)
+        val paused = requireNotNull(trackingRepository.sessionById(session.sessionId))
+        assertTrue("系统回收服务后应标记为中断以支持续追", paused.interrupted)
         assertFalse(trackingRepository.legState.value.isActive)
+    }
+
+    @Test
+    fun alertThresholdChangeDuringTracking_syncsToActiveSession() {
+        transit.realtime.lineDetailResult = Result.success(
+            lineDetail("L59", listOf(LiveBus(busId = "b1", plateOrFleetNo = "闽B1", order = 2, segmentProgress = 0.5f)))
+        )
+        val session = requireNotNull(trackingRepository.start(singleTarget()))
+        startService(session.sessionId)
+        waitUntil("第一次轮询写回仓库") { trackingRepository.legState.value.currentBusId == "b1" }
+        assertEquals(2, trackingRepository.sessionById(session.sessionId)?.state?.alertThresholdStops)
+
+        transit.settings.setAlertThresholdStops(3)
+        waitUntil("追踪中途同步新提醒站数") {
+            trackingRepository.sessionById(session.sessionId)?.state?.alertThresholdStops == 3
+        }
     }
 
     // ---------------------------------------------------------------- 同时追多项（第 36 步）
@@ -807,6 +826,52 @@ class BusTrackingServiceTest {
         )
         waitUntil("只结束主会话") {
             trackingRepository.sessions.value.map { it.sessionId } == listOf(second.sessionId)
+        }
+    }
+
+    @Test
+    fun activeTracking_holdsRollingWakeLockAndAlarm_releasesOnStop() {
+        transit.realtime.lineDetailResult = Result.success(
+            lineDetail("L59", listOf(LiveBus(busId = "b1", plateOrFleetNo = "闽B1", order = 3, segmentProgress = 0.5f)))
+        )
+        val session = requireNotNull(trackingRepository.start(singleTarget()))
+        val beforeElapsed = SystemClock.elapsedRealtime()
+        val service = startService(session.sessionId).get()
+        waitUntil("首轮轮询结束并排下兜底闹钟") {
+            trackingRepository.legState.value.currentBusId == "b1" &&
+                service.scheduledWakeAtElapsedMillis > 0L
+        }
+
+        val wakeDelay = service.scheduledWakeAtElapsedMillis - beforeElapsed
+        assertTrue(
+            "看门狗闹钟间隔应 >= 55 秒以严守系统 72 次/小时配额，实际=${wakeDelay}ms",
+            wakeDelay >= BusTrackingService.MIN_WATCHDOG_ALARM_DELAY_MS
+        )
+
+        val wakeLock = org.robolectric.shadows.ShadowPowerManager.getLatestWakeLock()
+        assertNotNull("活跃追踪期间应持有滚动续租的 PARTIAL_WAKE_LOCK", wakeLock)
+        assertTrue("等待下一轮轮询期间不应提前释放 WakeLock", wakeLock!!.isHeld)
+
+        // 模拟息屏冻结超过 2 秒后看门狗闹钟触发：goAsync 广播必须唤醒轮询并将最新车况刷进仓库与通知
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3))
+        transit.realtime.lineDetailResult = Result.success(
+            lineDetail("L59", listOf(LiveBus(busId = "b1", plateOrFleetNo = "闽B1", order = 5, segmentProgress = 0.5f)))
+        )
+        val refreshDone = java.util.concurrent.atomic.AtomicBoolean(false)
+        val wakeThread = Thread {
+            val handled = kotlinx.coroutines.runBlocking {
+                BusTrackingService.awaitWakeAlarmRefresh(timeoutMillis = 3_000L)
+            }
+            refreshDone.set(handled)
+        }.apply { start() }
+        waitUntil("闹钟唤醒后车序已更新为第 5 站且同步等待返回") {
+            refreshDone.get() && trackingRepository.legState.value.currentBusOrder == 5
+        }
+        wakeThread.join(2_000L)
+
+        trackingRepository.stop()
+        waitUntil("服务停下并清理唤醒锁与闹钟") {
+            shadowOf(service).isStoppedBySelf && !wakeLock.isHeld && service.scheduledWakeAtElapsedMillis == -1L
         }
     }
 }

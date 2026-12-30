@@ -9,6 +9,7 @@ import com.trackr.core.data.provider.TransitProviderCoordinator
 import com.trackr.core.data.repository.DefaultFavoritesRepository
 import com.trackr.core.data.repository.DefaultRealtimeRepository
 import com.trackr.core.data.repository.FavoritesRepository
+import com.trackr.core.data.repository.LineDetailUpdate
 import com.trackr.core.data.repository.PlatformGeocoder
 import com.trackr.core.domain.platform.MonotonicClock
 import com.trackr.core.domain.platform.ProcessMonotonicClock
@@ -34,6 +35,7 @@ import com.trackr.core.model.UiMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -421,6 +423,12 @@ class TransitRepository(
 
     override suspend fun listAllLines(city: TransitCity): Result<List<BusLineSummary>> =
         realtime.listAllLines(city)
+
+    override fun stopDetailIncludesBuses(source: DataSourceType): Boolean =
+        realtime.stopDetailIncludesBuses(source)
+
+    override val lineDetailUpdates: Flow<LineDetailUpdate>
+        get() = realtime.lineDetailUpdates
 
     private suspend fun persistSearchHistory(list: List<String>) {
         writer.enqueue { store.saveSearchHistory(list) }.join()

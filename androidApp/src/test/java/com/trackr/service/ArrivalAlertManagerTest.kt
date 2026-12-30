@@ -46,21 +46,25 @@ class ArrivalAlertManagerTest {
     }
 
     @Test
-    fun testTriggerApproachingAlert_skipsStandaloneNotificationWhenLiveUpdateIsActive() {
+    fun testTriggerApproachingAlert_postsStandaloneNotificationEvenWhenLiveUpdateIsActive() {
         val state = activeTrackingState(stopsRemaining = 2)
 
         alertNotifier.triggerApproachingAlert(app, state)
 
-        assertNull(
-            "实时活动已展示同一趟车时不应再发一条内容重复的强提醒",
-            shadowOf(notificationManager).getNotification(ArrivalAlertNotifier.NOTIFICATION_ID_APPROACHING)
+        val posted = shadowOf(notificationManager).getNotification(ArrivalAlertNotifier.NOTIFICATION_ID_APPROACHING)
+        assertNotNull(
+            "流体云/实时活动常驻通知不响铃不弹横幅，「提前 N 站」必须照常发独立高优先级强提醒",
+            posted
         )
+        val text = posted?.extras?.getCharSequence("android.text")?.toString().orEmpty()
+        assertTrue("应包含剩余站数，实际：$text", text.contains("还有 2 站"))
+        val channel = notificationManager.getNotificationChannel(ArrivalAlertNotifier.CHANNEL_ID_ALERT)
+        assertNotNull("高优先级强提醒渠道应带提示音", channel?.sound)
     }
 
     @Test
     fun testImminentAlert_postsEvenWhenLiveUpdateActive_andArrivalClearsIt() {
-        // 流体云正在展示同一趟车：普通「提前 N 站」提醒会被省掉（上一条用例），
-        // 但「即将到站」这一条必须真的弹出来——那一刻流体云上写的正是同一句话，可它不响也不震
+        // 流体云正在展示同一趟车：「即将到站」必须真的弹出来，有声有横幅
         val imminent = activeTrackingState(stopsRemaining = 0).copy(etaSeconds = 30, isBusImminent = true)
         alertNotifier.triggerImminentAlert(app, imminent)
 
@@ -83,12 +87,13 @@ class ArrivalAlertManagerTest {
     }
 
     @Test
-    fun testTriggerArrivedAlert_skipsStandaloneNotificationWhenLiveUpdateIsActive() {
+    fun testTriggerArrivedAlert_postsStandaloneNotificationEvenWhenLiveUpdateIsActive() {
         val state = activeTrackingState(stopsRemaining = 0).copy(isBusArrivedAtStop = true)
 
         alertNotifier.triggerArrivedAlert(app, state)
 
-        assertNull(
+        assertNotNull(
+            "车辆已到站必须独立发送高优先级提醒，不能因为实时活动开着就吞掉",
             shadowOf(notificationManager).getNotification(ArrivalAlertNotifier.NOTIFICATION_ID_ARRIVED)
         )
     }

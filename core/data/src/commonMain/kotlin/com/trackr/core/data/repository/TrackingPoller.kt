@@ -32,8 +32,25 @@ class TrackingPoller(
     /** 判上车的判定记录（issue #49）；默认不记 */
     private val boardingTrace: BoardingTraceLog = NoBoardingTraceLog,
     /** 判定记录里的定位来源诊断（issue #49）；平台不给就不记 */
-    private val locationDiagnostics: () -> LocationDiagnostics? = { null }
+    private val locationDiagnostics: () -> LocationDiagnostics? = { null },
+    /** 外部唤醒信号（AlarmManager 定时唤醒 / 网络恢复 / App 回到前台或亮屏），防止 CPU 休眠导致协程 delay 冻结 */
+    private val externalWakes: Flow<ExternalWake> = emptyFlow(),
+    /** 进入等待下一轮前由平台安排系统级唤醒兜底（如 ELAPSED_REALTIME_WAKEUP 闹钟与滚动 WakeLock 续租） */
+    private val scheduleWake: (sessionId: String, delayMillis: Long) -> Unit = { _, _ -> },
+    /** 每轮轮询前/后的平台钩子（Android 用于在网络请求与通知更新窗口确保 WakeLock 生效） */
+    private val onPollStart: () -> Unit = {},
+    private val onPollEnd: () -> Unit = {}
 ) {
+    /** 平台层外部唤醒类型 */
+    enum class ExternalWake {
+        /** AlarmManager 定时唤醒（息屏 / Doze 下替代被冻结的协程 delay） */
+        ALARM,
+        /** 网络恢复（失败退避期间立即重试，不等满 120 秒） */
+        NETWORK_RECOVERED,
+        /** App 回到前台（立即补刷一次） */
+        FOREGROUND
+    }
+
     private val watchPoller = WatchTogetherPoller(realtime)
 
     /** 释放追踪仓库锁后再在后台线程序列化并写入的判定记录上下文 */
@@ -64,137 +81,153 @@ class TrackingPoller(
             it.generation == generation && !it.interrupted && it.state.isActive
         }
         while (currentCoroutineContext().isActive) {
-            val session = current() ?: return
-            if (TrackingEngine.isTrackingExpired(session, clock.now().toEpochMilliseconds())) {
-                onExpired(session)
-                tracking.stop(sessionId)
-                return
-            }
-            val target = TrackingEngine.watchTargetForPoll(session)
-            val plan = TrackingEngine.watchPollPlan(session)
-            val result: Result<(TrackingSession) -> TrackingEngine.Result> = try {
-                if (target != null && plan != null) {
-                    val city = resolveLineCity(settings.selectedCity.value, target.cityId, target.cityName, target.mygolbsCityCode)
-                    withContext(requestDispatcher) { watchPoller.poll(target, plan, city) }.map { poll ->
-                        currentCoroutineContext().ensureActive()
-                        if (current() != null) tracking.recordLineBuses(sessionId, generation, poll.lines.mapValues { it.value.buses })
-                        operating = LineOperatingState.RUNNING
-                        val reduce: (TrackingSession) -> TrackingEngine.Result = { latest ->
-                            TrackingEngine.reduceWatchPoll(latest, poll, locationEnabled(), serviceFix(),
-                                clock.now().toEpochMilliseconds(), monotonicClock.elapsedMillis(), settings.autoStopAfterBoarding.value, tracking.latestUserFix)
-                        }
-                        reduce
-                    }
-                } else {
-                    val leg = session.leg
-                    val state = session.state
-                    val sharedDetail = shared?.takeIf { matchesRequest(it, session) }?.detail
-                    shared = null
-                    val fetched = if (sharedDetail != null) Result.success(sharedDetail) else withContext(requestDispatcher) { realtime.getLineDetail(
-                        city = leg.requestCity(),
-                        lineId = leg.lineId,
-                        targetOrder = requestOrder(session),
-                        stationId = state.targetStopId.ifBlank { leg.targetStopId }, source = leg.source,
-                        lineNameHint = state.lineName, directionHint = leg.direction
-                    ) }
-                    // 站序是错推的（issue #41「900 站」）：按站名找回真站序，改好会话后马上按新站序重查
-                    val corrected = fetched.getOrNull()?.let { correctedTargetOrder(session, it) }
-                    if (corrected != null) {
-                        currentCoroutineContext().ensureActive()
-                        val applied = tracking.update(sessionId, generation) { latest -> latest.reanchoredTo(corrected, fetched.getOrNull()?.stops?.maxOfOrNull { it.order } ?: corrected) }
-                        if (!applied) return
-                        continue
-                    }
-                    fetched.map { detail ->
-                        currentCoroutineContext().ensureActive()
-                        if (current() != null) tracking.recordBuses(sessionId, generation, detail.buses)
-                        operating = detail.operatingState
-                        val reduce: (TrackingSession) -> TrackingEngine.Result = { latest ->
-                            val canLocate = locationEnabled()
-                            val fix = serviceFix()
-                            val appFix = tracking.latestUserFix
-                            val nowMillis = clock.now().toEpochMilliseconds()
-                            val nowElapsed = monotonicClock.elapsedMillis()
-                            val autoStop = settings.autoStopAfterBoarding.value
-                            val reduced = TrackingEngine.reducePoll(latest, detail, canLocate, fix, appFix, nowMillis, nowElapsed, autoStop)
-                            pendingTrace = if (traceEnabled && BoardingTrace.shouldRecord(latest.state, reduced.session.state, reduced.effects, autoStop)) {
-                                PendingTrace(
-                                    before = latest,
-                                    after = reduced.session.state,
-                                    detail = detail,
-                                    effects = reduced.effects,
-                                    locationEnabled = canLocate,
-                                    serviceFix = fix,
-                                    appFix = appFix,
-                                    nowMillis = nowMillis,
-                                    nowElapsedMillis = nowElapsed
-                                )
-                            } else {
-                                null
+            val next: TrackingSession = try {
+                onPollStart()
+                val session = current() ?: return
+                if (TrackingEngine.isTrackingExpired(session, clock.now().toEpochMilliseconds())) {
+                    onExpired(session)
+                    tracking.stop(sessionId)
+                    return
+                }
+                val target = TrackingEngine.watchTargetForPoll(session)
+                val plan = TrackingEngine.watchPollPlan(session)
+                val result: Result<(TrackingSession) -> TrackingEngine.Result> = try {
+                    if (target != null && plan != null) {
+                        val city = resolveLineCity(settings.selectedCity.value, target.cityId, target.cityName, target.mygolbsCityCode)
+                        withContext(requestDispatcher) { watchPoller.poll(target, plan, city) }.map { poll ->
+                            currentCoroutineContext().ensureActive()
+                            if (current() != null) tracking.recordLineBuses(sessionId, generation, poll.lines.mapValues { it.value.buses })
+                            operating = LineOperatingState.RUNNING
+                            val reduce: (TrackingSession) -> TrackingEngine.Result = { latest ->
+                                TrackingEngine.reduceWatchPoll(latest, poll, locationEnabled(), serviceFix(),
+                                    clock.now().toEpochMilliseconds(), monotonicClock.elapsedMillis(), settings.autoStopAfterBoarding.value, tracking.latestUserFix)
                             }
-                            reduced.copy(session = reduced.session.withTargetStopCoords(detail))
+                            reduce
                         }
-                        reduce
+                    } else {
+                        val leg = session.leg
+                        val state = session.state
+                        val sharedDetail = shared?.takeIf { matchesRequest(it, session) }?.detail
+                        shared = null
+                        val fetched = if (sharedDetail != null) Result.success(sharedDetail) else withContext(requestDispatcher) { realtime.getLineDetail(
+                            city = leg.requestCity(),
+                            lineId = leg.lineId,
+                            targetOrder = requestOrder(session),
+                            stationId = state.targetStopId.ifBlank { leg.targetStopId }, source = leg.source,
+                            lineNameHint = state.lineName, directionHint = leg.direction
+                        ) }
+                        // 站序是错推的（issue #41「900 站」）：按站名找回真站序，改好会话后马上按新站序重查
+                        val corrected = fetched.getOrNull()?.let { correctedTargetOrder(session, it) }
+                        if (corrected != null) {
+                            currentCoroutineContext().ensureActive()
+                            val applied = tracking.update(sessionId, generation) { latest -> latest.reanchoredTo(corrected, fetched.getOrNull()?.stops?.maxOfOrNull { it.order } ?: corrected) }
+                            if (!applied) return
+                            continue
+                        }
+                        fetched.map { detail ->
+                            currentCoroutineContext().ensureActive()
+                            if (current() != null) tracking.recordBuses(sessionId, generation, detail.buses)
+                            operating = detail.operatingState
+                            val reduce: (TrackingSession) -> TrackingEngine.Result = { latest ->
+                                val canLocate = locationEnabled()
+                                val fix = serviceFix()
+                                val appFix = tracking.latestUserFix
+                                val nowMillis = clock.now().toEpochMilliseconds()
+                                val nowElapsed = monotonicClock.elapsedMillis()
+                                val autoStop = settings.autoStopAfterBoarding.value
+                                val reduced = TrackingEngine.reducePoll(latest, detail, canLocate, fix, appFix, nowMillis, nowElapsed, autoStop)
+                                pendingTrace = if (traceEnabled && BoardingTrace.shouldRecord(latest.state, reduced.session.state, reduced.effects, autoStop)) {
+                                    PendingTrace(
+                                        before = latest,
+                                        after = reduced.session.state,
+                                        detail = detail,
+                                        effects = reduced.effects,
+                                        locationEnabled = canLocate,
+                                        serviceFix = fix,
+                                        appFix = appFix,
+                                        nowMillis = nowMillis,
+                                        nowElapsedMillis = nowElapsed
+                                    )
+                                } else {
+                                    null
+                                }
+                                reduced.copy(session = reduced.session.withTargetStopCoords(detail))
+                            }
+                            reduce
+                        }
                     }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Result.failure(error)
                 }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                Result.failure(error)
-            }
-            currentCoroutineContext().ensureActive()
-            result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
-            if (current() == null) return
-            var effects: List<TrackingEngine.Effect> = emptyList()
-            pendingTrace = null
-            val applied = tracking.update(sessionId, generation) { latest ->
-                result.fold(onSuccess = { reduce ->
-                    failures = 0
-                    val reduced = reduce(latest)
-                    effects = reduced.effects
-                    if (effects.any { it is TrackingEngine.Effect.Finished }) null else reduced.session.copy(lastRealtimeAtMillis = clock.now().toEpochMilliseconds(), refreshFailed = false)
-                }, onFailure = {
-                    failures++
-                    TrackingEngine.reduceFailure(latest, clock.now().toEpochMilliseconds()).copy(refreshFailed = true)
-                })
-            }
-            if (!applied) return
-            pendingTrace?.let { entry ->
-                val includeStops = !tracedStops
-                val line = withContext(requestDispatcher) {
-                    val diagnostics = locationDiagnostics()
-                    BoardingTrace.line(
-                        session = entry.before,
-                        after = entry.after,
-                        detail = entry.detail,
-                        effects = entry.effects,
-                        locationEnabled = entry.locationEnabled,
-                        serviceFix = entry.serviceFix,
-                        appFix = entry.appFix,
-                        nowMillis = entry.nowMillis,
-                        nowElapsedMillis = entry.nowElapsedMillis,
-                        includeStops = includeStops,
-                        diagnostics = diagnostics
-                    )
+                currentCoroutineContext().ensureActive()
+                result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+                if (current() == null) return
+                var effects: List<TrackingEngine.Effect> = emptyList()
+                pendingTrace = null
+                val applied = tracking.update(sessionId, generation) { latest ->
+                    result.fold(onSuccess = { reduce ->
+                        failures = 0
+                        val reduced = reduce(latest)
+                        effects = reduced.effects
+                        if (effects.any { it is TrackingEngine.Effect.Finished }) null else reduced.session.copy(lastRealtimeAtMillis = clock.now().toEpochMilliseconds(), refreshFailed = false)
+                    }, onFailure = {
+                        failures++
+                        TrackingEngine.reduceFailure(latest, clock.now().toEpochMilliseconds()).copy(refreshFailed = true)
+                    })
                 }
-                boardingTrace.record(line)
-                tracedStops = true
+                if (!applied) return
+                pendingTrace?.let { entry ->
+                    val includeStops = !tracedStops
+                    val line = withContext(requestDispatcher) {
+                        val diagnostics = locationDiagnostics()
+                        BoardingTrace.line(
+                            session = entry.before,
+                            after = entry.after,
+                            detail = entry.detail,
+                            effects = entry.effects,
+                            locationEnabled = entry.locationEnabled,
+                            serviceFix = entry.serviceFix,
+                            appFix = entry.appFix,
+                            nowMillis = entry.nowMillis,
+                            nowElapsedMillis = entry.nowElapsedMillis,
+                            includeStops = includeStops,
+                            diagnostics = diagnostics
+                        )
+                    }
+                    boardingTrace.record(line)
+                    tracedStops = true
+                }
+                if (effects.any { it is TrackingEngine.Effect.Finished.Boarded } && settings.autoStopAfterBoarding.value) {
+                    tracking.sessions.value
+                        .filter { sameStopWaiting(session, it) }
+                        .forEach { tracking.stop(it.sessionId) }
+                }
+                effects.forEach { onEffect(it, sessionId) }
+                onUpdate()
+                current() ?: return
+            } finally {
+                onPollEnd()
             }
-            if (effects.any { it is TrackingEngine.Effect.Finished.Boarded } && settings.autoStopAfterBoarding.value) {
-                tracking.sessions.value
-                    .filter { sameStopWaiting(session, it) }
-                    .forEach { tracking.stop(it.sessionId) }
-            }
-            effects.forEach { onEffect(it, sessionId) }
-            onUpdate()
-            val next = current() ?: return
             // 轮询跟着定位档位走：车的数据和人的定位一样新，判上车 / 下车才对得上
             val tier = TrackingEngine.locationTier(next.state, locationEnabled(), settings.autoStopAfterBoarding.value)
             val baseInterval = TrackingEngine.pollingIntervalMillis(next.state, failures, operating, tier)
             val interval = capIntervalToAutoStop(next.state, baseInterval, clock.now().toEpochMilliseconds())
             // 取定位时定位一来就轮询（失败退避期间不跟，免得越失败打得越勤）
             val followFixes = tier != LocationCadence.Tier.OFF && failures == 0
-            shared = awaitNextRound(next, interval, followFixes)
+            val timeout = if (followFixes) interval + interval / 2 else interval
+            scheduleWake(sessionId, timeout)
+            val wake = awaitNextRound(next, interval, followFixes, failures > 0)
+            if (wake is Wake.External && (
+                    wake.kind == ExternalWake.NETWORK_RECOVERED ||
+                        wake.kind == ExternalWake.ALARM ||
+                        wake.kind == ExternalWake.FOREGROUND
+                )
+            ) {
+                failures = 0
+            }
+            shared = (wake as? Wake.Shared)?.update
         }
     }
 
@@ -224,18 +257,19 @@ class TrackingPoller(
         class Shared(val update: LineDetailUpdate) : Wake
         /** 来了一个新定位：马上拉一次车的数据 */
         data object Fix : Wake
+        /** 平台外部唤醒（闹钟 / 网络恢复 / 回到前台） */
+        class External(val kind: ExternalWake) : Wake
     }
 
     /**
-     * 等下一轮，返回别处刚拿到、这一轮可以直接用的线路数据（没有就是 null，照常请求）。
-     *
-     * - [followFixes]：定位一来就开始下一轮（issue #49：车的数据和人的定位同一时刻，判上车 / 下车不会错开）。
-     *   离上一轮不到半个间隔的定位不跟，免得几路定位一起来时打得太勤；计时器放宽到 1.5 个间隔兜底（定位断了照样轮询）。
-     * - 单线路 / 路线：等的时候别处请求了同一条线、同一个候车站（线路页、首页收藏卡都是 3 秒一轮），
-     *   就提前用那一份刷新：通知和页面看到的是同一份数据，也不多打请求（issue #41「通知和应用内数据不一致」）。
-     *   离上一轮不到 [MIN_SHARED_GAP_MS] 的不要，免得几个页面一起刷时通知跳得太勤。
+     * 等下一轮，返回唤醒来源（别处刚拿到的共享数据 / 新定位 / 平台外部唤醒 / 定时到期）。
      */
-    private suspend fun awaitNextRound(session: TrackingSession, interval: Long, followFixes: Boolean): LineDetailUpdate? {
+    private suspend fun awaitNextRound(
+        session: TrackingSession,
+        interval: Long,
+        followFixes: Boolean,
+        inFailureBackoff: Boolean
+    ): Wake? {
         val startedAt = monotonicClock.elapsedMillis()
         fun waited() = monotonicClock.elapsedMillis() - startedAt
         val sharedWakes: Flow<Wake> = if (session.watchTarget == null && !session.isMultiLineWaiting) {
@@ -250,12 +284,20 @@ class TrackingPoller(
         } else {
             emptyFlow()
         }
+        val platformWakes: Flow<Wake> = externalWakes
+            .filter { kind ->
+                when (kind) {
+                    ExternalWake.ALARM -> waited() >= MIN_ALARM_WAKE_GAP_MS
+                    ExternalWake.NETWORK_RECOVERED -> inFailureBackoff || waited() >= MIN_SHARED_GAP_MS
+                    ExternalWake.FOREGROUND -> inFailureBackoff || waited() >= MIN_SHARED_GAP_MS
+                }
+            }
+            .map { Wake.External(it) }
         val timeout = if (followFixes) interval + interval / 2 else interval
-        val wake = withTimeoutOrNull(timeout) {
-            // 两路都没有（流结束了）：照常等满这一轮
-            merge(sharedWakes, fixWakes).firstOrNull() ?: awaitCancellation()
+        return withTimeoutOrNull(timeout) {
+            // 各路都结束了：照常等满这一轮
+            merge(sharedWakes, fixWakes, platformWakes).firstOrNull() ?: awaitCancellation()
         }
-        return (wake as? Wake.Shared)?.update
     }
 
     /** 单线路的目标站序对不上站表时，按站名找到的真站序；不用改时为 null */
@@ -339,5 +381,8 @@ class TrackingPoller(
 
         /** 用别处数据提前刷新时，离上一轮至少隔这么久 */
         const val MIN_SHARED_GAP_MS = 5_000L
+
+        /** 系统闹钟唤醒的最小去抖间隔（避免上一轮遗留闹钟导致紧邻重复拉取） */
+        const val MIN_ALARM_WAKE_GAP_MS = 2_000L
     }
 }

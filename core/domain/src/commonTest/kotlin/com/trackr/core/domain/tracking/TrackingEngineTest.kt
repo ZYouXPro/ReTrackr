@@ -579,6 +579,7 @@ class TrackingEngineTest {
         val approaching = singlePoll(beginPinned(), listOf(boardingBus("mine", order = 8)), fix = null, stopAfterBoarding = false)
         val alert = assertIs<TrackingEngine.Effect.Alert>(approaching.effects.single())
         assertEquals(TrackingEngine.AlertKind.APPROACHING, alert.kind)
+        assertTrue(alert.forceStandalone)
 
         val arrived = singlePoll(approaching.session, listOf(boardingBus("mine", order = 10, arrived = true, progress = 1f, eta = 0)), fix = null, stopAfterBoarding = false)
         val arrivedAlert = assertIs<TrackingEngine.Effect.Alert>(arrived.effects.single())

@@ -6,6 +6,9 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.os.PowerManager
+import android.provider.Settings
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.core.app.NotificationCompat
@@ -13,8 +16,10 @@ import com.trackr.R
 import com.trackr.core.data.repository.SettingsRepository
 import com.trackr.core.data.repository.WatchTogetherPoller
 import com.trackr.core.domain.arrival.ArrivalRules
+import com.trackr.core.domain.platform.Announcer
 import com.trackr.core.domain.platform.ReminderAlarms
 import com.trackr.core.domain.platform.TrackingController
+import com.trackr.core.domain.platform.ignoreFailure
 import com.trackr.core.domain.tracking.ScheduledReminderEndTime
 import com.trackr.core.domain.tracking.WatchPollPlan
 import com.trackr.core.domain.tracking.WatchTogetherRoute
@@ -51,6 +56,7 @@ class ScheduledReminderReceiver : BroadcastReceiver(), KoinComponent {
     private val reminderScheduler: ReminderAlarms by inject()
     private val appScope: CoroutineScope by inject(AppScopeQualifier)
     private val trackingController: TrackingController by inject()
+    private val announcer: Announcer by inject()
 
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action
@@ -68,6 +74,14 @@ class ScheduledReminderReceiver : BroadcastReceiver(), KoinComponent {
         }
 
         val pendingResult = goAsync()
+        // 息屏闹钟触发时持有短时唤醒锁，防止异步拉取实时车况中途 CPU 再次休眠
+        val wakeLock = runCatching {
+            val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)?.apply {
+                setReferenceCounted(false)
+                acquire(RECEIVER_WAKE_LOCK_TIMEOUT_MS)
+            }
+        }.getOrNull()
         // 应用级作用域（原来每次新建 CoroutineScope），仍在 IO 线程执行
         appScope.launch(Dispatchers.IO) {
             try {
@@ -75,6 +89,7 @@ class ScheduledReminderReceiver : BroadcastReceiver(), KoinComponent {
             } catch (e: Exception) {
                 Log.e(TAG, "Error processing scheduled reminder $reminderId", e)
             } finally {
+                ignoreFailure { if (wakeLock?.isHeld == true) wakeLock.release() }
                 pendingResult?.finish()
             }
         }
@@ -149,7 +164,7 @@ class ScheduledReminderReceiver : BroadcastReceiver(), KoinComponent {
             mygolbsCityCode = reminder.mygolbsCityCode
         )
 
-        val detailResult = withTimeoutOrNull(8_000L) {
+        val detailResult = withTimeoutOrNull(REMINDER_FETCH_TIMEOUT_MS) {
             repository.getLineDetail(
                 city = city,
                 lineId = reminder.lineId,
@@ -215,7 +230,7 @@ class ScheduledReminderReceiver : BroadcastReceiver(), KoinComponent {
                 cityName = watchTarget.cityName,
                 mygolbsCityCode = watchTarget.mygolbsCityCode.ifBlank { null }
             )
-            val poll = withTimeoutOrNull(8_000L) {
+            val poll = withTimeoutOrNull(REMINDER_FETCH_TIMEOUT_MS) {
                 WatchTogetherPoller(repository).poll(watchTarget, WatchPollPlan.Stop(watchTarget.lines), city).getOrNull()
             }
             val lineNames = watchTarget.lines.joinToString("、") { it.lineName }
@@ -335,6 +350,7 @@ class ScheduledReminderReceiver : BroadcastReceiver(), KoinComponent {
             .setStyle(NotificationCompat.BigTextStyle().bigText(bigText))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(contentPendingIntent)
             .setAutoCancel(true)
@@ -352,6 +368,13 @@ class ScheduledReminderReceiver : BroadcastReceiver(), KoinComponent {
         } catch (e: SecurityException) {
             // 通知权限被系统收回时 notify 会抛 SecurityException，记日志而不是让整个接收器崩掉
             Log.w(TAG, "Cannot post reminder notification for ${reminder.id}: missing notification permission", e)
+        }
+        // 开启语音播报提醒时同步朗读定时提醒摘要
+        if (runCatching { settings.voiceAlerts.value }.getOrDefault(false)) {
+            val spoken = "${reminder.lineName}，$titleSummary"
+            appScope.launch {
+                if (!announcer.speak(spoken)) Log.w(TAG, "定时提醒语音播报失败：没有可用的朗读引擎")
+            }
         }
     }
 
@@ -395,6 +418,10 @@ class ScheduledReminderReceiver : BroadcastReceiver(), KoinComponent {
 
     companion object {
         private const val TAG = "ScheduledReminderRx"
+        private const val WAKE_LOCK_TAG = "ReTrackr:ScheduledReminder"
+        private const val RECEIVER_WAKE_LOCK_TIMEOUT_MS = 10_000L
+        /** BroadcastReceiver 异步处理上限 10 秒，网络拉取留出冷启动与发通知余量 */
+        private const val REMINDER_FETCH_TIMEOUT_MS = 6_000L
 
         const val ACTION_TRIGGER_REMINDER = "com.trackr.action.TRIGGER_REMINDER"
         const val ACTION_START_TRACKING_NOW = "com.trackr.action.START_TRACKING_NOW"
@@ -463,12 +490,17 @@ class ScheduledReminderReceiver : BroadcastReceiver(), KoinComponent {
             val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                 ?: return
             if (notificationManager.getNotificationChannel(CHANNEL_ID_SCHEDULED) != null) return
+            val soundAttributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
             val channel = NotificationChannel(
                 CHANNEL_ID_SCHEDULED,
                 CHANNEL_NAME_SCHEDULED,
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = "定时推送用户关心的通勤公交到站状态"
+                setSound(Settings.System.DEFAULT_NOTIFICATION_URI, soundAttributes)
                 enableVibration(true)
                 setShowBadge(true)
             }

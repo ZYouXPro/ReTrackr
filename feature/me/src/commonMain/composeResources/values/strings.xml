@@ -73,6 +73,8 @@
     <string name="me_export_boarding_trace_desc">自动结束没生效时发给开发者排查；记录只存在本机，含追踪时的位置</string>
     <string name="me_voice_alerts">语音播报提醒</string>
     <string name="me_voice_alerts_desc">快到站、到站、换乘时除了通知和振动，再念一遍给你听</string>
+    <string name="me_voice_alerts_test">测试语音播报</string>
+    <string name="me_voice_alerts_test_desc">立即朗读一句，检查当前手机语音引擎是否可用</string>
     <string name="me_group_notify">通知</string>
     <string name="me_live_notify">实时通知</string>
     <string name="me_live_notify_desc">追踪时显示车辆位置与到站进度</string>
@@ -83,11 +85,12 @@
     <string name="me_status_chip_settings">通知设置</string>
     <string name="me_status_chip_on">已开启</string>
     <string name="me_status_chip_off">去开启</string>
-    <string name="me_notify_broken">提醒可能收不到</string>
-    <string name="me_notify_broken_permission">系统里没给通知权限，到站时既没有横幅也不会响</string>
-    <string name="me_notify_broken_channel">「到站强提醒」被调成静音了，到站时没有横幅和声音</string>
-    <string name="me_notify_broken_live">「实时通知」渠道被关掉了，追踪进度不会显示</string>
     <string name="me_notify_fix">去开启</string>
+    <string name="me_battery_opt">允许后台运行</string>
+    <string name="me_battery_opt_desc_on">已取消电池优化，切后台或锁屏时实时通知可持续刷新</string>
+    <string name="me_battery_opt_desc_off">取消电池优化，防止切后台或锁屏后实时通知停止刷新</string>
+    <string name="me_battery_opt_desc_coloros">进入应用详情 → 耗电管理，开启「允许完全后台行为」防止切后台后停止刷新</string>
+    <string name="me_battery_opt_go_settings">去设置</string>
     <string name="me_group_map">地图</string>
     <string name="me_about_app">关于乐追</string>
     <string name="me_version">版本 %1$s</string>

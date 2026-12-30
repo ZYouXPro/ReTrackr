@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.trackr.core.data.repository.AmapKeyRepository
 import com.trackr.core.data.repository.SettingsRepository
+import com.trackr.core.domain.platform.Announcer
 import com.trackr.core.domain.platform.BoardingTraceLog
 import com.trackr.core.domain.platform.LocationSource
 import com.trackr.core.domain.math.NearbyLocationPolicy
@@ -15,11 +16,11 @@ import com.trackr.core.model.RailMode
 import com.trackr.core.model.ThemeMode
 import com.trackr.core.model.UiMode
 import com.trackr.data.repository.IScheduledReminderRepository
+import com.trackr.ui.platform.BatteryOptimizationAccess
+import com.trackr.ui.platform.BatteryOptimizationStatus
 import com.trackr.ui.platform.LiveUpdateAccess
 import com.trackr.ui.platform.LiveUpdateStatus
 import com.trackr.ui.platform.NativePredictiveBackAccess
-import com.trackr.ui.platform.NotificationHealth
-import com.trackr.ui.platform.NotificationHealthAccess
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -33,7 +34,6 @@ import kotlinx.coroutines.launch
  * @param alertThresholdStops 到站前提醒：车离上车站还有几站时提醒（1–3）
  * @param remindersSubtitle 「定时提醒」那一行的副标题（最早一条开着的提醒）；没有提醒为 null
  * @param liveUpdate 实时活动通知支持没支持、开没开；实时通知关着时为 null，不显示那一行
- * @param notificationHealth 通知可靠性体检；全正常时为 null，不显示那一行
  * @param amapKeyStatus 「高德 Key」那一行的状态文字
  * @param versionName 「关于」那一行显示的版本号；读不到为 null
  * @param showTransitCodeButton 「乘车码」按钮显不显示：首页悬浮按钮和线路页、站点页底栏的圆钮都听它（`SettingsRepository.showTransitCodeButton`）
@@ -58,14 +58,16 @@ data class MeUiState(
     val showLocationStatusHint: Boolean = true,
     val canExportBoardingTrace: Boolean = false,
     val voiceAlerts: Boolean = false,
+    /** 是否支持在设置页直接试听语音播报 */
+    val canTestVoiceAlerts: Boolean = false,
     val alertThresholdStops: Int = 2,
     val reminders: List<ScheduledReminder> = emptyList(),
     val remindersSubtitle: String? = null,
     val isLiveNotificationEnabled: Boolean = true,
     val showOnLockScreen: Boolean = true,
     val liveUpdate: LiveUpdateStatus? = null,
-    /** 只在系统那边确实断了（没权限 / 渠道被降级）时才有值，正常时 null */
-    val notificationHealth: NotificationHealth? = null,
+    /** 允许后台运行入口（含 ColorOS 耗电管理引导与标准取消电池优化）；null = 平台不支持 */
+    val batteryOptimization: BatteryOptimizationStatus? = null,
     val amapKeyStatus: String = amapKeyStatusText(hasMapKey = false, canShowMap = false),
     val versionName: String? = null,
     val elderMode: Boolean = false,
@@ -91,14 +93,15 @@ sealed interface MeEvent {
     /** 把判上车的判定记录交给系统分享面板（issue #49） */
     data object ExportBoardingTrace : MeEvent
     data class SetVoiceAlerts(val enabled: Boolean) : MeEvent
+    /** 立即试听一句语音播报，检查系统 TTS 引擎是否可用 */
+    data object TestVoiceAlerts : MeEvent
     data class SetAlertThresholdStops(val stops: Int) : MeEvent
     data class ToggleReminder(val id: String, val enabled: Boolean) : MeEvent
     data class SetLiveNotificationEnabled(val enabled: Boolean) : MeEvent
     data class SetShowOnLockScreen(val enabled: Boolean) : MeEvent
     data object OpenLiveUpdateSettings : MeEvent
-
-    /** 到站强提醒被系统降级 / 关掉时，那一行的「去开启」 */
-    data object OpenAlertChannelSettings : MeEvent
+    /** 请求取消电池优化（一键弹窗或跳转系统电池优化设置） */
+    data object RequestIgnoreBatteryOptimizations : MeEvent
     data class SetElderMode(val enabled: Boolean) : MeEvent
     data class SetRailMode(val mode: RailMode) : MeEvent
     data class SetThemeMode(val mode: ThemeMode) : MeEvent
@@ -114,6 +117,12 @@ sealed interface MeEvent {
 /** 点了「导出上车判定记录」但还没有记录（或分享面板打不开）时的提示 */
 const val NO_BOARDING_TRACE_MESSAGE = "还没有判定记录：开着「上车后自动结束追踪」追一次车之后再导出"
 
+/** 语音引擎不可用时的提示 */
+const val VOICE_ALERT_UNAVAILABLE_MESSAGE = "当前手机没有可用的中文语音引擎，请在系统「文字转语音」设置中启用"
+
+/** 设置页试听语音播报的示例句子 */
+const val VOICE_ALERT_TEST_SENTENCE = "语音播报正常，车辆即将到站时会为你朗读提醒"
+
 /** 到站前提醒能选的站数（和通知上「切换」按钮的 1 → 2 → 3 一致） */
 val ALERT_THRESHOLD_CHOICES: List<Int> = listOf(1, 2, 3)
 
@@ -124,24 +133,25 @@ class MeViewModel(
     private val notices: MeNotices,
     private val liveUpdateAccess: LiveUpdateAccess? = null,
     private val versionName: String? = null,
-    private val notificationHealthAccess: NotificationHealthAccess? = null,
     private val boardingTrace: BoardingTraceLog? = null,
     private val locationSource: LocationSource? = null,
-    private val nativePredictiveBackAccess: NativePredictiveBackAccess? = null
+    private val nativePredictiveBackAccess: NativePredictiveBackAccess? = null,
+    private val announcer: Announcer? = null,
+    private val batteryOptimizationAccess: BatteryOptimizationAccess? = null
 ) : ViewModel() {
 
     private val liveUpdateStatus = MutableStateFlow(liveUpdateAccess?.status())
 
-    private val notificationHealthStatus = MutableStateFlow(notificationHealthAccess?.status())
-
     private val backgroundLocationGranted = MutableStateFlow(locationSource?.hasBackgroundLocationPermission())
 
-    /** 三个平台状态的合流：`combine` 的 5 参数重载已经用满，先把这几个并成一个 */
+    private val batteryOptimizationStatus = MutableStateFlow(batteryOptimizationAccess?.status())
+
+    /** 平台状态合流：`combine` 的 5 参数重载已经用满，先把这几个并成一个 */
     private val platformStatus = combine(
         liveUpdateStatus,
-        notificationHealthStatus,
-        backgroundLocationGranted
-    ) { live, health, bgLoc -> PlatformStatus(live, health, bgLoc) }
+        backgroundLocationGranted,
+        batteryOptimizationStatus
+    ) { live, bgLoc, batteryOpt -> PlatformStatus(live, bgLoc, batteryOpt) }
 
     private val settingsPart = combine(
         settings.engineMode,
@@ -197,17 +207,15 @@ class MeViewModel(
                 nativePredictiveBack = settings.nativePredictiveBack.value
             ),
             reminderRepository.reminders.value,
-            PlatformStatus(liveUpdateStatus.value, notificationHealthStatus.value, backgroundLocationGranted.value),
+            PlatformStatus(
+                liveUpdateStatus.value,
+                backgroundLocationGranted.value,
+                batteryOptimizationStatus.value
+            ),
             amapKeyStatusText(amapKeys.hasMapKey.value, amapKeys.canShowMap.value),
             notices.messages.value
         )
     )
-
-    init {
-        notificationHealthAccess?.changes?.let { changes ->
-            viewModelScope.launch { changes.collect { notificationHealthStatus.value = it } }
-        }
-    }
 
     fun onEvent(event: MeEvent) {
         when (event) {
@@ -225,7 +233,21 @@ class MeViewModel(
             MeEvent.ExportBoardingTrace -> viewModelScope.launch {
                 if (boardingTrace?.share() != true) notices.post(NO_BOARDING_TRACE_MESSAGE)
             }
-            is MeEvent.SetVoiceAlerts -> settings.setVoiceAlerts(event.enabled)
+            is MeEvent.SetVoiceAlerts -> {
+                settings.setVoiceAlerts(event.enabled)
+                if (event.enabled && announcer != null) {
+                    viewModelScope.launch {
+                        if (!announcer.speak("语音播报提醒已开启")) {
+                            notices.post(VOICE_ALERT_UNAVAILABLE_MESSAGE)
+                        }
+                    }
+                }
+            }
+            MeEvent.TestVoiceAlerts -> viewModelScope.launch {
+                if (announcer?.speak(VOICE_ALERT_TEST_SENTENCE) != true) {
+                    notices.post(VOICE_ALERT_UNAVAILABLE_MESSAGE)
+                }
+            }
             is MeEvent.ToggleReminder -> viewModelScope.launch {
                 try {
                     reminderRepository.toggleReminder(event.id, event.enabled)
@@ -237,7 +259,9 @@ class MeViewModel(
             is MeEvent.SetLiveNotificationEnabled -> settings.setLiveNotificationEnabled(event.enabled)
             is MeEvent.SetShowOnLockScreen -> settings.setShowOnLockScreen(event.enabled)
             MeEvent.OpenLiveUpdateSettings -> liveUpdateAccess?.openSettings()
-            MeEvent.OpenAlertChannelSettings -> notificationHealthAccess?.openAlertChannelSettings()
+            MeEvent.RequestIgnoreBatteryOptimizations -> {
+                batteryOptimizationAccess?.openSettings()
+            }
             // 第 30 步只换主题；长辈版导航和页面在第 31–34 步
             is MeEvent.SetElderMode -> settings.setUiMode(if (event.enabled) UiMode.Elder else UiMode.Standard)
             is MeEvent.SetRailMode -> settings.setRailMode(event.mode)
@@ -253,11 +277,11 @@ class MeViewModel(
         }
     }
 
-    /** 回到前台时重查实时活动通知的权限、通知体检与后台定位权限（用户可能刚从系统设置回来） */
+    /** 回到前台时重查实时活动通知、后台定位与电池优化状态（用户可能刚从系统设置/弹窗回来） */
     fun onScreenResumed() {
         liveUpdateStatus.value = liveUpdateAccess?.status()
-        notificationHealthStatus.value = notificationHealthAccess?.status()
         backgroundLocationGranted.value = locationSource?.hasBackgroundLocationPermission()
+        batteryOptimizationStatus.value = batteryOptimizationAccess?.status()
     }
 
     private fun buildState(
@@ -278,6 +302,7 @@ class MeViewModel(
         showLocationStatusHint = part.showLocationStatusHint,
         canExportBoardingTrace = boardingTrace != null,
         voiceAlerts = part.voiceAlerts,
+        canTestVoiceAlerts = announcer != null,
         alertThresholdStops = part.alertThresholdStops,
         reminders = reminders,
         remindersSubtitle = remindersRowSubtitle(reminders),
@@ -290,8 +315,7 @@ class MeViewModel(
         nativePredictiveBack = part.nativePredictiveBack,
         // 和原来一样：实时通知关着时不显示胶囊权限
         liveUpdate = platform.liveUpdate?.takeIf { part.liveNotification },
-        // 只在真有问题时出现，正常时那一行不该占地方
-        notificationHealth = platform.notificationHealth?.takeIf { !it.healthy },
+        batteryOptimization = platform.batteryOptimization,
         amapKeyStatus = keyStatus,
         versionName = versionName,
         userMessages = messages
@@ -299,8 +323,8 @@ class MeViewModel(
 
     private data class PlatformStatus(
         val liveUpdate: LiveUpdateStatus?,
-        val notificationHealth: NotificationHealth?,
-        val backgroundLocationGranted: Boolean?
+        val backgroundLocationGranted: Boolean?,
+        val batteryOptimization: BatteryOptimizationStatus?
     )
 
     private data class SettingsPart(

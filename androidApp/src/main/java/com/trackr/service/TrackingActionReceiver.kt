@@ -3,8 +3,11 @@ package com.trackr.service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
 import android.util.Log
+import androidx.core.content.ContextCompat
 import com.trackr.core.data.repository.TrackingRepository
+import com.trackr.core.domain.platform.ignoreFailure
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -30,6 +33,46 @@ class TrackingActionReceiver : BroadcastReceiver(), KoinComponent {
 
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
+        if (action == ACTION_WAKE_POLL) {
+            // 无论服务是否存活一律走 goAsync() + 短时 WakeLock，在系统给予的临时解冻窗口内
+            // 同步等待本轮 HTTP 拉取与实时通知刷新完成再 finish()，避免广播立即返回导致 Hans 瞬间重新冻结。
+            val pending = goAsync()
+            val wakeLock = runCatching {
+                val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+                pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)?.apply {
+                    setReferenceCounted(false)
+                    acquire(WAKE_RECOVERY_TIMEOUT_MS)
+                }
+            }.getOrNull()
+            receiverScope.launch {
+                try {
+                    if (BusTrackingService.awaitWakeAlarmRefresh(WAKE_REFRESH_TIMEOUT_MS)) {
+                        return@launch
+                    }
+                    // 服务曾被系统回收但闹钟仍到期：读回未结束会话、重新拉起服务并等待首轮刷新完成
+                    trackingRepository.awaitLoaded()
+                    val target = trackingRepository.sessions.value.lastOrNull { it.state.isActive }
+                    if (target != null) {
+                        val started = runCatching {
+                            ContextCompat.startForegroundService(
+                                context.applicationContext,
+                                BusTrackingService.startIntent(context.applicationContext, target.sessionId)
+                            )
+                            true
+                        }.getOrDefault(false)
+                        if (started) {
+                            BusTrackingService.awaitNextPollCompletion(WAKE_RECOVERY_WAIT_MS)
+                        }
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "Failed to handle wake alarm refresh", e)
+                } finally {
+                    ignoreFailure { if (wakeLock?.isHeld == true) wakeLock.release() }
+                    pending?.finish()
+                }
+            }
+            return
+        }
         val sessionId = intent.getStringExtra(EXTRA_SESSION_ID)?.takeIf { it.isNotBlank() }
         val watchLineId = intent.getStringExtra(EXTRA_WATCH_LINE_ID)?.takeIf { it.isNotBlank() }
         val pending = goAsync()
@@ -82,6 +125,11 @@ class TrackingActionReceiver : BroadcastReceiver(), KoinComponent {
 
     companion object {
         private const val TAG = "TrackingActionReceiver"
+        private const val WAKE_LOCK_TAG = "ReTrackr:WakePollRecovery"
+        private const val WAKE_RECOVERY_TIMEOUT_MS = 10_000L
+        /** BroadcastReceiver 异步窗口上限 10 秒，同步等待刷新留足 2 秒安全余量防 ANR */
+        private const val WAKE_REFRESH_TIMEOUT_MS = 8_000L
+        private const val WAKE_RECOVERY_WAIT_MS = 6_000L
 
         /** 广播的处理时限是 10 秒，读盘一般几十毫秒；用应用级作用域，别被广播结束打断 */
         private val receiverScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -90,6 +138,7 @@ class TrackingActionReceiver : BroadcastReceiver(), KoinComponent {
         const val ACTION_CYCLE_THRESHOLD = "com.trackr.action.CYCLE_THRESHOLD"
         const val ACTION_CONFIRM_BOARDED = "com.trackr.action.CONFIRM_BOARDED"
         const val ACTION_NEXT_LEG = "com.trackr.action.NEXT_LEG"
+        const val ACTION_WAKE_POLL = "com.trackr.action.WAKE_POLL"
 
         /** 通知按钮属于哪一份追踪会话（没有 = 旧通知，作用于主会话） */
         const val EXTRA_SESSION_ID = "extra_session_id"
